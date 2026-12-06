@@ -1,0 +1,52 @@
+# Probar en las Meta Quest
+
+WebXR exige **contexto seguro**: `https://` o `localhost`. Tres formas de cumplirlo:
+
+## A. USB + `adb reverse` (la más simple, sin certificados)
+
+1. Activa el modo desarrollador de la Quest (app Meta Horizon en el celular) y conecta por USB.
+   Acepta la depuración USB dentro de las gafas.
+2. En el computador:
+   ```bash
+   docker compose up --build -d web
+   adb devices
+   adb reverse tcp:8080 tcp:8080
+   ```
+   `adb devices` debe listar la Quest.
+3. En el navegador de las gafas abre `http://localhost:8080` y toca **Entrar en VR**.
+
+Para desarrollo con recarga en vivo usa el puerto 5173 (`adb reverse tcp:5173 tcp:5173`).
+
+## B. Wi-Fi con HTTPS
+
+1. PC y gafas en la misma red.
+2. `docker compose --profile https up --build -d`
+3. Averigua la IP del PC (`hostname -I`) y abre `https://<IP>:8443` en el navegador de las gafas.
+4. El certificado es local: acepta la advertencia ("Avanzado" y continuar). Luego toca **Entrar en VR**.
+
+Si no abre, revisa el firewall del PC (puerto 8443).
+
+## C. Quest Link con navegador del PC (solo Windows)
+
+Con la Quest conectada por Link, abre `http://localhost:8080` en Chrome o Edge del PC y toca
+**Entrar en VR**. Meta Quest Link no existe para Linux, así que en Kubuntu usa A o B.
+
+## Controles dentro de la app
+
+- Rayo del control (o la mano con hand tracking) apuntando a una puerta o punto + gatillo / pellizco.
+- **Joystick izquierdo**: caminar (en la sala y en el mirador; en las demás fotos 360° no se camina).
+- **Joystick derecho**: girar a saltos de 30°. Se puede usar sentado.
+- **Voz: sí / no** en el Pasaporte; **Repetir** en el panel del guía.
+- Revisar en las gafas: si se oye la voz del navegador en español (si no, grabar o generar los MP3, ver `docs/RECURSOS.md`)
+  y si caminar marea a alguien (se puede bajar `VELOCIDAD` en `src/components/Jugador.jsx`).
+
+## Si algo falla
+
+| Síntoma | Qué revisar |
+|---------|-------------|
+| Botón "VR no disponible" | Estás en un navegador sin WebXR, o la página no es `https` ni `localhost` |
+| Pantalla negra al cambiar de escena | La foto 360° es muy pesada; reduce a 4096×2048 |
+| Pantalla negra y `Forbidden` en la consola (F12) | Permisos de archivos. Reconstruye con `docker compose up --build -d web`; si las fotos de `public/panoramas` no cargan, ejecuta `chmod -R a+rX public` |
+| Texto cuadrado o vacío | Falta `public/fonts/Roboto-*.woff` |
+| No se guarda el progreso | El navegador de las gafas bloquea `localStorage` en modo privado |
+| `adb reverse` no hace nada | Acepta la depuración USB en las gafas y repite `adb devices` |

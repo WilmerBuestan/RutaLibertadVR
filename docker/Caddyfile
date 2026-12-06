@@ -1,0 +1,7 @@
+# HTTPS local para abrir la app desde las gafas por la red (WebXR exige HTTPS).
+# El certificado es de una CA local de Caddy: el navegador de las gafas mostrará
+# una advertencia la primera vez; acepta y continúa.
+:8443 {
+  tls internal
+  reverse_proxy web:8080
+}

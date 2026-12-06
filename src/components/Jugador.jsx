@@ -1,0 +1,137 @@
+import { useEffect, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { XROrigin, useXR, useXRControllerLocomotion } from '@react-three/xr'
+import * as THREE from 'three'
+
+// Movimiento del visitante.
+//  - Gafas: joystick izquierdo para caminar, joystick derecho para girar a saltos de 30°
+//    (el giro a saltos marea menos que el giro suave).
+//  - Computador: W A S D o flechas para caminar; arrastrar con el mouse para mirar.
+// `radio` es hasta dónde se puede alejar del centro (0 = no se mueve).
+// `obstaculos`: círculos { x, z, r } del piso que no se pueden atravesar (columnas, bancas, vitrinas...). Se empuja
+// la cabeza fuera de ellos; en las gafas se corre el origen, así también vale si caminas de verdad en tu cuarto.
+
+const VELOCIDAD = 1.6 // m/s
+
+const teclas = new Set()
+const ADELANTE = ['KeyW', 'ArrowUp']
+const ATRAS = ['KeyS', 'ArrowDown']
+const IZQ = ['KeyA', 'ArrowLeft']
+const DER = ['KeyD', 'ArrowRight']
+const algun = (lista) => lista.some((k) => teclas.has(k))
+
+// Devuelve cuánto hay que correr (en x, z) el punto p para sacarlo de los obstáculos
+const corr = { x: 0, z: 0 }
+function salirDeObstaculos(px, pz, obstaculos) {
+  corr.x = 0
+  corr.z = 0
+  for (let vuelta = 0; vuelta < 2; vuelta++) {
+    for (const o of obstaculos) {
+      const dx = px + corr.x - o.x
+      const dz = pz + corr.z - o.z
+      const d = Math.hypot(dx, dz)
+      if (d < o.r && d > 1e-6) {
+        corr.x += (dx / d) * (o.r - d)
+        corr.z += (dz / d) * (o.r - d)
+      }
+    }
+  }
+  return corr
+}
+
+function limitar(v, radio) {
+  const d = Math.hypot(v.x, v.z)
+  if (d > radio) {
+    v.x *= radio / d
+    v.z *= radio / d
+  }
+}
+
+export default function Jugador({ radio = 0, escena, obstaculos = [] }) {
+  const origen = useRef()
+  const camera = useThree((s) => s.camera)
+  const scene = useThree((s) => s.scene)
+  const controls = useThree((s) => s.controls)
+  const enVR = useXR((s) => s.session != null)
+  const tmp = useRef(new THREE.Vector3()).current
+  const der = useRef(new THREE.Vector3()).current
+
+  useXRControllerLocomotion(origen, radio > 0 ? { speed: VELOCIDAD } : false, { type: 'snap', degrees: 30 }, 'left')
+
+  // Teclado (solo escritorio)
+  useEffect(() => {
+    const abajo = (e) => teclas.add(e.code)
+    const arriba = (e) => teclas.delete(e.code)
+    const limpiar = () => teclas.clear()
+    window.addEventListener('keydown', abajo)
+    window.addEventListener('keyup', arriba)
+    window.addEventListener('blur', limpiar)
+    return () => {
+      window.removeEventListener('keydown', abajo)
+      window.removeEventListener('keyup', arriba)
+      window.removeEventListener('blur', limpiar)
+    }
+  }, [])
+
+  // Al cambiar de escena se vuelve al centro
+  useEffect(() => {
+    origen.current?.position.set(0, 0, 0)
+    if (controls) {
+      tmp.set(camera.position.x, 0, camera.position.z)
+      camera.position.sub(tmp)
+      controls.target.sub(tmp)
+      controls.update()
+    }
+  }, [escena, controls, camera, tmp])
+
+  useFrame((_, dt) => {
+    if (window.__store) {
+      // ?debug: cámara y "mirar hacia un punto" para las pruebas
+      window.__camara = camera
+      window.__escena = scene
+      window.__mirar = (x, y, z) => {
+        if (!controls) return
+        tmp.set(x, y, z).sub(camera.position).normalize().multiplyScalar(0.01)
+        controls.target.copy(camera.position).add(tmp)
+        controls.update()
+      }
+    }
+    if (origen.current) limitar(origen.current.position, radio)
+    if (enVR && origen.current && obstaculos.length) {
+      // en las gafas: la cabeza manda (puede estar lejos del origen si caminas en tu cuarto)
+      camera.getWorldPosition(tmp)
+      const c = salirDeObstaculos(tmp.x, tmp.z, obstaculos)
+      origen.current.position.x += c.x
+      origen.current.position.z += c.z
+    }
+    if (enVR || !controls || radio <= 0) return
+    // computador: se empuja después de caminar, para no quedar metido un paso dentro del obstáculo
+    const empujar = () => {
+      if (!obstaculos.length) return
+      const c = salirDeObstaculos(camera.position.x, camera.position.z, obstaculos)
+      if (c.x || c.z) {
+        camera.position.x += c.x
+        camera.position.z += c.z
+        controls.target.x += c.x
+        controls.target.z += c.z
+        controls.update()
+      }
+    }
+    const f = (algun(ADELANTE) ? 1 : 0) - (algun(ATRAS) ? 1 : 0)
+    const l = (algun(DER) ? 1 : 0) - (algun(IZQ) ? 1 : 0)
+    if (!f && !l) return empujar()
+    camera.getWorldDirection(tmp)
+    tmp.y = 0
+    tmp.normalize()
+    der.crossVectors(tmp, camera.up).normalize()
+    tmp.multiplyScalar(f).addScaledVector(der, l).normalize().multiplyScalar(VELOCIDAD * Math.min(dt, 0.1))
+    const antes = camera.position.clone()
+    camera.position.add(tmp)
+    limitar(camera.position, radio)
+    controls.target.add(camera.position.clone().sub(antes))
+    controls.update()
+    empujar()
+  })
+
+  return <XROrigin ref={origen} />
+}

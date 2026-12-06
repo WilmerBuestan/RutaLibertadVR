@@ -1,0 +1,79 @@
+bienvenida-1	Bienvenido, soldado. Soy tu guía en la Ruta de la Libertad.
+bienvenida-2	Hoy recorrerás cinco lugares de Quito donde se decidió nuestra independencia.
+bienvenida-3	Aquel 24 de mayo de 1822 no peleó un solo país. Fue un ejército de muchos pueblos.
+bienvenida-4	Hubo ecuatorianos de Guayaquil, colombianos y venezolanos, peruanos, argentinos y chilenos.
+bienvenida-5	También voluntarios británicos e irlandeses del batallón Albión. Todos por una misma causa.
+bienvenida-6	En cada puerta gana una insignia. Al final, tu pasaporte quedará completo.
+bienvenida-7	Empecemos por la Puerta 1: el Museo de Cera. Adéntrate.
+frase-entrada	Mira con calma. Apunta a los puntos brillantes y aprieta el gatillo para saber más.
+frase-regreso	Bienvenido de vuelta. Una pregunta antes de darte tu insignia.
+frase-falla	Ciertamente no es la respuesta, soldado. Te voy a dar una pista, a ver si así aciertas.
+frase-acierta	¡Excelente, soldado!
+frase-bloqueada	Esa puerta sigue cerrada. Primero completa la anterior.
+guia-abre-puerta-1	Abre la Puerta 1: Museo de Cera.
+guia-abre-puerta-2	Abre la Puerta 2: Casa Museo de Sucre.
+guia-abre-puerta-3	Abre la Puerta 3: Templo de la Patria.
+guia-abre-puerta-4	Abre la Puerta 4: Mirador Cima de la Libertad.
+guia-abre-puerta-5	Abre la Puerta 5: Rucu Pichincha.
+guia-pasaporte-completo	Tu pasaporte está completo. Puedes volver a cualquier puerta, o cruzar la puerta dorada: un paseo por el Centro Histórico.
+museo-cera-narracion-1	Estás en el Museo de Cera, en el antiguo Cuartel Real de Lima.
+museo-cera-narracion-2	Aquí se cuenta cómo Quito se alzó contra el poder español.
+museo-cera-narracion-3	El primer grito fue el 10 de agosto de 1809. Quito formó su propia junta.
+museo-cera-narracion-4	No duró mucho. Los patriotas fueron presos y, el 2 de agosto de 1810, los mataron.
+museo-cera-narracion-5	Esa sangre no fue en vano: encendió la lucha que terminaría en Pichincha.
+museo-cera-pregunta-1	¿Qué se celebra cada 10 de agosto? 1: El Primer Grito de Independencia de Quito. 2: La Batalla de Pichincha. 3: La fundación de Guayaquil.
+museo-cera-pista-1	Pista: Fue trece años antes de Pichincha: el primer intento, no el definitivo.
+museo-cera-pregunta-2	¿Qué pasó con los patriotas presos del 1809? 1: Fueron liberados con honores. 2: Fueron asesinados el 2 de agosto de 1810. 3: Se fueron al exilio.
+museo-cera-pista-2	Pista: El 2 de agosto es día de recuerdo y de luto en Quito.
+museo-cera-al-acertar	¡Excelente! Recibes la Insignia del Primer Grito. Te espera la Puerta 2: la Casa de Sucre.
+casa-sucre-calderon-llegada	¡Aquí me tienes otra vez! En la casa de mi general Sucre también está mi retrato. Ven, te lo muestro.
+sucre-retrato-calderon	Ese del cuadro soy yo. Mira el cuadro de la pared: dice «Abdón Calderón, héroe de Pichincha». Ese soy yo. En la casa de mi general Sucre también me recuerdan.
+sucre-bareque	Paredes de bareque. Una pared se conservó intacta en la restauración. Muestra la técnica del bareque: una mezcla de chocoto, excremento seco de animal, carrizo y cal.
+casa-sucre-pregunta-1	¿Qué título recibió Sucre por la victoria de Ayacucho? 1: Libertador. 2: Gran Mariscal de Ayacucho. 3: Protector del Perú.
+casa-sucre-pista-1	Pista: El título lleva el nombre de la batalla donde ganó.
+casa-sucre-pregunta-2	¿Quién fue Mariana Carcelén? 1: Una enfermera del ejército patriota. 2: La Marquesa de Solanda, esposa de Sucre. 3: Una hermana de Bolívar.
+casa-sucre-pista-2	Pista: Era quiteña, de familia noble, y se casó con el Mariscal.
+casa-sucre-al-acertar	¡Bien hecho! Insignia del Gran Mariscal para ti. Ahora, subimos al Templo de la Patria.
+templo-patria-narracion-1	Este es el Templo de la Patria, sobre las laderas del Pichincha, a unos 3.200 metros.
+templo-patria-narracion-2	Se inauguró el 24 de mayo de 1982, justo donde se decidió la batalla.
+templo-patria-narracion-3	Dentro hay cinco salas que cuentan nuestra historia militar.
+templo-patria-narracion-4	Una guarda el recuerdo de los soldados que no conocemos por su nombre.
+templo-patria-narracion-5	Hoy los soldados somos nosotros. Mira con respeto.
+templo-patria-pregunta-1	¿A qué honra la Tumba del Soldado Desconocido? 1: A los héroes y soldados caídos sin nombre conocido. 2: A un solo general famoso. 3: A los turistas que visitan el templo.
+templo-patria-pista-1	Pista: Su nombre dice que no se sabe quién es: representa a todos.
+templo-patria-pregunta-2	¿Qué muestra la maqueta de la Sala de la Batalla? 1: La ruta de Sucre hasta la Cima de la Libertad. 2: El mapa del Ecuador actual. 3: La ciudad de Quito en el año 2000.
+templo-patria-pista-2	Pista: La maqueta está en la sala que lleva el nombre de la batalla.
+templo-patria-al-acertar	¡Firme! Insignia del Soldado Desconocido. Falta poco para la cima: Puerta 4.
+cima-libertad-narracion-1	Estamos en la Cima de la Libertad, sobre Quito, a unos 3.200 metros.
+cima-libertad-narracion-2	Aquí, en las faldas del Pichincha, se libró la batalla del 24 de mayo de 1822.
+cima-libertad-narracion-3	Los patriotas subieron de noche, con lluvia y barro. El camino era muy duro.
+cima-libertad-narracion-4	Hacia las ocho de la mañana empezó el combate. Duraron unas tres horas.
+cima-libertad-narracion-5	El batallón Albión detuvo al batallón Aragón, el mejor del ejército realista.
+cima-libertad-narracion-6	Al mediodía los realistas se retiraron. Al día siguiente, Quito era libre.
+cima-avatar-guia	Teniente Abdón Calderón. Soy tu guía. Toca los puntos amarillos para saber más de este lugar.
+cima-libertad-pregunta-1	¿Qué batallón detuvo al Aragón en la batalla de Pichincha? 1: El Albión. 2: El Yaguachi. 3: El Trujillo.
+cima-libertad-pista-1	Pista: Eran voluntarios de las islas británicas e Irlanda.
+cima-libertad-pregunta-2	¿Qué fecha fue la Batalla de Pichincha? 1: 10 de agosto de 1809. 2: 24 de mayo de 1822. 3: 9 de diciembre de 1824.
+cima-libertad-pista-2	Pista: Es feriado nacional en Ecuador, a fines de mayo.
+cima-libertad-al-acertar	¡Excelente, soldado! Insignia de la Cima. Una última puerta: el Rucu Pichincha.
+rucu-pichincha-narracion-1	Este es el Rucu Pichincha, una de las dos cumbres del volcán que cuida Quito.
+rucu-pichincha-narracion-2	Rucu significa viejo en kichwa. Mide 4.698 metros y es un volcán extinto.
+rucu-pichincha-narracion-3	Su vecino, el Guagua Pichincha, significa niño y es más alto: 4.784 metros.
+rucu-pichincha-narracion-4	Desde estas faldas Quito vio nacer su libertad.
+rucu-pichincha-narracion-5	Aquí recordamos a Abdón Calderón, joven teniente de Cuenca, de 17 años.
+rucu-pichincha-narracion-6	Herido cuatro veces, no quiso dejar el combate. Su muerte se cuenta de dos formas.
+rucu-pichincha-narracion-7	Con esto completaste la ruta. Regresa a la sala y recibe tu pasaporte completo.
+rucu-pichincha-pregunta-1	¿Qué significa rucu en kichwa? 1: Viejo. 2: Niño. 3: Fuego.
+rucu-pichincha-pista-1	Pista: Su vecino, el Guagua, significa lo contrario: niño.
+rucu-pichincha-pregunta-2	¿Qué hizo el teniente Abdón Calderón en Pichincha? 1: Huyó del combate. 2: Siguió combatiendo pese a cuatro heridas. 3: Dirigió a todo el ejército.
+rucu-pichincha-pista-2	Pista: Sucre lo destacó en su parte de guerra por su valor.
+rucu-pichincha-al-acertar	¡Lo lograste! Insignia del Héroe Calderón. Vuelve a la sala: tu ruta está completa.
+centro-historico-narracion-1	Ganaste tu pasaporte. Ahora te llevo a pasear por el Centro Histórico de Quito.
+centro-historico-narracion-2	Estamos en la Plaza Grande. Al frente está el Palacio de Carondelet, sede del Gobierno.
+centro-historico-narracion-3	En 1978 la UNESCO declaró a Quito Patrimonio Cultural de la Humanidad.
+centro-historico-narracion-4	Date la vuelta: detrás de ti hay más lugares para visitar.
+cierre-1	Soldado, completaste la Ruta de la Libertad.
+cierre-2	Cinco lugares, cinco insignias y un solo mensaje: la libertad se construyó entre muchos.
+cierre-3	Ecuatorianos, venezolanos, colombianos, peruanos, argentinos, chilenos y británicos pelearon juntos.
+cierre-4	Hoy esa historia vive en ti. Cuéntala.
+cierre-5	¡Honor y gloria! Tu pasaporte está completo.

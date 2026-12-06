@@ -1,0 +1,52 @@
+# Uso:
+#   docker compose up --build -d web            -> http://localhost:8080   (producción local)
+#   docker compose --profile dev up dev         -> http://localhost:5173   (desarrollo, recarga en vivo)
+#   docker compose --profile https up -d        -> https://<IP-del-PC>:8443 (para el navegador de las gafas)
+services:
+  web:
+    build:
+      context: .
+      target: prod
+    image: ruta-libertad-vr:prod
+    container_name: ruta-libertad-web
+    ports:
+      - "8080:8080"
+    volumes:
+      # Las fotos 360°, audios, cuadros y modelos se montan desde fuera: se pueden cambiar
+      # sin volver a construir la imagen.
+      - ./public/panoramas:/usr/share/nginx/html/panoramas:ro
+      - ./public/audio:/usr/share/nginx/html/audio:ro
+      - ./public/cuadros:/usr/share/nginx/html/cuadros:ro
+      - ./public/modelos:/usr/share/nginx/html/modelos:ro
+      - ./public/test:/usr/share/nginx/html/test:ro
+    restart: unless-stopped
+
+  dev:
+    profiles: ["dev"]
+    build:
+      context: .
+      target: dev
+    image: ruta-libertad-vr:dev
+    container_name: ruta-libertad-dev
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./:/app
+      - /app/node_modules
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+
+  https:
+    profiles: ["https"]
+    image: caddy:2-alpine
+    container_name: ruta-libertad-https
+    depends_on:
+      - web
+    ports:
+      - "8443:8443"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+volumes:
+  caddy_data:

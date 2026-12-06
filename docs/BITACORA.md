@@ -1,0 +1,324 @@
+# Bitácora
+
+## 2026-10-13
+- Se elige el tema Ruta de la Libertad VR y se registra en la matriz de la materia.
+
+## 2026-10-26 / 27
+- Entregable 1P en Word (13 secciones) y presentación de 12 minutos.
+- Fase 1 reducida a Quito con museo virtual, soldado guía y puertas.
+- Primer plan técnico: Unity 6.3 con las Meta Quest conectadas por Link.
+
+## 2026-11-09
+- Se completan las columnas nuevas de la matriz (Problemática, Objetivo General, Público,
+  Alcance, Fuera de Alcance) y se corrige la descripción para que coincida con la Fase 1 en Quito.
+
+## 2026-11-19
+- En Windows se arma el proyecto Unity 6.3 (sala, 5 puertas, guía, preguntas, pasaporte) y el guion real en Claude Docs.
+
+## 2026-12-03
+- Cambio de enfoque: se reconstruye en **React + Three.js (WebXR) con Docker** en lugar de Unity.
+  Motivo: más rápido de iterar, corre en el navegador de las gafas y no depende de Quest Link ni de Windows.
+- Primera versión funcional:
+  - Sala de la Libertad con 5 puertas, soldado guía, panel del guía y Pasaporte de la Libertad.
+  - Panoramas 360° con puntos informativos (texto, audio opcional).
+  - Preguntas, medallas y desbloqueo de puertas; progreso guardado en el navegador.
+  - Docker: producción (nginx), desarrollo (Vite) y HTTPS (Caddy).
+- Se carga el **guion real** del documento de Claude Docs (2 preguntas con pista por puerta, insignias, bienvenida y cierre).
+- Probado en navegador de escritorio con el flujo completo (bienvenida, narración, fallo con pista, 5 insignias, cierre). Falta probar en las gafas.
+- Error al correr Docker: el comentario pegado tras el comando (`# http://...`) se interpretó como servicio (`no such service: #`) en zsh. Se quitaron los comentarios de los bloques de comandos.
+- Se agrega la foto 360° de Quito en la puerta 4 y el **salón mirador** (terraza, mesa con maqueta, 3 cuadros con imagen reemplazable, avatares del guía y de Sucre). Se corrige el horizonte de la foto. Nuevos docs: `ESCENARIO.md` y `EXPOSICION.md`.
+- Pantalla negra en Docker: nginx devolvía 403 (Forbidden) en las fuentes porque los archivos tenían permisos 600. Se agregó `chmod -R a+rX /app/dist` en el Dockerfile.
+- Docker: `docker compose config` valida, pero no se pudo construir la imagen aquí (sin daemon). Probar en tu PC.
+
+## 2026-12-03 (tarde)
+- **Voces**: guía (soldado) y relator (voz en off). Cada línea busca `public/audio/<clave>.mp3` y, si falta,
+  usa la voz del navegador. Botones Voz sí/no, Repetir y Escuchar. `npm run guion-audio` genera
+  `docs/GUION_AUDIO.md` (113 líneas) y `scripts/generar-voces-piper.sh` las genera con Piper sin internet.
+- **Movimiento**: joystick izquierdo para caminar y derecho para girar a saltos (gafas); W A S D en el computador.
+  Solo en la sala (5 m) y en el mirador (3,6 m).
+- **Sala amueblada**: papel tapiz, zócalo, cornisa, columnas, lámpara, piso de baldosas, Galería de la Independencia
+  (6 cuadros con ficha leída por el relator), bancas y vitrinas.
+- **Cuadros mejorados**: marco dorado en capas, paspartú, placa con título, lámpara de galería y proporción según la imagen.
+- **Avatares glTF**: si existe `public/modelos/guia.glb` (o `sucre.glb`, `manuela.glb`) se usa con sus animaciones;
+  si no, el de primitivas. Los guías giran para mirar al visitante y gesticulan al hablar. Probado con un modelo de
+  ejemplo de three.js (cargó y animó; se borró después). Muebles .glb con `tipo: 'modelo'` en el escenario.
+- Docker: se montan también `public/cuadros` y `public/modelos`. Esta vez la imagen sí se construyó aquí.
+- Nuevos docs: `RECURSOS.md` (dónde conseguir avatares, muebles, cuadros y voces), `GUION_AUDIO.md`, `CREDITOS.md`.
+
+## 2026-12-03 (noche)
+- **Asistente con modelo real**: el FBX de Mixamo "Start Walking" (55 MB) se convirtió con Blender a
+  `public/modelos/asistente.glb` (3 MB) con `scripts/fbx2glb.py`. El FBX original se movió a `recursos-fuente/modelos/`.
+- Entra caminando desde la puerta 4 hasta su sitio (la app le quita el avance a la animación y lo mueve al mismo
+  ritmo) y recién al llegar empieza la bienvenida. Repite la entrada al ponerse las gafas o al reiniciar.
+  Al parar queda en la pose del primer cuadro y gira para mirar al visitante.
+- Error corregido en la prueba: al parar quedaba en pose "T" porque la pose era un clip de duración cero.
+
+## 2026-12-05
+- **Guía del museo** (modelo creado por Wilmer con IA): venía sin esqueleto, con 1,5 M de caras y 76 MB. Se optimizó
+  con `scripts/optimizar-modelo.py` a 60 mil caras y 2 MB (`public/modelos/guia-museo.glb`). Al recortar sin unir
+  antes los vértices de las costuras salían huecos en la cara; se corrigió. El original y un FBX para Mixamo
+  quedaron en `recursos-fuente/modelos/`.
+- **Camina a las puertas**: tras la bienvenida va a la puerta 1 y, con cada medalla, a la siguiente; espera al lado
+  mirando al visitante. Durante bienvenida y preguntas se queda a un costado. Sin esqueleto camina con balanceo
+  por código; con animaciones de Mixamo (`walk`, `idle`, `talk`) las usará solas.
+
+- **Cambio: el guía es Abdón Calderón.** Modelo de Wilmer (uniforme verde, capa, sable), optimizado a 60 mil caras
+  y 2,2 MB (`public/modelos/abdon-calderon.glb`). Es el único guía: entra caminando desde la puerta 4, da la
+  bienvenida al llegar, camina a la puerta que toca y vuelve junto al panel para las preguntas. También reemplaza
+  al soldado del mirador. Los paneles dicen "Teniente Abdón Calderón" (constante `GUIA` en `sitios.js`).
+  Quieto, respira y se mece al hablar. El asistente y el guía de museo se guardaron en `recursos-fuente/modelos/`.
+- Pendiente de contenido: la narración del Rucu Pichincha habla de Calderón en tercera persona, y ahora la dice él.
+
+- **Calderón animado con Mixamo.** Wilmer lo hizo en pose T (`calderonT`), se subió a Mixamo y se bajaron
+  Start Walking, Idle y Talking. Mixamo lo devolvió en gris (no lee las texturas exportadas por Blender), pero
+  conserva el mapa UV: `scripts/juntar-mixamo.py` junta personaje, animaciones y el material del original en
+  `public/modelos/abdon-calderon.glb` (3,6 MB, con colores). Ahora camina con pasos reales, respira parado y
+  gesticula al hablar.
+- Como "Start Walking" arranca desde parado, la app recorta solo su último paso completo para repetirlo en bucle
+  y calcula la velocidad de ese paso para que los pies no patinen. Con "Walking" (In Place) quedaría aún mejor.
+
+- Se agregaron **Walking** (caminata en bucle) y **Salute**: al terminar de entrar, Calderón hace el saludo militar
+  mientras empieza la bienvenida. "Walking Left Turn" se descartó (gira 36° por paso: caminaría en círculos).
+  El Walking bajado no venía "In Place"; no importa, la app le quita el avance y, como ya es un ciclo, lo repite entero.
+
+- El idle "en guardia" se cambió por **Breathing Idle** (parado relajado). Durante las preguntas Calderón ya no
+  vuelve al panel: se queda junto a la puerta que acabas de visitar y solo camina cuando toca la siguiente.
+
+- Error: el Breathing Idle no se veía porque nginx mandaba guardar modelos, cuadros, audios y fotos 1 hora en el
+  navegador. Ahora van con `Cache-Control: no-cache` (el navegador pregunta si cambiaron y recibe 304 si no).
+  Tras cambiar un archivo basta con recargar.
+
+- Revisión: después del saludo la app sí usa el Breathing Idle; mientras suena la voz usa Talking (con `?debug`,
+  `window.__animaciones` dice qué animación tiene cada personaje). El contenedor salía "unhealthy" porque la
+  revisión de salud usaba `localhost` (IPv6); ahora usa 127.0.0.1.
+
+- Decisión de Wilmer: Calderón usa **solo Breathing Idle**, también mientras habla (sin Talking). Se borraron
+  `Idle.fbx` y `Standing W_Briefcase Idle.fbx`. El modelo queda con: arranque, walk, idle y saludo.
+
+- Error corregido: Calderón **brincaba** cada vez que empezaba o terminaba una frase, porque la app reiniciaba
+  la animación aunque fuera la misma (idle -> idle). Ahora solo cambia si la animación es otra
+  (con `?debug`, `window.__reinicios` cuenta los cambios: 0 durante 5 frases). "Breathing Idle2.fbx" resultó
+  idéntico al primero (mismo movimiento cuadro por cuadro).
+
+- El idle de Calderón ahora es **Standing Idle** (erguido, brazos a los lados), elegido por Wilmer.
+
+- Se vuelve a usar **Talking** mientras Calderón habla; entre frases, Standing Idle (transición suave, sin brincos).
+
+## 2026-12-05 (noche): fotos del Centro Histórico
+
+Wilmer tomó 22 fotos en la Casa de Sucre y el Centro Histórico (`recursos-fuente/modelos/centroHistorico/`).
+Son panorámicas de ~180° (no 360°); él volverá a tomarlas en modo esfera más adelante.
+
+- **Puerta 2, recorrido por la Casa de Sucre:** el patio es la entrada. Detrás del visitante aparecen 5 cuadros
+  (sala de operaciones, gran salón, sala del retrato de Calderón, dormitorio, capilla) que llevan a cada sala.
+  En cada sala hay un botón "Salir al patio" y un cuadro detrás para volver. 11 puntos nuevos con los textos
+  de las placas; en la sala del retrato, Calderón dice "Ese del cuadro soy yo".
+- **Fotos de 180°:** se muestran sobre un cilindro (`FotoCilindrica` en `Panorama.jsx`), con bordes difuminados y
+  un fondo hecho con la misma foto en espejo, desenfocada. Se puede caminar 80 cm dentro de cualquier foto.
+- **Galería:** 9 cuadros (antes 6). Nuevos: Bolívar a caballo, carta de Bolívar a Sucre (1829), carta de Sucre a
+  Vicente Aguirre (1828). El perfil de Sucre ya tiene imagen real. La vitrina del quepis pasó al centro del fondo.
+- **Bonus, Paseo por el Centro Histórico:** puerta dorada a la izquierda (entre la puerta 1 y la galería), se abre
+  con el pasaporte completo. Plaza Grande como entrada; La Ronda, Santo Domingo y El Sagrario. Sin preguntas.
+  Al terminar el cierre, Calderón espera junto a esa puerta.
+- Textos nuevos escritos primero en el guion de Claude Docs. `npm run guion-audio`: 148 líneas.
+
+- **Corrección (pedida por Wilmer):** las panorámicas sí son de 360° (el dato GPano de 180° era falso). Ahora dan la
+  vuelta completa. Cada foto sin escenario tiene un piso de piedra con muro bajo (radio 4 m) como límite, y se camina
+  hasta 3,4 m. Las salas del recorrido van sobre el muro, detrás del visitante. Narración, panel de puntos y botones
+  más pequeños y algo transparentes para que no tapen la foto. Las caras de los visitantes se quedan sin difuminar.
+- **Sucre para Mixamo:** `AntonioJoseDeSucre.glb` (81 MB, 750 mil vértices) → `recursos-fuente/modelos/sucre-para-mixamo.fbx`
+  (60 mil caras, 1,75 m, pose T) y `sucre-original.glb` (para devolverle el color después de Mixamo).
+
+- **Sucre acompaña la Puerta 2 (pedido de Wilmer):** `sucreSentado.fbx` de Mixamo, con el color de `sucre-original.glb`,
+  da `public/modelos/sucre-sentado.glb`. Se ve en `src/components/SucreSentado.jsx` (silla de época hecha con primitivas).
+  Está sentado en cada sala de la casa, a la izquierda, y en la Sala de la Libertad junto a su retrato. La vitrina del
+  quepis se movió a az 196 para no taparlo. Sucre narra en primera persona con voz propia (`sucre` en `voz.js`), presenta
+  cada sala y lee las placas. Las placas que se ven en la foto se tocan encima (campo `foto: [u, v]`). Punto nuevo
+  «Sucre extraña a Mariana» en el dormitorio. Guion actualizado en Claude Docs; `npm run guion-audio`: 152 líneas.
+- **Arreglos:** horizonte de las fotos bajado (`HORIZONTE_CILINDRICA = 0.55`) para que la vista no parezca de 2 m de
+  alto. Los botones «Volver al museo» y «Salir al patio» quedaban bajo el piso nuevo (también en la Cima); ahora van
+  sobre el piso, delante del visitante.
+
+- **Costuras de las panorámicas (pedido de Wilmer):** el modo panorámica del celular termina la vuelta "de más" y
+  repite el comienzo al final (del 5 % en el patio al 18 % en el Gran salón). `scripts/unir-panoramas.py` corta lo
+  repetido (medido a ojo con montajes de los bordes) y funde la unión con un degradado. Las fotos que no repiten
+  solo se funden. Se corrigieron la `proporcion` de cada sala y la u de los puntos `foto: [u, v]`.
+- **Piso y cuadros discretos:** el piso de piedra con muro tapaba la foto. Ahora es un disco de 2,2 m que se desvanece
+  y solo cubre la parte de abajo, donde la foto ya no tiene imagen. Sin muro, se camina 1 m. Los cuadros de las salas
+  son chicos, bajos y a 1,9 m, con el nombre encima.
+- **Sucre camina y saluda:** `public/modelos/sucre.glb` = cuerpo de Sucre + animaciones de Calderón + sentado. En
+  cada sala de su casa aparece de pie junto a su silla, camina hacia el visitante, lo mira y gesticula al hablar.
+  En el patio saluda. En la Sala de la Libertad está sentado junto a su retrato: si te acercas (2,4 m) se levanta,
+  da un paso y saluda; si te alejas, vuelve a sentarse. `Avatar.jsx` ganó `sentado` y `saludar`.
+
+- **Hueco de abajo, Sucre de pie y Calderón en su sala (pedido de Wilmer):** debajo de la foto quedaba un hueco de
+  líneas (el fondo estirado). Ahí, y solo ahí, va un piso de madera, calculado con el borde real de cada foto, que se
+  funde con ella. Alrededor va un cordón de museo (postes dorados y cuerda roja, 1,5 m). Fuera de las fotos del celular
+  sigue el piso suave. Sucre ya no se sienta y no hay silla: `Anfitrion.jsx` reemplaza a `SucreSentado.jsx`. En la
+  Sala del retrato de Calderón aparece Calderón en lugar de Sucre (`narrador` de la sala en `sitios.js`): él presenta
+  la sala y lee sus puntos, así concuerda «ese del cuadro soy yo». Guion de Claude Docs actualizado.
+
+- **Sucre habla en primera persona (pedido de Wilmer):** todos los puntos y placas de su casa los cuenta él
+  ("La compré cuando murió mi suegro…", "En 1829 Bolívar me nombró…"), porque lo hemos traído a la vida. Calderón
+  sigue igual en su sala. Primero en el guion de Claude Docs, luego `sitios.js` y `npm run guion-audio`.
+
+- **Voz de Sucre grabada por Wilmer:** `npm run guion-audio` ahora también escribe `docs/GRABAR_SUCRE.md`, con 27
+  archivos y su texto. Las cartas van completas, tal como dicen las placas: la de Bolívar de 1829 y la de Sucre a
+  Vicente Aguirre de 1828. En la galería las lee Sucre con la misma grabación de su casa (campo `audio`). La línea
+  del museo pasó de `museo-sucre-sentado` a `museo-sucre-saluda`.
+
+- **Voz de Sucre grabada:** Wilmer grabó los 27 audios (m4a del celular, con nombres libres).
+  `scripts/convertir-voces.py` empata cada nombre con su clave, los pasa a MP3 (mono, 96 kbps, volumen parejo a
+  -16 LUFS, sin silencios largos) y los deja en `public/audio/`. Los originales quedan en
+  `recursos-fuente/voces/sucre/`. Probado en la app: la narración, las salas y las placas suenan con su voz. Las
+  cartas de la galería usan la misma grabación.
+
+- **Sucre a su altura:** se veía enano porque `sucre.glb` mide 1,28 m (el FBX de Mixamo volvió chico); Calderón mide
+  1,74 m. Con `escala: 1.33` en `ESTILOS.sucre` (Avatar.jsx), Sucre mide 1,70 m y sus ojos quedan a la altura de la
+  cámara. La cámara no se tocó: en el computador está a 1,6 m, que es la altura de los ojos de alguien de 1,70 m, y
+  en las gafas usa la altura real de quien las lleva.
+
+- **Puertas de 2,10 m:** Calderón mide 1,74 m, pero las puertas del museo eran de 2,6 m y lo hacían ver chico. Ahora
+  la hoja mide 2,10 m (estándar) y el marco 2,26 m (`Museo.jsx`).
+
+- **Sucre y Calderón pasean:** en cada sala de la Casa de Sucre el anfitrión entra, te saluda y luego camina por el
+  borde del piso de madera, fuera del cordón (r 2,15 m), de punto en punto; en cada parada se detiene 3 a 5 s y te
+  mira. Mientras habla no se mueve. No pasa por detrás, donde están los cuadros de las salas (`Anfitrion.jsx`).
+
+- **Salidas con foto en todos los lugares:** "Volver al museo" y "Salir al patio" eran botones planos. Ahora todas las
+  salidas son cuadritos con la foto del destino y su nombre (`CuadroSalida` en `Panorama.jsx`), abajo al frente y por
+  dentro del cordón. La foto del museo (`public/cuadros/museo-sala.jpg`) es una captura de la sala.
+
+- **Museo más suave:** marcos de puerta redondeados; puertas cerradas en su color apagado (antes negras, parecían
+  huecos); piso de damero con menos contraste y filtrado anisótropo (ya no "vibra" a lo lejos); luz de hemisferio
+  cálida; alfombra con ribete dorado; paneles y botones con esquinas redondeadas (`ui3d.jsx`, `Boton3D.jsx`).
+
+- **Zona de test:** las preguntas ya no salen en un panel grande frente a las puertas. Hay un pedestal a la derecha
+  (az 122°) con un anillo de luz que late cuando hay preguntas, el pasaporte al lado, y Calderón espera ahí. Al
+  acercarte o tocar el pedestal se despliega el panel: pregunta, puntos de avance y tres tarjetas con imagen. Al
+  acertar la tarjeta se pone verde; al fallar tiembla en rojo y aparece la pista; al ganar muestra la insignia. El
+  panel del guía quedó chico y bajo (`ZonaTest.jsx`, `Museo.jsx`). Imágenes de las tarjetas: `public/test/`, lista
+  en `docs/IMAGENES_TEST.md` (`npm run imagenes-test`); sin imagen, la tarjeta muestra la letra.
+
+- **Imágenes de la Zona de test:** Wilmer puso las 30 (nombres libres, tamaños y orientaciones distintas).
+  `scripts/preparar-test.py` las empata con su nombre (tolera "ruco", "scure"), las recorta a 4:3 en 800 × 600 (las
+  verticales desde arriba, para no cortar caras) y guarda los originales en `recursos-fuente/test/`. `public/test/`
+  se monta en Docker como los cuadros: se cambian sin reconstruir. Probado en la app.
+
+- **Alturas corregidas de verdad:** medido en la escena (pie a coronilla, hueso `HeadTop_End`), Calderón medía 1,75 m
+  y Sucre 2,33 m: la "medida" de 1,28 m de antes estaba mal (la caja de un modelo con esqueleto no sigue a los
+  huesos) y el ×1,33 lo había agrandado. Por eso Calderón se veía chico a su lado. Ahora los dos miden 1,70 m
+  (`escala: 0.973`). En el computador el campo de visión pasó de 70° a 55°, para que en la pantalla las personas y
+  las puertas se vean de su tamaño; en las gafas no influye.
+
+- **Imágenes de la segunda pregunta en blanco:** las tarjetas se montaban con el panel ya abierto, el material se
+  creaba sin imagen y three.js no la mostraba al llegar. Ahora la imagen se dibuja cuando ya cargó (`ZonaTest.jsx`).
+
+- **Frases del guía al responder** (primero en el guion de Claude Docs, rev 24): al acertar, "¡Excelente, soldado!";
+  al fallar, "Ciertamente no es la respuesta, soldado. Te voy a dar una pista, a ver si así aciertas." También se
+  ven escritas en el panel de la Zona de test.
+
+- **Ficha de los cuadros:** al tocar un cuadro, la ficha ya no aparece frente al visitante: es un atril bajo delante
+  del cuadro, a 1 m de la pared, de alto según el texto. El pasaporte también pasó a un atril bajo, a la izquierda del
+  pedestal de la Zona de test (tapaba la galería).
+
+- **Puertas del museo abiertas:** el número va en un medallón sobre la puerta y el nombre encima. Cuando la puerta
+  está disponible y hay vista del lugar, se ve abierta: la hoja girada hacia la sala y, en el vano, lo principal del
+  lugar (la pileta del patio de la Casa de Sucre, Quito desde el mirador, Carondelet en el bonus). Las vistas se
+  recortan de las fotos 360° con `scripts/puertas-museo.py` (`public/cuadros/puerta-<sitio>.jpg`). Las puertas 1, 3
+  y 5 siguen cerradas con su color hasta tener sus fotos.
+
+- **Cuadros de la galería completos:** Primer Grito, Mariana Carcelén, Batalla de Pichincha, Calderón y Albión, con
+  las imágenes que Wilmer consiguió para la Zona de test. Ojo: la del Albión es la pintura de Washington cruzando
+  el Delaware (independencia de EE. UU.); conviene cambiarla. Faltan los créditos (`docs/CREDITOS.md`).
+
+- **Calderón atravesaba el pasaporte** en la Zona de test: esperaba a la izquierda del pedestal, justo donde quedó el
+  atril. Ahora espera a la derecha (`JUNTO_ZONA` en `Museo.jsx`). El panel de la pregunta bajó 10 cm para quedar a la
+  altura de los ojos.
+
+- **Alturas a pedido de Wilmer:** Sucre y Calderón miden 1,75 m (`escala: 1`, su tamaño original) y la cámara del
+  computador está a 1,70 m (`src/escala.js`, `ALTURA_CAMARA`). Las fotos 360° se centran a esa misma altura, para que
+  el horizonte y el hueco del piso de madera sigan calzando.
+
+- **Paseo aunque hablen:** en la Casa de Sucre el anfitrión solo caminaba cuando no hablaba, y con la voz grabada habla
+  casi todo el tiempo: parecía quieto. Ahora sigue paseando mientras habla, con paradas más largas (`Anfitrion.jsx`).
+
+- **Sucre desaparecía de cerca** en la galería: three.js decide si un modelo con esqueleto está a la vista con una
+  esfera calculada en la pose de reposo, y de cerca daba "fuera de vista". Los modelos ya no se recortan
+  (`frustumCulled = false` en `Avatar.jsx`). Probado a 45 cm.
+
+- **Se hacen a un lado:** si el visitante se acerca a menos de 0,9 m de Sucre (galería) o de Calderón (sala), el
+  personaje da unos pasos al costado sin dejar de mirarlo, y vuelve a su sitio cuando el visitante se aleja a más de
+  1,7 m (`apartarse` en `Avatar.jsx`). Probado: a 0,6 m Sucre se corre 0,85 m y vuelve.
+
+- **Pasean más lento mientras hablan:** el paso baja a 0,55 de lo normal (de 1,6 a 0,9 m/s); la animación de caminar
+  va al mismo ritmo, así que los pies no patinan (`RITMO_HABLANDO` en `Avatar.jsx`).
+
+- **Mariana Carcelén en la galería:** de pie a un lado de su retrato (az 189,5°, entre el retrato y la carta de Sucre
+  que habla de ella). Al acercarte te habla una vez, si nadie más está hablando, y lo repite si la tocas; si te le
+  pegas mucho, se hace a un lado (`MarianaMuseo` en `Anfitrion.jsx`). Texto en el guion de Claude Docs (rev 25) y en
+  `MARIANA_MUSEO` (`sitios.js`); voz `mariana`, audio `public/audio/mariana-saludo.mp3`.
+  Modelo: `recursos-fuente/modelos/marianaCarcelen.glb` (1,5 millones de caras) optimizado con
+  `optimizar-modelo.py` a `public/modelos/mariana.glb` (60 mil caras, 2,2 MB); en la app mide 1,60 m (`escala:
+  0.914`). Por ahora está en pose T y sin esqueleto. FBX para Mixamo: `recursos-fuente/modelos/mariana-para-mixamo.fbx`;
+  original para devolverle los colores: `mariana-original.glb`.
+
+- **Mariana con esqueleto:** Wilmer la pasó por Mixamo (`recursos-fuente/modelos/marianacarcelen/`, trae una
+  animación de respirar parada). Con el vestido largo, los huesos de las piernas arrastraban la falda: se agregó
+  `--falda` a `juntar-mixamo.py`, que pasa a la cadera el peso de los huesos de las piernas (16.547 vértices), así la
+  falda y los zapatos van rígidos con la cadera. Para hablar usa el "Talking" de Calderón (mismo esqueleto). Sin
+  caminar. Ahora está parada con los brazos abajo, respira y gesticula al hablar. El modelo sin esqueleto quedó en
+  `recursos-fuente/modelos/mariana-estatica.glb`.
+
+- **Manos de Mariana dentro de la falda:** las animaciones de Mixamo son de cuerpos delgados y los brazos caen pegados
+  al cuerpo. Nuevo `brazos: { abrir, adelante }` en `ESTILOS` (Avatar.jsx): gira los brazos encima de cualquier
+  animación, cada cuadro. Mariana usa 14° hacia afuera y 18° hacia adelante: las manos quedan por fuera de la falda,
+  parada y hablando.
+
+- **Colisiones en la Sala de la Libertad:** el visitante ya no atraviesa columnas, bancas, vitrinas, el pedestal y el
+  atril de la Zona de test ni el panel del guía. Son círculos en el piso (`OBSTACULOS_MUSEO` en SalaMobiliario.jsx,
+  armados con las mismas posiciones con que se dibujan, más 25 cm de cuerpo); `Jugador.jsx` empuja la cabeza fuera
+  de ellos. En las gafas se corre el origen según la cabeza, así vale también si caminas de verdad en el cuarto.
+  Los personajes no tienen colisión: se hacen a un lado. Probado: caminando con W contra la vitrina del quepis, se
+  detiene a 0,67 m de su centro.
+
+- **El visitante es un soldado patriota** (`CuerpoJugador.jsx`): piezas recortadas del uniforme de Calderón con
+  `scripts/cuerpo-jugador.py`. En las gafas, cada control se ve como tu antebrazo con la manga y la mano (dedos algo
+  doblados, en el "grip" del control); el rayo para tocar sigue igual. Y un torso con piernas, sin cabeza, brazos ni
+  hombros (cortado a 1,36 m, con una tapa), que sigue tu cabeza un poco por detrás y gira con ella cuando te apartas
+  más de 35°; su tamaño se ajusta a tu altura. Al mirar abajo ves la casaca, la medalla y las botas. No es un cuerpo
+  entero con brazos que se mueven solos: las gafas solo saben dónde están la cabeza y las manos. En el computador se
+  puede ver con `?cuerpo`. Falta probarlo en las gafas (orientación de las manos y altura del cuerpo).
+
+- **Simón Bolívar en la galería:** Wilmer lo pasó por Mixamo con una animación de parado (respira y se mueve un
+  poco); se juntó con caminar, hablar y saludo militar de Calderón (`public/modelos/bolivar.glb`, 1,66 m). Está a la
+  derecha de su retrato: al acercarte te saluda, si te le pegas se hace a un lado, y al tocarlo abre la ficha de su
+  cuadro. FBX para Mixamo de su modelo original: `recursos-fuente/modelos/bolivar-para-mixamo.fbx`.
+
+- **Personajes de la galería a la derecha de su cuadro** (mirando desde el centro): Sucre, Bolívar y Mariana (que
+  estaba a la izquierda; pasó de az 189,5° a 208°).
+
+## Pendientes
+
+- [ ] Probar en las gafas las manos con manga (que apunten bien) y el cuerpo al mirar abajo.
+
+- [ ] Grabar `mariana-saludo.mp3` (voz de Mariana).
+
+- [ ] Probar en las Meta Quest (ver `docs/PRUEBA_EN_GAFAS.md`).
+- [ ] Poner las imágenes de los 3 cuadros en `public/cuadros/` y conseguir la foto original 2:1 de Quito
+- [ ] Tomar las fotos 360° (modo esfera) de las puertas 1, 3 y 5, y repetir en esfera las de la Casa de Sucre y el bonus.
+- [ ] Probar en las gafas que las fotos de 6144 px cargan bien (si no, bajarlas a 4096).
+- [ ] Verificar los textos dudosos con el personal de los museos (lista en `docs/CONTENIDO.md`).
+- [ ] Decidir cuál versión se entrega: la de Unity (Windows) o esta de WebXR, y alinear el Entregable 1P y la presentación.
+- [ ] Pedir permiso a los museos para fotografiar.
+- [ ] Grabar o generar las voces del guía y el relator (`docs/GUION_AUDIO.md`).
+- [x] Wilmer graba la voz de Sucre (`docs/GRABAR_SUCRE.md`, 27 MP3 en `public/audio/`).
+- [ ] Probar en las gafas: voz del navegador en español, caminar sin mareo, rendimiento con la sala amueblada.
+- [x] Imágenes de las 30 tarjetas de la Zona de test (`docs/IMAGENES_TEST.md`).
+- [x] Imágenes de los cuadros de la galería (`museo-*.jpg`).
+- [ ] Llenar `docs/CREDITOS.md` con la fuente de cada imagen; cambiar la del Batallón Albión (es Washington cruzando el Delaware).
+- [ ] Poner el nombre del docente en la portada del Entregable 1P.
+- [ ] Subir `sucre-para-mixamo.fbx` a Mixamo, bajar sus animaciones y armar `sucre.glb` con `scripts/juntar-mixamo.py`.
+- [ ] Bajar de Mixamo `Idle`, `Talking` y `Waving` del asistente para que no quede quieto mientras habla.
+- [ ] Decidir si se reescribe en primera persona la parte de Calderón del Rucu Pichincha (guion en Claude Docs).
+- [ ] Decidir el rótulo del panel: hoy dice "Soldado guía", pero el asistente va de traje.
