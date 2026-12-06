@@ -322,3 +322,7 @@ Son panorámicas de ~180° (no 360°); él volverá a tomarlas en modo esfera m�
 - [ ] Bajar de Mixamo `Idle`, `Talking` y `Waving` del asistente para que no quede quieto mientras habla.
 - [ ] Decidir si se reescribe en primera persona la parte de Calderón del Rucu Pichincha (guion en Claude Docs).
 - [ ] Decidir el rótulo del panel: hoy dice "Soldado guía", pero el asistente va de traje.
+
+## 2026-12-05 · Repositorio en GitHub
+- Esta versión WebXR reemplaza a la de Unity en https://github.com/WilmerBuestan/RutaLibertadVR (rama `main`). La historia de Unity se conserva en los commits anteriores.
+- Se suben las fotos 360°, audios y modelos optimizados de `public/` (~37 MB) para que funcione al clonar. Quedan fuera `recursos-fuente/` (originales, 683 MB) y `ch2/`.
