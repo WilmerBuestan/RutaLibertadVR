@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { RoundedBox, Text } from '@react-three/drei'
+import { Text, useGLTF } from '@react-three/drei'
 import { useXR } from '@react-three/xr'
 import * as THREE from 'three'
 import { SITIOS, getSitio, BIENVENIDA, CIERRE, FRASES, GUIA, BONUS } from '../data/sitios.js'
 import { loc } from '../data/locuciones.js'
 import { useStore } from '../store.js'
-import { hablar, callar } from '../voz.js'
+import { callar, detener } from '../voz.js'
 import { FONT, FONT_BOLD } from '../fonts.js'
 import Boton3D from './Boton3D.jsx'
+import BotonPlay from './BotonPlay.jsx'
 import Avatar from './Avatar.jsx'
 import SalaMobiliario from './SalaMobiliario.jsx'
 import ZonaTest, { AZ_ZONA, R_ZONA } from './ZonaTest.jsx'
@@ -23,8 +24,6 @@ function locucionDeMensaje(m) {
 }
 
 const RADIO = 6
-// Color de una puerta cerrada: el suyo, pero apagado y grisáceo (antes era negro y se veía como un hueco)
-const apagado = (c) => '#' + new THREE.Color(c).lerp(new THREE.Color('#8a8070'), 0.65).multiplyScalar(0.75).getHexString()
 const ANGULOS = [-64, -32, 0, 32, 64] // grados desde el frente (-Z)
 
 // Vista de adentro por la puerta: public/cuadros/puerta-<sitio>.jpg (scripts/puertas-museo.py). Si falta, null.
@@ -75,19 +74,65 @@ function texturaSombraVano() {
   return sombraVano
 }
 
+// Puerta de madera tallada (modelo de Wilmer, scripts/puerta-madera.py): marco y hoja. Medidas del modelo:
+const RUTA_PUERTA = `${import.meta.env.BASE_URL}modelos/puerta-madera.glb`
+const PM = { vanoAncho: 0.324, vanoAlto: 0.7455, hojaAncho: 0.3439, hojaAlto: 0.7592, manija: -1 }
+// Escala pareja (sin estirar el tallado): el vano queda de 0,91 × 2,1 m, como una puerta de verdad
+const ESC_PUERTA = 2.1 / PM.vanoAlto
+const VANO = { ancho: PM.vanoAncho * ESC_PUERTA, alto: 2.1 }
+const HOJA = { ancho: PM.hojaAncho * ESC_PUERTA, alto: PM.hojaAlto * ESC_PUERTA }
+const FONDO = 0.5 // el marco sale menos de la pared que en el modelo
+const GROSOR = 0.3 // la hoja escalada saldría de 21 cm de grueso
+const sinRayo = () => null
+
+// Copia del modelo con su propio material (cada puerta se tiñe distinto: bloqueada, dorada, al pasar el mouse)
+function usePiezaPuerta(nombre, tinte, brillo) {
+  const { scene } = useGLTF(RUTA_PUERTA)
+  const pieza = useMemo(() => {
+    const o = scene.getObjectByName(nombre).clone()
+    o.position.set(0, 0, 0)
+    o.traverse((m) => {
+      if (!m.isMesh) return
+      m.raycast = sinRayo // los clics van a un plano invisible, no a las miles de caras
+      m.material = m.material.clone()
+    })
+    return o
+  }, [scene, nombre])
+  useEffect(() => {
+    pieza.traverse((m) => {
+      if (!m.isMesh) return
+      m.material.color.set(tinte)
+      m.material.emissive?.set(brillo)
+    })
+  }, [pieza, tinte, brillo])
+  useEffect(() => () => pieza.traverse((m) => m.isMesh && m.material.dispose()), [pieza])
+  return pieza
+}
+
 /**
- * Puerta de la sala, mirando al centro. Mide 1,2 × 2,1 m (estándar), para que los personajes se vean a escala.
+ * Puerta de la sala, mirando al centro: marco y hoja de madera tallada, con un vano de 0,91 × 2,1 m.
  * Con la puerta disponible y una vista del lugar, está abierta: la hoja girada hacia la sala y, en el vano, lo
- * principal del lugar, como si al cruzarla llegaras allá. Cerrada (bloqueada o sin vista), la hoja con su color.
+ * principal del lugar, como si al cruzarla llegaras allá. Cerrada (bloqueada o sin vista), la hoja en el vano.
  */
 // bisagra: -1 a la izquierda, 1 a la derecha (del lado contrario a donde espera el guía, para que no lo atraviese)
-function PuertaMuseo({ az, id, numero, titulo, estado, color, disponible, dorada = false, bisagra = -1, onClick }) {
+function PuertaMuseo({ az, id, numero, titulo, estado, disponible, dorada = false, bisagra = -1, onClick }) {
   const [hover, setHover] = useState(false)
   const vista = useVistaPuerta(id)
   const sombra = useMemo(texturaSombraVano, [])
   const a = THREE.MathUtils.degToRad(az)
   const abierta = disponible && !!vista
-  const marco = dorada ? { color: '#b8913f', metalness: 0.5, roughness: 0.4 } : { color: '#5a3f28', roughness: 0.55 }
+  // madera natural; apagada si está bloqueada; dorada la del bonus; un brillo cálido al pasar el mouse
+  const tinte = !disponible ? '#7a7570' : dorada ? '#f2cf7a' : '#ffffff'
+  const brillo = hover && disponible ? '#2a1a08' : '#000000'
+  const marco = usePiezaPuerta('marco', dorada ? '#f2cf7a' : disponible ? '#ffffff' : '#9a948c', '#000000')
+  const hoja = usePiezaPuerta('hoja', tinte, brillo)
+  // la foto del vano estaba hecha para 1,2 m de ancho: se recorta a lo ancho, sin deformarla
+  useEffect(() => {
+    if (!vista) return
+    const r = VANO.ancho / VANO.alto / (1.2 / 2.1)
+    vista.repeat.set(r, 1)
+    vista.offset.set((1 - r) / 2, 0)
+  }, [vista])
   const eventos = {
     onClick: (e) => {
       e.stopPropagation()
@@ -99,60 +144,50 @@ function PuertaMuseo({ az, id, numero, titulo, estado, color, disponible, dorada
     },
     onPointerOut: () => setHover(false),
   }
+  // la manija del modelo está a la izquierda (gira desde la derecha): con la bisagra a la izquierda, se refleja
+  const espejo = bisagra === -PM.manija ? 1 : -1
   return (
-    <group position={[Math.sin(a) * (RADIO - 0.05), 0, -Math.cos(a) * (RADIO - 0.05)]} rotation={[0, -a, 0]}>
-      {/* Marco */}
-      <RoundedBox args={[1.44, 2.26, 0.1]} radius={0.04} smoothness={3} position={[0, 1.13, 0.02]}>
-        <meshStandardMaterial {...marco} />
-      </RoundedBox>
-      {abierta ? (
+    <group position={[Math.sin(a) * (RADIO - 0.03), 0, -Math.cos(a) * (RADIO - 0.03)]} rotation={[0, -a, 0]}>
+      <primitive object={marco} scale={[ESC_PUERTA, ESC_PUERTA, ESC_PUERTA * FONDO]} />
+      {abierta && (
         <>
           {/* Vano con la vista del lugar */}
-          <mesh position={[0, 1.05, 0.072]} {...eventos}>
-            <planeGeometry args={[1.2, 2.1]} />
+          <mesh position={[0, VANO.alto / 2, 0.03]} raycast={sinRayo}>
+            <planeGeometry args={[VANO.ancho + 0.02, VANO.alto + 0.01]} />
             <meshBasicMaterial map={vista} color={hover ? '#ffffff' : '#e8e2d8'} toneMapped={false} />
           </mesh>
-          <mesh position={[0, 1.05, 0.074]} raycast={() => null}>
-            <planeGeometry args={[1.2, 2.1]} />
+          <mesh position={[0, VANO.alto / 2, 0.032]} raycast={sinRayo}>
+            <planeGeometry args={[VANO.ancho + 0.02, VANO.alto + 0.01]} />
             <meshBasicMaterial map={sombra} transparent depthWrite={false} />
           </mesh>
-          {/* Hoja abierta hacia la sala, con su manija */}
-          <group position={[bisagra * 0.6, 1.05, 0.08]} rotation={[0, bisagra * 1.35, 0]}>
-            <mesh position={[-bisagra * 0.6, 0, 0]} {...eventos}>
-              <boxGeometry args={[1.2, 2.1, 0.05]} />
-              <meshStandardMaterial color={color} roughness={0.9} />
-            </mesh>
-            <mesh position={[-bisagra * 1.08, 0, 0.04]}>
-              <sphereGeometry args={[0.035, 16, 12]} />
-              <meshStandardMaterial color="#c9a45a" metalness={0.7} roughness={0.3} />
-            </mesh>
-          </group>
         </>
-      ) : (
-        <mesh position={[0, 1.05, 0.07]} {...eventos}>
-          <planeGeometry args={[1.2, 2.1]} />
-          <meshStandardMaterial
-            color={disponible ? color : apagado(color)}
-            roughness={1}
-            emissive={hover && disponible ? color : '#000000'}
-            emissiveIntensity={0.45}
-          />
-        </mesh>
       )}
+      {/* Hoja: abierta hacia la sala desde su bisagra, o cerrada en el vano */}
+      <group position={[bisagra * VANO.ancho / 2, 0, 0.16]} rotation={[0, abierta ? bisagra * 1.35 : 0, 0]}>
+        <primitive
+          object={hoja}
+          position={[-bisagra * HOJA.ancho / 2, -0.02, 0]}
+          scale={[ESC_PUERTA * espejo, ESC_PUERTA, ESC_PUERTA * GROSOR]}
+        />
+      </group>
+      {/* Para los clics: el vano entero */}
+      <mesh position={[0, VANO.alto / 2, 0.2]} visible={false} {...eventos}>
+        <planeGeometry args={[VANO.ancho + 0.2, VANO.alto]} />
+      </mesh>
       {/* Número en un medallón sobre la puerta, y el nombre encima */}
-      <mesh position={[0, 2.5, 0.06]}>
+      <mesh position={[0, 2.5, 0.1]}>
         <circleGeometry args={[0.16, 40]} />
         <meshStandardMaterial color={disponible ? '#c9a45a' : '#9a8f7c'} metalness={0.4} roughness={0.45} />
       </mesh>
-      <Text font={FONT_BOLD} fontSize={numero.length > 2 ? 0.07 : 0.17} position={[0, 2.5, 0.07]} color="#2a1f12" anchorX="center" anchorY="middle">
+      <Text font={FONT_BOLD} fontSize={numero.length > 2 ? 0.07 : 0.17} position={[0, 2.5, 0.11]} color="#2a1f12" anchorX="center" anchorY="middle">
         {numero}
       </Text>
-      <Text font={FONT_BOLD} fontSize={0.11} maxWidth={1.6} textAlign="center" position={[0, 2.82, 0.07]} color="#3a2a1c" anchorX="center" anchorY="middle">
+      <Text font={FONT_BOLD} fontSize={0.11} maxWidth={1.6} textAlign="center" position={[0, 2.82, 0.11]} color="#3a2a1c" anchorX="center" anchorY="middle">
         {titulo}
       </Text>
       {/* Estado, en una etiqueta abajo para que se lea sobre la foto */}
-      <Panel ancho={0.78} alto={0.13} radio={0.06} opacidad={0.7} borde={null} position={[0, 0.32, 0.09]} />
-      <Text renderOrder={2} font={FONT_BOLD} fontSize={0.06} maxWidth={0.74} textAlign="center" position={[0, 0.32, 0.095]} color={estado.dorado ? '#E8B84A' : '#F4F0E6'} anchorX="center" anchorY="middle">
+      <Panel ancho={0.78} alto={0.13} radio={0.06} opacidad={0.7} borde={null} position={[0, 0.32, 0.24]} />
+      <Text renderOrder={2} font={FONT_BOLD} fontSize={0.06} maxWidth={0.74} textAlign="center" position={[0, 0.32, 0.245]} color={estado.dorado ? '#E8B84A' : '#F4F0E6'} anchorX="center" anchorY="middle">
         {estado.texto}
       </Text>
     </group>
@@ -172,7 +207,6 @@ function Puerta({ sitio, idx }) {
       id={sitio.id}
       numero={String(idx + 1)}
       titulo={sitio.nombre}
-      color={sitio.color}
       disponible={!bloqueada}
       bisagra={idx === 0 ? 1 : -1}
       estado={{
@@ -195,7 +229,6 @@ function PuertaBonus() {
       id={BONUS.id}
       numero="Bonus"
       titulo={BONUS.nombre}
-      color={BONUS.color}
       dorada
       disponible={abierta}
       estado={{ texto: abierta ? 'Entrar' : 'Completa el pasaporte', dorado: abierta }}
@@ -253,14 +286,11 @@ function GuiaPanel() {
     voces = [deMensaje, loc.abrePuerta(sig)]
   }
 
-  // El guía dice en voz alta lo que aparece en el panel cada vez que cambia.
-  // La bienvenida espera a que el asistente termine de entrar caminando.
-  const guiaLlego = useStore((s) => s.guiaLlego)
-  const decir = () => hablar(voces)
+  // El guía solo habla si tocas "Escuchar"; si el texto del panel cambia, se calla
   useEffect(() => {
-    if (guiaLlego) decir()
+    return () => detener(voces)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [texto, guiaLlego])
+  }, [texto])
   useEffect(() => () => callar(), [])
 
   // Panel pequeño y bajo, para no tapar las puertas. Las preguntas se responden en la Zona de test.
@@ -278,7 +308,7 @@ function GuiaPanel() {
       <Text renderOrder={2} font={FONT} fontSize={0.036} letterSpacing={0.08} position={[-ancho / 2 + 0.07, alto - 0.06, 0]} anchorX="left" anchorY="top" color="#c9a45a">
         {GUIA.toUpperCase()}
       </Text>
-      <Boton3D texto="Repetir" ancho={0.24} alto={0.08} size={0.032} color="#5a4a30" colorHover="#8a7348" position={[ancho / 2 - 0.16, alto - 0.075, 0.005]} onClick={decir} />
+      <BotonPlay locuciones={voces} alto={0.085} position={[ancho / 2 - 0.21, alto - 0.075, 0.005]} />
       <Text renderOrder={2} font={FONT} fontSize={0.047} maxWidth={ancho - 0.14} lineHeight={1.3} position={[-ancho / 2 + 0.07, alto - 0.14, 0]} anchorX="left" anchorY="top" color="#F4F0E6">
         {visible}
       </Text>
@@ -384,3 +414,5 @@ export default function Museo() {
     </group>
   )
 }
+
+useGLTF.preload(RUTA_PUERTA)

@@ -5,7 +5,8 @@
 //   2. Si no, se usa la voz sintética del navegador (speechSynthesis), si la hay.
 //   3. Si tampoco hay, silencio: el texto siempre está en pantalla como subtítulo.
 //
-// hablar() recibe una locución o una lista; las dice en orden y corta lo que se estaba diciendo.
+// Nada suena solo: siempre empieza con un botón de reproducir (BotonPlay.jsx) o al tocar un personaje. Y suena una
+// sola cosa a la vez: hablar() recibe una locución o una lista, corta lo que se oía y las dice en orden.
 
 import { useStore } from './store.js'
 
@@ -29,7 +30,8 @@ function elegirVoz(tipo) {
   return lista.find((v) => VOCES[tipo].preferida.test(v.name)) ?? lista[tipo === 'relator' || tipo === 'mariana' ? lista.length - 1 : 0]
 }
 
-function sintetizar({ texto, voz: tipo }, fin) {
+// Todas reciben `vivo`: si ya se pidió otra cosa (o se calló), lo que llegue tarde se ignora
+function sintetizar({ texto, voz: tipo }, fin, vivo) {
   const synth = window.speechSynthesis
   if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return fin()
   const u = new SpeechSynthesisUtterance(texto)
@@ -39,45 +41,83 @@ function sintetizar({ texto, voz: tipo }, fin) {
   u.pitch = VOCES[tipo]?.pitch ?? 1
   u.rate = VOCES[tipo]?.rate ?? 1
   u.onend = u.onerror = fin
-  synth.speak(u)
+  // cancel() tarda un poco en algunos navegadores: si se habla enseguida, las dos frases se montan
+  setTimeout(() => {
+    if (!vivo()) return
+    synth.cancel()
+    synth.speak(u)
+  }, 80)
 }
 
-function decir(l, fin) {
-  if (!l.clave) return sintetizar(l, fin)
+function decir(l, fin, vivo) {
+  if (!l.clave) return sintetizar(l, fin, vivo)
   const a = new Audio(`${import.meta.env.BASE_URL}audio/${l.clave}.mp3`)
   audioActual = a
   let respaldo = false
   // 404, o el servidor devolvió index.html: no hay grabación, se usa la voz sintética (una sola vez)
   const usarRespaldo = () => {
-    if (respaldo || audioActual !== a) return
+    if (respaldo || !vivo() || audioActual !== a) return
     respaldo = true
-    sintetizar(l, fin)
+    sintetizar(l, fin, vivo)
   }
   a.onended = fin
   a.onerror = usarRespaldo
-  a.play().catch(usarRespaldo)
+  a.play().then(() => {
+    if (!vivo()) a.pause()
+  }, usarRespaldo)
 }
 
 export function callar() {
   turno++
-  audioActual?.pause()
-  audioActual = null
+  if (audioActual) {
+    audioActual.onended = audioActual.onerror = null
+    audioActual.pause()
+    audioActual = null
+  }
   window.speechSynthesis?.cancel()
-  if (useStore.getState().hablando) useStore.setState({ hablando: null })
+  if (useStore.getState().sonando) useStore.setState({ hablando: null, sonando: null })
 }
+
+const lista = (locuciones) => [].concat(locuciones).filter((l) => l?.texto)
+
+// Con qué nombre se guarda en store.sonando lo que se está oyendo (así cada botón sabe si es el suyo)
+export const idDe = (locuciones) =>
+  lista(locuciones)
+    .map((l) => l.clave ?? l.texto)
+    .join('|')
 
 export function hablar(locuciones) {
   callar()
-  const cola = [].concat(locuciones).filter((l) => l?.texto)
-  if (!cola.length || !useStore.getState().vozActiva) return
+  const cola = lista(locuciones)
+  if (!cola.length) return
   const miTurno = turno
+  const vivo = () => miTurno === turno
+  // Si alguien pide escuchar algo, quiere oírlo: se prende la voz aunque estuviera apagada
+  useStore.setState({ sonando: idDe(cola), vozActiva: true })
   const siguiente = (i) => {
-    if (miTurno !== turno) return
-    if (i >= cola.length) return useStore.setState({ hablando: null })
+    if (!vivo()) return
+    if (i >= cola.length) return callar()
     useStore.setState({ hablando: cola[i].voz })
-    decir(cola[i], () => siguiente(i + 1))
+    let paso = false
+    const fin = () => {
+      if (paso) return
+      paso = true
+      siguiente(i + 1)
+    }
+    decir(cola[i], fin, vivo)
   }
   siguiente(0)
+}
+
+// Detiene solo si lo que suena es eso (por ejemplo, al cerrar su ficha)
+export function detener(locuciones) {
+  if (useStore.getState().sonando === idDe(locuciones)) callar()
+}
+
+// Lo que hace el botón de reproducir: empieza, o detiene si ya estaba sonando eso mismo
+export function alternar(locuciones) {
+  if (useStore.getState().sonando === idDe(locuciones)) callar()
+  else hablar(locuciones)
 }
 
 // Algunos navegadores cargan la lista de voces tarde; esto la "despierta"

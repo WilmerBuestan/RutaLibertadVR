@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import * as THREE from 'three'
-import { Text } from '@react-three/drei'
+import { Text, useGLTF } from '@react-three/drei'
 import { FONT, FONT_BOLD } from '../fonts.js'
 
 // Cuadro de museo: marco dorado de varias capas, paspartú, lienzo, placa con el título
@@ -161,3 +161,104 @@ export function MarcoCuadro({ archivo, titulo, subtitulo, alto = 0.7, placa = tr
     </group>
   )
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Marco tallado de verdad (modelo de Wilmer, scripts/marco-galeria.py): marco, lámpara de galería y placa.
+// El marco se estira para que el hueco mida lo que el lienzo, y se gira 90° en los cuadros verticales (retratos);
+// la lámpara va siempre arriba y la placa abajo, sin deformarse. Medidas del modelo, en metros:
+const RUTA_MARCO = `${import.meta.env.BASE_URL}modelos/marco-galeria.glb`
+const MR = {
+  ancho: 0.928, // marco por fuera
+  alto: 0.689,
+  huecoAncho: 0.71, // hueco del lienzo
+  huecoAlto: 0.45,
+  lienzo: 0.0085, // a qué distancia de la pared va el lienzo (justo delante del fondo del marco)
+  lampara: 0.054, // centro de la lámpara sobre el borde de arriba del marco
+  placa: 0.097, // centro de la placa bajo el borde de abajo
+  placaAncho: 0.382,
+  placaFrente: 0.022,
+}
+const SOLAPE = 0.012 // el lienzo entra un poco bajo el marco, para que no se vea una rendija
+const sinRayo = () => null
+
+function useMarcoReal() {
+  const { scene } = useGLTF(RUTA_MARCO)
+  return useMemo(() => {
+    const pieza = (n) => {
+      const o = scene.getObjectByName(n).clone()
+      o.position.set(0, 0, 0)
+      o.traverse((m) => {
+        if (!m.isMesh) return
+        m.raycast = sinRayo // 30 mil caras: los clics van a un plano invisible
+        // el modelo trae brillo doble (KHR_materials_specular ×2) y doble cara: dibujaban un filo blanco en los cantos
+        const viejo = m.material
+        m.material = new THREE.MeshStandardMaterial({
+          map: viejo.map,
+          normalMap: viejo.normalMap,
+          metalnessMap: viejo.metalnessMap,
+          roughnessMap: viejo.roughnessMap,
+          metalness: 1,
+          roughness: 1,
+        })
+      })
+      return o
+    }
+    return { marco: pieza('marco'), lampara: pieza('lampara'), placa: pieza('placa') }
+  }, [scene])
+}
+
+/**
+ * Cuadro con el marco tallado. Mismo uso que MarcoCuadro: centrado en (0,0,0), mirando a +Z, la espalda en z = 0.
+ * @param alto alto del lienzo en metros; el ancho sale de la proporción de la imagen
+ * @param children va a la derecha de la placa (el botón de reproducir)
+ */
+export function MarcoReal({ archivo, titulo, subtitulo, alto = 0.8, onClick, children }) {
+  const { tex, aspecto } = useImagenCuadro(archivo, titulo)
+  const { marco, lampara, placa } = useMarcoReal()
+  const ancho = alto * Math.min(Math.max(aspecto, 0.6), 2.2)
+  const vertical = ancho < alto
+  // escala del marco: el hueco (horizontal en el modelo) mide el lienzo; en los verticales, girado 90°
+  const [lado, alto2] = vertical ? [alto, ancho] : [ancho, alto]
+  const sx = (lado + SOLAPE) / MR.huecoAncho
+  const sy = (alto2 + SOLAPE) / MR.huecoAlto
+  const W = vertical ? MR.alto * sy : MR.ancho * sx // marco por fuera, ya en la pared
+  const H = vertical ? MR.ancho * sx : MR.alto * sy
+  const k = THREE.MathUtils.clamp(W / MR.ancho, 1, 1.7) // lámpara y placa: tamaño según el ancho, sin deformar
+  const kp = 1.5
+  return (
+    <group
+      onClick={(e) => {
+        if (!onClick) return
+        e.stopPropagation()
+        onClick()
+      }}
+    >
+      <primitive object={marco} rotation={[0, 0, vertical ? Math.PI / 2 : 0]} scale={[sx, sy, Math.min(sx, sy)]} />
+      {tex && (
+        <mesh position={[0, 0, MR.lienzo * Math.min(sx, sy)]}>
+          <planeGeometry args={[ancho + SOLAPE, alto + SOLAPE]} />
+          <meshBasicMaterial map={tex} toneMapped={false} />
+        </mesh>
+      )}
+      {/* Para los clics: un plano invisible del tamaño del marco */}
+      <mesh position={[0, 0, 0.04]} visible={false}>
+        <planeGeometry args={[W, H]} />
+      </mesh>
+      <primitive object={lampara} position={[0, H / 2 + MR.lampara * k, 0]} scale={k} />
+      <group position={[0, -H / 2 - MR.placa * kp, 0]}>
+        <primitive object={placa} scale={kp} />
+        <Text font={FONT_BOLD} fontSize={0.036} maxWidth={MR.placaAncho * kp - 0.06} position={[0, subtitulo ? 0.022 : 0, MR.placaFrente * kp + 0.003]} color="#ecd9a0" anchorX="center" anchorY="middle" textAlign="center">
+          {titulo}
+        </Text>
+        {subtitulo && (
+          <Text font={FONT} fontSize={0.025} maxWidth={MR.placaAncho * kp - 0.06} position={[0, -0.03, MR.placaFrente * kp + 0.003]} color="#d6c79c" anchorX="center" anchorY="middle" textAlign="center">
+            {subtitulo}
+          </Text>
+        )}
+        <group position={[(MR.placaAncho * kp) / 2 + 0.11, 0, 0.04]}>{children}</group>
+      </group>
+    </group>
+  )
+}
+
+useGLTF.preload(RUTA_MARCO)

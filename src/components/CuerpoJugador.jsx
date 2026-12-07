@@ -3,6 +3,8 @@ import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import { DefaultXRController, XRSpace, useXRInputSourceStateContext } from '@react-three/xr'
 import * as THREE from 'three'
+import { useStore } from '../store.js'
+import { EspadaEnMano, espadaMundo, tomar } from './EspadaBolivar.jsx'
 
 // El visitante es un soldado patriota: piezas recortadas del uniforme de Calderón (scripts/cuerpo-jugador.py).
 //  - Cuerpo: torso y piernas sin cabeza ni brazos. Sigue a la cabeza y gira con ella (con un margen, como el cuerpo
@@ -77,14 +79,41 @@ function Mano({ lado }) {
   return <primitive object={modelo} />
 }
 
+// Botón lateral (squeeze, botón 1 del mapeo xr-standard) para agarrar la espada de Bolívar: si la mano está cerca
+// de la espada que flota en su vitrina, al apretarlo pasa a la mano; al soltarlo, vuelve volando a la vitrina.
+const ALCANCE = 0.5
+const pos = new THREE.Vector3()
+function Agarre({ lado }) {
+  const estado = useXRInputSourceStateContext('controller')
+  const g = useRef()
+  const antes = useRef(false)
+  useFrame(() => {
+    const apretado = !!estado.inputSource.gamepad?.buttons[1]?.pressed
+    if (apretado === antes.current || !g.current) return
+    antes.current = apretado
+    const s = useStore.getState()
+    if (apretado && !s.espada && s.escena === 'museo') {
+      g.current.getWorldPosition(pos)
+      if (pos.distanceTo(espadaMundo) < ALCANCE) tomar(lado)
+    } else if (!apretado && s.espada === lado) {
+      s.soltarEspada()
+    }
+  })
+  return <group ref={g} />
+}
+
 // Control de las gafas: el rayo y los punteros de siempre, pero en vez del dibujo del control, tu mano con la manga
 export function ControlConMano() {
   const estado = useXRInputSourceStateContext('controller')
+  const lado = estado.inputSource.handedness
+  const espada = useStore((s) => s.espada)
   return (
     <>
       <DefaultXRController model={false} />
       <XRSpace space="grip-space">
-        <Mano lado={estado.inputSource.handedness} />
+        <Mano lado={lado} />
+        <Agarre lado={lado} />
+        {espada === lado && <EspadaEnMano />}
       </XRSpace>
     </>
   )

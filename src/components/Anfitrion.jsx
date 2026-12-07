@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { Billboard } from '@react-three/drei'
 import * as THREE from 'three'
 import Avatar from './Avatar.jsx'
 import { useStore } from '../store.js'
-import { hablar } from '../voz.js'
+import { alternar } from '../voz.js'
+import BotonPlay from './BotonPlay.jsx'
 import { loc } from '../data/locuciones.js'
 import { MARIANA_MUSEO } from '../data/sitios.js'
 
 // Personajes que reciben al visitante, siempre de pie.
-//  - SucreMuseo y MarianaMuseo (Sala de la Libertad): de pie junto a su retrato; cuando te acercas, Sucre te saluda y
-//    Mariana te habla; si te les pegas mucho, dan unos pasos a un lado y vuelven cuando te alejas.
+//  - SucreMuseo y MarianaMuseo (Sala de la Libertad): de pie junto a su retrato; cuando te acercas, te saludan y
+//    aparece su botón para escucharlos; si te les pegas mucho, dan unos pasos a un lado y vuelven cuando te alejas.
 //  - Anfitrion (Casa de Sucre): en cada sala el personaje aparece a un lado, camina hacia ti, te saluda y luego
 //    pasea por el borde del piso, deteniéndose a mirarte. Normalmente es Sucre; en la sala del retrato de Calderón es Calderón (sala.narrador en sitios.js).
 // Modelos: public/modelos/sucre.glb y abdon-calderon.glb (ver docs/RECURSOS.md).
@@ -20,11 +22,12 @@ const EN_SU_SITIO = [0, 0] // con irA puede hacerse a un lado si te le acercas m
 const yo = new THREE.Vector3()
 const el = new THREE.Vector3()
 
-// Personaje de pie junto a su cuadro, en la galería. Cuando te acercas, saluda (si tiene la animación) y, con
-// alAcercarse, además hace algo (Mariana habla). Si te le pegas mucho, da unos pasos a un lado y vuelve.
-function PersonajeGaleria({ estilo, voz, alAcercarse, onClick, ...props }) {
+// Personaje de pie junto a su cuadro, en la galería. Cuando te acercas, saluda (si tiene la animación) y sobre
+// su cabeza aparece el botón para escucharlo (o lo tocas). Si te le pegas mucho, da unos pasos a un lado y vuelve.
+function PersonajeGaleria({ estilo, voz, dice, alto = 2.0, ...props }) {
   const grupo = useRef()
   const cerca = useRef(false)
+  const [boton, setBoton] = useState(false)
   const [saludos, setSaludos] = useState(0)
 
   useFrame((s) => {
@@ -36,13 +39,22 @@ function PersonajeGaleria({ estilo, voz, alAcercarse, onClick, ...props }) {
     if (!cerca.current && d < CERCA) {
       cerca.current = true
       setSaludos((n) => n + 1)
-      alAcercarse?.()
-    } else if (cerca.current && d > LEJOS) cerca.current = false
+      setBoton(true)
+    } else if (cerca.current && d > LEJOS) {
+      cerca.current = false
+      setBoton(false)
+    }
   })
 
   return (
     <group ref={grupo} {...props}>
-      <Avatar estilo={estilo} voz={voz} mirar irA={EN_SU_SITIO} apartarse saludar={saludos} onClick={onClick} />
+      <Avatar estilo={estilo} voz={voz} mirar irA={EN_SU_SITIO} apartarse saludar={saludos} onClick={() => alternar(dice)}>
+        {boton && (
+          <Billboard position={[0, alto, 0]}>
+            <BotonPlay locuciones={dice} alto={0.12} />
+          </Billboard>
+        )}
+      </Avatar>
     </group>
   )
 }
@@ -56,12 +68,9 @@ export function BolivarMuseo(props) {
   return <PersonajeGaleria estilo="bolivar" voz="bolivar" {...props} />
 }
 
-// Mariana Carcelén junto a su retrato: al acercarte te habla (si nadie más está hablando)
+// Mariana Carcelén junto a su retrato: si la escuchas, cuenta quién es
 export function MarianaMuseo(props) {
-  const decir = () => {
-    if (!useStore.getState().hablando) hablar(loc.item(MARIANA_MUSEO))
-  }
-  return <PersonajeGaleria estilo="mariana" voz="mariana" alAcercarse={decir} onClick={() => hablar(loc.item(MARIANA_MUSEO))} {...props} />
+  return <PersonajeGaleria estilo="mariana" voz="mariana" alto={1.9} dice={loc.item(MARIANA_MUSEO)} {...props} />
 }
 
 const polar = (az, r) => {

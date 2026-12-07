@@ -4,11 +4,13 @@ import { Billboard, Text } from '@react-three/drei'
 import { useStore } from '../store.js'
 import { getSitio, posicionHotspot, hotspotsDeSala, FRASES, GUIA, HORIZONTE_CILINDRICA } from '../data/sitios.js'
 import { loc } from '../data/locuciones.js'
-import { hablar, callar } from '../voz.js'
+import { alternar, callar, detener } from '../voz.js'
 import { FONT, FONT_BOLD } from '../fonts.js'
 import Boton3D from './Boton3D.jsx'
+import BotonPlay from './BotonPlay.jsx'
 import Escenario from './Escenario.jsx'
 import { MarcoCuadro } from './Cuadro.jsx'
+import { usePisoMadera } from './pisoMadera.js'
 import { Anfitrion } from './Anfitrion.jsx'
 import { Panel } from './ui3d.jsx'
 import { ALTURA_CAMARA } from '../escala.js'
@@ -243,14 +245,13 @@ function PanelInfo({ sitio, sala, lista }) {
   const info = useStore((s) => s.info)
   const cerrar = useStore((s) => s.cerrarInfo)
   const h = itemInfo(sitio, sala, lista, info?.hotspotId)
-  // El relator lee el punto al abrirlo (o el guía, si el item tiene voz: 'guia')
+  // El relator lo lee (o el guía, si el item tiene voz: 'guia') al tocar "Escuchar"; al cerrar el panel se calla
   useEffect(() => {
-    if (h) hablar(loc.item(h))
+    if (h) return () => detener(loc.item(h))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [info?.hotspotId])
   if (!h) return null
   const pos = aVector(h.az, h.el, h.r)
-  const reproducir = () => hablar(loc.item(h))
   return (
     <group position={pos} scale={0.8}>
       <Billboard>
@@ -280,14 +281,7 @@ function PanelInfo({ sitio, sala, lista }) {
         >
           {h.texto}
         </Text>
-        <Boton3D
-          texto="Escuchar"
-          ancho={1.0}
-          alto={0.24}
-          size={0.08}
-          position={[-0.6, -0.95, 0.01]}
-          onClick={reproducir}
-        />
+        <BotonPlay locuciones={loc.item(h)} alto={0.25} position={[-0.6, -0.95, 0.01]} />
         <Boton3D
           texto="Cerrar"
           ancho={1.0}
@@ -314,11 +308,10 @@ function Narracion({ sitio }) {
   const lineas = [FRASES.entrada, ...sitio.narracion]
   const i = Math.min(idx, lineas.length - 1)
   const visible = idx >= 0 && !info
-  // Al llegar: el relator anuncia el lugar y el guía empieza. Luego, una línea por "Siguiente".
+  // Lo que se oye con "Escuchar": al llegar, el relator anuncia el lugar y sigue el guía. Luego, una línea por "Siguiente".
+  const voces = i <= 0 ? [loc.llegada(sitio), loc.entrada(sitio)] : loc.narracion(sitio, i - 1)
   useEffect(() => {
-    if (!visible) return
-    const linea = i === 0 ? loc.entrada(sitio) : loc.narracion(sitio, i - 1)
-    hablar(i === 0 ? [loc.llegada(sitio), linea] : linea)
+    if (visible) return () => detener(voces)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i, visible])
   if (!visible) return null
@@ -352,6 +345,7 @@ function Narracion({ sitio }) {
         >
           {texto}
         </Text>
+        <BotonPlay locuciones={voces} alto={0.2} position={[-0.95, -0.4, 0.01]} />
         <Boton3D
           texto={ultima ? 'Entendido' : 'Siguiente'}
           ancho={0.9}
@@ -449,41 +443,6 @@ function PisoSuave() {
 // Fotos del celular: abajo de la foto queda un hueco (solo el fondo estirado, puras líneas). Ahí, y solo ahí,
 // va un piso de madera que se funde con el borde de la foto, y un cordón de museo que marca el límite.
 // rHueco: radio donde termina la foto en el piso; rFin: donde la foto ya es opaca (encima de su degradado).
-function texturaMadera() {
-  const c = document.createElement('canvas')
-  c.width = c.height = 512
-  const g = c.getContext('2d')
-  const tonos = ['#6b4528', '#744c2c', '#5f3d23', '#7b5232', '#684226']
-  let n = 0
-  for (let y = 0; y < 8; y++) {
-    let x = -((y * 137) % 200)
-    while (x < 512) {
-      const largo = 160 + ((n * 97) % 180)
-      g.fillStyle = tonos[n % tonos.length]
-      g.fillRect(x, y * 64, largo, 64)
-      // vetas
-      g.strokeStyle = 'rgba(30,18,8,0.18)'
-      g.lineWidth = 1.5
-      for (let k = 0; k < 5; k++) {
-        const yy = y * 64 + 8 + k * 11 + ((n * 7 + k * 3) % 6)
-        g.beginPath()
-        g.moveTo(x, yy)
-        g.bezierCurveTo(x + largo * 0.3, yy - 3, x + largo * 0.7, yy + 3, x + largo, yy)
-        g.stroke()
-      }
-      g.strokeStyle = 'rgba(20,12,5,0.6)'
-      g.lineWidth = 2
-      g.strokeRect(x, y * 64, largo, 64)
-      x += largo
-      n++
-    }
-  }
-  const t = new THREE.CanvasTexture(c)
-  t.wrapS = t.wrapT = THREE.RepeatWrapping
-  t.repeat.set(4, 4)
-  t.colorSpace = THREE.SRGBColorSpace
-  return t
-}
 function alfaHueco(fraccion) {
   const c = document.createElement('canvas')
   c.width = c.height = 256
@@ -497,14 +456,13 @@ function alfaHueco(fraccion) {
   return new THREE.CanvasTexture(c)
 }
 function PisoMadera({ rHueco, rFin }) {
-  const madera = useMemo(() => texturaMadera(), [])
+  const madera = usePisoMadera(rFin * 2)
   const alfa = useMemo(() => alfaHueco(rHueco / rFin), [rHueco, rFin])
-  useEffect(() => () => madera.dispose(), [madera])
   useEffect(() => () => alfa.dispose(), [alfa])
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]}>
       <circleGeometry args={[rFin, 96]} />
-      <meshStandardMaterial map={madera} alphaMap={alfa} transparent depthWrite={false} roughness={0.55} />
+      <meshStandardMaterial {...madera} alphaMap={alfa} transparent depthWrite={false} normalScale={[0.6, 0.6]} />
     </mesh>
   )
 }
@@ -640,16 +598,8 @@ export default function Panorama({ sitioId }) {
   }, [])
   const hechos = sitio.hotspots.filter((h) => visitados.includes(h.id)).length
 
-  // Al cambiar de sala, el relator dice su nombre (la primera vez habla la narración de llegada)
-  const primera = useRef(true)
-  useEffect(() => {
-    if (primera.current) {
-      primera.current = false
-      return
-    }
-    if (sala) hablar(loc.sala(sitio, sala))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sala?.id])
+  // Al cambiar de sala (o salir) se calla lo que se oía
+  useEffect(() => () => callar(), [sala?.id])
 
   const otras = rec ? rec.salas.filter((x) => x.id !== rec.inicio) : []
   const cilindrica = real && !!sala?.cilindrica
@@ -742,15 +692,20 @@ export default function Panorama({ sitioId }) {
       <PanelInfo sitio={sitio} sala={sala} lista={lista} />
       <Narracion sitio={sitio} />
 
-      {/* En su casa, Sucre nos acompaña: en cada sala aparece de pie, camina hacia ti y te habla. En la sala de
-          su retrato es Calderón quien aparece (sala.narrador). Al tocarlo repite lo que dice de la sala. */}
+      {/* En su casa, Sucre nos acompaña: en cada sala aparece de pie, camina hacia ti y te saluda. En la sala de
+          su retrato es Calderón quien aparece (sala.narrador). Al tocarlo, o con el botón de abajo, cuenta la sala. */}
+      {sala?.intro && (
+        <group position={[-0.5, 0.62, -1.0]} rotation={[0, 0.46, 0]}>
+          <BotonPlay locuciones={loc.sala(sitio, sala)} alto={0.1} texto="Escuchar la sala" largo={5.6} rotation={[-0.6, 0, 0]} />
+        </group>
+      )}
       {sitio.narrador?.voz === 'sucre' && sala && (
         <Anfitrion
           key={sala.id}
           estilo={sala.narrador?.estilo ?? 'sucre'}
           voz={sala.narrador?.voz ?? 'sucre'}
           saludar={sala.id === rec.inicio || !!sala.narrador}
-          onClick={() => hablar(loc.sala(sitio, sala))}
+          onClick={() => alternar(loc.sala(sitio, sala))}
         />
       )}
 

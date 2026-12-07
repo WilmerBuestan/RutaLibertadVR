@@ -533,6 +533,7 @@ class Respaldo extends Component {
 /**
  * @param estilo     clave de ESTILOS
  * @param nombre     rótulo flotante (opcional)
+ * @param children algo que va con el personaje (el botón de reproducir, sobre su cabeza)
  * @param voz        'guia' | 'relator': el personaje gesticula cuando esa voz está hablando
  * @param mirar      si es true, gira para mirar al visitante
  * @param llegarDesde [x, z]: dirección (en el espacio del padre) desde la que llega caminando hasta `position`.
@@ -549,6 +550,7 @@ class Respaldo extends Component {
  *                   y vuelve a su sitio cuando el visitante se aleja
  */
 export default function Avatar({
+  children,
   estilo = 'soldado',
   nombre,
   onClick,
@@ -745,6 +747,7 @@ export default function Avatar({
             primitivas
           )}
         </group>
+        {children}
         {nombre && (
           <Billboard position={[0, 2.15, 0]}>
             <Text

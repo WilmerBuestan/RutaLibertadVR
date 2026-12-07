@@ -21,13 +21,14 @@ src/
   App.jsx               Canvas, XR, botón "Entrar en VR", controles de escritorio
   store.js              Estado global y reglas del juego
   fonts.js              Rutas de las fuentes (Roboto en public/fonts, sin CDN)
-  voz.js                Voces del guía y del relator: MP3 grabado o, si falta, voz del navegador
+  voz.js                Voces: MP3 grabado o, si falta, voz del navegador. Suena una cosa a la vez y solo si se pide (BotonPlay.jsx)
   existe.js             Comprueba si un archivo (modelo .glb) existe antes de cargarlo
   data/sitios.js        Guion real: bienvenida, cierre, 5 puertas, cuadros de la galería (MUSEO_CUADROS)
   data/locuciones.js    Qué dice cada voz y el nombre de su audio (lo usa también el script del guion)
   components/
     Museo.jsx           Sala circular, 5 puertas, soldado guía, panel del guía
     ZonaTest.jsx        Pedestal de las preguntas (tarjetas con imagen de public/test/) y pasaporte
+    EspadaBolivar.jsx   Vitrina con la espada de Bolívar flotando; se toma con E o con el botón lateral (VR)
     Anfitrion.jsx       Sucre en la galería y anfitrión que pasea por las salas de su casa
     SalaMobiliario.jsx  Paredes, piso, columnas, lámpara, galería de cuadros, bancas, vitrinas
     Cuadro.jsx          Marco dorado con paspartú, placa y lámpara (se usa en la sala y en el mirador)

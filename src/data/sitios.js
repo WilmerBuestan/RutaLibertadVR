@@ -339,6 +339,26 @@ export const SUCRE_MUSEO = {
   texto: 'Soy Antonio José de Sucre. Te espero en mi casa, detrás de la Puerta 2.',
 }
 
+// Cráneo de Sucre (representación en 3D), en la vitrina de la derecha. Fuente de las heridas: reconocimiento del
+// cirujano Alejandro Floot, 6 de junio de 1830 (ver docs/CONTENIDO.md).
+export const CRANEO_SUCRE = {
+  id: 'museo-craneo-sucre',
+  titulo: 'El cráneo de Sucre',
+  subtitulo: 'Representación · Berruecos, 4 de junio de 1830',
+  texto:
+    'Esta es una representación del cráneo del mariscal Sucre. El 4 de junio de 1830 le dispararon en una emboscada, en la montaña de Berruecos, en la actual Colombia. El cráneo muestra un balazo, pero de eso no murió. El médico que revisó su cuerpo contó tres heridas: dos superficiales en la cabeza y una sobre el corazón, que le causó la muerte. Sus restos aparecieron en Quito en 1900, y hoy descansan en la Catedral.',
+}
+
+// Réplica de la espada de Bolívar: flota en su vitrina en el centro de la galería y se puede tomar con la mano
+// (EspadaBolivar.jsx). El relator la cuenta la primera vez que la tomas. Texto del guion en Claude Docs.
+export const ESPADA_BOLIVAR = {
+  id: 'museo-espada-bolivar',
+  titulo: 'La espada de Bolívar',
+  subtitulo: 'Réplica · robada en 1974, devuelta en 1991',
+  texto:
+    'Esta es una réplica de una de las espadas de Simón Bolívar. El 17 de enero de 1974, la guerrilla colombiana M-19 la robó de la Quinta de Bolívar, en Bogotá, y dejó un mensaje: «Bolívar, tu espada vuelve a la lucha». La tuvo escondida diecisiete años. El 31 de enero de 1991, después de firmar la paz, el M-19 la devolvió. Hoy la original se guarda en Bogotá y casi nadie puede verla de cerca. Aquí la puedes tomar en tus manos.',
+}
+
 // Paseo bonus: se abre con el pasaporte completo (puerta dorada de la sala). No tiene preguntas ni insignia.
 // Fotos de Wilmer (5-dic-2026). Los datos están por verificar: ver docs/CONTENIDO.md.
 export const BONUS = {

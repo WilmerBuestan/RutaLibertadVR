@@ -199,12 +199,99 @@ Se comprimen igual que los avatares. Para ponerlos en el escenario de una puerta
 `az` es el ángulo alrededor del visitante (0 al frente, 180 atrás) y `r` la distancia en metros. Si el archivo
 falta, simplemente no aparece.
 
-La Sala de la Libertad ya tiene columnas, lámpara, bancas, dos vitrinas (sable y quepis, marcados como réplica)
-y la galería. Todo está en `src/components/SalaMobiliario.jsx`, hecho con primitivas.
+La Sala de la Libertad ya tiene columnas, lámpara, bancas, la vitrina del cráneo de Sucre y la galería. Todo está
+en `src/components/SalaMobiliario.jsx`.
+
+### Columnas, luces y mesa de exhibición
+
+```bash
+blender -b --factory-startup -Y -P scripts/museo-columna-luces.py -- recursos-fuente/modelos/museo public/modelos
+```
+
+Salen `columna.glb`, `luz-techo.glb`, `foco-riel.glb` y `mesa-exhibicion.glb`. Las dos luces son de Evermotion
+Archmodels vol. 152 (colección comercial): revisar la licencia antes de publicarlas en GitHub.
+
+### Cráneo de Sucre
+
+```bash
+blender -b --factory-startup -P scripts/craneo-sucre.py -- recursos-fuente/modelos/CraneoSucre.glb public/modelos/craneo-sucre.glb
+```
+
+Sale `public/modelos/craneo-sucre.glb` (1,9 MB, 40 mil caras). Es un modelo hecho con IA: en la sala dice
+"representación", no es una copia del cráneo verdadero.
+
+### Espada de Bolívar y su estante
+
+Los modelos (hechos con IA, 1,5 millones de caras y texturas de 4096 px cada uno) están en
+`recursos-fuente/modelos/espadaBolivar.glb` y `estanteDEespada.glb`. Para las gafas:
+
+```bash
+blender -b --factory-startup -P scripts/espada-bolivar.py -- recursos-fuente/modelos/espadaBolivar.glb \
+    recursos-fuente/modelos/estanteDEespada.glb public/modelos/espada-bolivar.glb public/modelos/estante-espada.glb
+```
+
+- `espada-bolivar.glb` (4,5 MB): la espada (0,95 m, 100 mil caras, texturas de 2048 px, origen en la empuñadura) y
+  la vaina, como dos objetos `espada` y `vaina`.
+- `estante-espada.glb` (1,9 MB): 1,5 m de ancho, 50 mil caras. No trae vidrio: lo pone `EspadaBolivar.jsx`. Si
+  cambias el estante, copia las medidas que imprime el script (`MARCO ...`) en `VIDRIO` de ese archivo.
 
 ---
 
 ## 3. Cuadros
+
+### Molduras de pared
+
+Los paneles con moldura de la Sala de la Libertad salen de
+`recursos-fuente/modelos/PARED/Neo_Classical_Wall_Panels/Neo_Classical_Wall_Panels.blend`:
+
+```bash
+blender -b --factory-startup -P scripts/molduras-pared.py -- \
+    recursos-fuente/modelos/PARED/Neo_Classical_Wall_Panels/Neo_Classical_Wall_Panels.blend public/modelos/molduras-pared.glb
+```
+
+Sale `public/modelos/molduras-pared.glb` (13 KB): un panel, con `moldura` y `filete`. `Molduras` (en
+`SalaMobiliario.jsx`) arma con él un panel alto detrás de cada cuadro y uno bajo sobre el zócalo (lista `PANELES`),
+los curva sobre la pared y los junta en dos mallas.
+
+### Piso de madera
+
+Los pisos (Sala de la Libertad, hueco de abajo de las fotos 360° y terraza del mirador) usan el juego de texturas de
+`recursos-fuente/modelos/pisomadera/Wood_Floor_001/tex/` (color, normal y brillo, 4096 px). Para las gafas:
+
+```bash
+python3 scripts/piso-madera.py recursos-fuente/modelos/pisomadera/Wood_Floor_001/tex public/texturas
+```
+
+Salen `public/texturas/piso-madera-{color,normal,rugosidad}.jpg` (1 MB en total). Las usa `usePisoMadera(metros)`
+de `src/components/pisoMadera.js`: las tablas miden lo mismo en todos los pisos. Falta anotar de dónde es el juego de
+texturas en `CREDITOS.md`.
+
+### Puertas de madera tallada
+
+Las 6 puertas de la sala (las 5 y la dorada del bonus) usan `recursos-fuente/modelos/puertamadera.glb` (hecho con IA,
+1,5 millones de caras; marco y hoja lado a lado). Para las gafas:
+
+```bash
+blender -b --factory-startup -P scripts/puerta-madera.py -- recursos-fuente/modelos/puertamadera.glb public/modelos/puerta-madera.glb
+```
+
+Sale `public/modelos/puerta-madera.glb` (1,8 MB): `marco` (15 mil caras) y `hoja` (12 mil). `PuertaMuseo`
+(`src/components/Museo.jsx`) los escala parejo para que el vano mida 0,91 × 2,1 m y refleja la hoja según el lado de
+la bisagra. Si cambias el modelo, copia las medidas que imprime el script en `PM`.
+
+### Marco tallado de la galería
+
+Los cuadros de la Sala de la Libertad usan el marco tallado de `recursos-fuente/modelos/CuadroGaleria.glb` (hecho con
+IA, 1,5 millones de caras), con su lámpara y su placa. Para las gafas:
+
+```bash
+blender -b --factory-startup -P scripts/marco-galeria.py -- recursos-fuente/modelos/CuadroGaleria.glb public/modelos/marco-galeria.glb
+```
+
+Sale `public/modelos/marco-galeria.glb` (1,9 MB, 30 mil caras) con tres objetos: `marco`, `lampara` y `placa`.
+`MarcoReal` (en `src/components/Cuadro.jsx`) estira el marco para que el hueco mida lo que la imagen y lo gira en
+los retratos verticales. Si cambias el modelo, revisa las medidas de `MR` en ese archivo. Las salidas con foto y los
+cuadros de las salas siguen con el marco sencillo (`MarcoCuadro`), que es más liviano.
 
 **Wikimedia Commons** (commons.wikimedia.org) es la mejor fuente: los retratos y pinturas del siglo XIX suelen
 ser de dominio público, y cada archivo dice su licencia en su página. Búsquedas útiles:

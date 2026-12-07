@@ -5,6 +5,7 @@ import { useStore } from '../store.js'
 import { FONT } from '../fonts.js'
 import Avatar from './Avatar.jsx'
 import { MarcoCuadro } from './Cuadro.jsx'
+import { usePisoMadera } from './pisoMadera.js'
 import { useExiste } from '../existe.js'
 
 // Posición en el piso: az grados (0 = al frente), r metros, y altura.
@@ -14,31 +15,6 @@ export const polar = (az, r, y = 0) => {
 }
 const mirarAlCentro = (az) => [0, -THREE.MathUtils.degToRad(az), 0]
 
-function texturaMadera() {
-  const c = document.createElement('canvas')
-  c.width = c.height = 512
-  const g = c.getContext('2d')
-  const tonos = ['#7a5230', '#6e4a2b', '#835a36', '#74502f']
-  const ancho = 64
-  for (let i = 0; i < 8; i++) {
-    g.fillStyle = tonos[i % tonos.length]
-    g.fillRect(i * ancho, 0, ancho, 512)
-    g.strokeStyle = 'rgba(0,0,0,0.35)'
-    g.strokeRect(i * ancho, 0, ancho, 512)
-    g.strokeStyle = 'rgba(0,0,0,0.12)'
-    for (let y = 20; y < 512; y += 38) {
-      g.beginPath()
-      g.moveTo(i * ancho + 6, y + (i % 3) * 5)
-      g.lineTo(i * ancho + ancho - 6, y + (i % 3) * 5 + 3)
-      g.stroke()
-    }
-  }
-  const t = new THREE.CanvasTexture(c)
-  t.wrapS = t.wrapT = THREE.RepeatWrapping
-  t.repeat.set(3, 3)
-  t.colorSpace = THREE.SRGBColorSpace
-  return t
-}
 
 function Cuadro({ sitioId, item }) {
   const abrirInfo = useStore((s) => s.abrirInfo)
@@ -219,7 +195,7 @@ function Baranda({ radio = 4.1 }) {
 // Salón mirador: terraza de madera alrededor del visitante, con la foto 360° de fondo.
 export default function Escenario({ sitio }) {
   const abrirInfo = useStore((s) => s.abrirInfo)
-  const madera = useMemo(() => texturaMadera(), [])
+  const madera = usePisoMadera(4.2 * 2)
   const items = sitio.escenario?.items ?? []
   return (
     <group>
@@ -228,7 +204,7 @@ export default function Escenario({ sitio }) {
 
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[4.2, 64]} />
-        <meshStandardMaterial map={madera} />
+        <meshStandardMaterial {...madera} normalScale={[0.6, 0.6]} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
         <circleGeometry args={[1.7, 48]} />

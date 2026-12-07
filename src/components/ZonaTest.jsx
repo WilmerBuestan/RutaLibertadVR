@@ -4,7 +4,9 @@ import { Billboard, Text } from '@react-three/drei'
 import * as THREE from 'three'
 import { SITIOS, FRASES, getSitio } from '../data/sitios.js'
 import { useStore } from '../store.js'
-import { callar } from '../voz.js'
+import { callar, detener } from '../voz.js'
+import { loc } from '../data/locuciones.js'
+import BotonPlay from './BotonPlay.jsx'
 import { FONT, FONT_BOLD } from '../fonts.js'
 import Boton3D from './Boton3D.jsx'
 import { Panel, useRectRedondeado } from './ui3d.jsx'
@@ -178,7 +180,12 @@ function PanelPregunta({ sitio, quizIdx }) {
   const [res, setRes] = useState(null) // { i, ok }
   const espera = useRef(false)
   const pregunta = sitio.preguntas[quizIdx]
-  useEffect(() => setRes(null), [quizIdx])
+  const voz = loc.pregunta(sitio, quizIdx)
+  useEffect(() => {
+    setRes(null)
+    return () => detener(voz)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quizIdx])
 
   const elegir = (i) => {
     if (espera.current) return
@@ -208,6 +215,7 @@ function PanelPregunta({ sitio, quizIdx }) {
       <Text renderOrder={2} font={FONT_BOLD} fontSize={0.06} maxWidth={ANCHO_P - 0.16} lineHeight={1.2} position={[0, ALTO_P / 2 - 0.15, 0.005]} anchorX="center" anchorY="top" textAlign="center" color="#F4F0E6">
         {pregunta.texto}
       </Text>
+      <BotonPlay locuciones={voz} alto={0.085} position={[ANCHO_P / 2 - 0.2, -ALTO_P / 2 + 0.075, 0.006]} />
       {pregunta.opciones.map((op, i) => (
         <Tarjeta
           key={`${quizIdx}-${i}`}
@@ -220,7 +228,7 @@ function PanelPregunta({ sitio, quizIdx }) {
         />
       ))}
       {/* Lo que dice el guía al acertar o fallar, también escrito aquí */}
-      <Text renderOrder={2} font={res?.ok ? FONT_BOLD : FONT} fontSize={res?.ok ? 0.05 : 0.036} maxWidth={ANCHO_P - 0.2} lineHeight={1.25} textAlign="center" position={[0, -ALTO_P / 2 + 0.075, 0.005]} anchorX="center" anchorY="middle" color={res?.ok ? '#6fd08f' : pista ? '#e8b84a' : '#9c917f'}>
+      <Text renderOrder={2} font={res?.ok ? FONT_BOLD : FONT} fontSize={res?.ok ? 0.05 : 0.036} maxWidth={ANCHO_P - 0.8} lineHeight={1.25} textAlign="center" position={[0, -ALTO_P / 2 + 0.075, 0.005]} anchorX="center" anchorY="middle" color={res?.ok ? '#6fd08f' : pista ? '#e8b84a' : '#9c917f'}>
         {res?.ok ? FRASES.acierta : pista ? `${FRASES.falla}\nPista: ${pista}` : 'Toca la tarjeta con la respuesta correcta'}
       </Text>
     </group>

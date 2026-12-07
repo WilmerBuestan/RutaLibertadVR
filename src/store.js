@@ -23,8 +23,10 @@ export const useStore = create(
       mensajeGuia: null,
       pista: null,
       pasoGuia: 0, // línea actual de bienvenida / cierre
+      sonando: null, // qué locución se está oyendo (id de src/voz.js), para los botones de reproducir
       hablando: null, // 'guia' | 'relator' | null (lo maneja src/voz.js)
       infoMuseo: null, // id del cuadro del museo abierto
+      espada: null, // dónde está la espada de Bolívar: null = en su vitrina, 'mano' = computador, 'left'/'right' = gafas
       guiaLlego: false, // false mientras el asistente entra caminando a dar la bienvenida
       entradas: 0, // cuenta las veces que el asistente entra caminando (para repetir la entrada)
 
@@ -34,6 +36,8 @@ export const useStore = create(
       alternarVoz: () => set((s) => ({ vozActiva: !s.vozActiva })),
       abrirInfoMuseo: (id) => set({ infoMuseo: id }),
       cerrarInfoMuseo: () => set({ infoMuseo: null }),
+      tomarEspada: (donde) => set({ espada: donde }),
+      soltarEspada: () => set({ espada: null }),
 
       desbloqueado: (idx) =>
         idx === 0 || get().medallas.includes(SITIOS[idx - 1].id),

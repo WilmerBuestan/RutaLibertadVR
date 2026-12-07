@@ -84,3 +84,13 @@ Todo lo que se lee en pantalla también se dice en voz alta: el **guía** (solda
 La lista completa, con el nombre de cada audio, sale de `npm run guion-audio` en `docs/GUION_AUDIO.md`.
 Si cambias un texto aquí, vuelve a correr ese comando y regraba la línea. Cómo grabar o generar: `docs/RECURSOS.md`.
 Un punto puede seguir usando `audio: 'archivo.mp3'` para un nombre de archivo propio.
+
+## Cráneo de Sucre (vitrina de la sala)
+
+- **Heridas:** reconocimiento del cirujano del batallón Vargas, Alejandro Floot, 6 de junio de 1830: «tres heridas: dos
+  superficiales en la cabeza, hechas con cortados de plomo, y una sobre el corazón, que causó la muerte» (Grisanti,
+  *Procesos contra los asesinos de Sucre*, p. 291, citado por
+  [El Comercio](https://www.elcomercio.com/tendencias/ultima-morada-mariscal-antonio-jose)).
+- **Hallazgo de los restos:** 24 de abril de 1900, en Quito
+  ([Vistazo](https://www.vistazo.com/investigacion/2026-05-24-restos-sucre-hallazgo-controversia-pericia-forense-70-anos-misterio-secretos-ecuador-EA10987333)).
+- **Pendiente:** copiar este texto al guion de Claude Docs (el 6-dic-2026 no había conexión).

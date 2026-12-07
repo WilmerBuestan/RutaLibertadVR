@@ -5,7 +5,8 @@
 Además de las 5 puertas, la sala tiene papel tapiz, zócalo de madera, cornisa, columnas entre las puertas,
 una lámpara central y, en la pared de atrás, la **Galería de la Independencia**: 6 cuadros con marco dorado,
 placa y lámpara de galería. Al tocar un cuadro se abre su ficha y el relator la lee. Hay dos bancas frente a
-la galería y dos vitrinas (sable y quepis, como réplicas). Todo está en `src/components/SalaMobiliario.jsx`;
+la galería, la vitrina del cráneo de Sucre (representación) y, al centro de la galería, la **espada de Bolívar** (réplica) en su
+vitrina, que se puede tomar con la mano (`EspadaBolivar.jsx`). Todo está en `src/components/SalaMobiliario.jsx`;
 los cuadros, en `MUSEO_CUADROS` de `src/data/sitios.js`.
 
 ## Salón mirador (puerta 4)

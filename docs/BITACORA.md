@@ -326,3 +326,83 @@ Son panorámicas de ~180° (no 360°); él volverá a tomarlas en modo esfera m�
 ## 2026-12-05 · Repositorio en GitHub
 - Esta versión WebXR reemplaza a la de Unity en https://github.com/WilmerBuestan/RutaLibertadVR (rama `main`). La historia de Unity se conserva en los commits anteriores.
 - Se suben las fotos 360°, audios y modelos optimizados de `public/` (~37 MB) para que funcione al clonar. Quedan fuera `recursos-fuente/` (originales, 683 MB) y `ch2/`.
+
+## 2026-12-06 · Espada de Bolívar en la galería
+- Modelos de Wilmer (espada con vaina y estante, hechos con IA): `scripts/espada-bolivar.py` los baja de 1,5 millones
+  de caras a 100 mil (espada) y 50 mil (estante), separa la espada de la vaina y pone el origen en la empuñadura.
+- Vitrina al centro de la galería (az 180°, 2,5 m), entre las bancas y de frente al centro. La espada flota dentro
+  del vidrio (el modelo no trae vidrio: caja transparente en el hueco del marco), sube y baja y se mece sobre su
+  hoja; la vaina descansa en el cojín. Ficha en un atril a su derecha, con "Escuchar". Colisiones de la vitrina.
+- Tomarla: en el computador, E (o clic) cerca de la vitrina; aparece en la mano, delante de la cámara; E la devuelve.
+  En las gafas: acercar la mano (50 cm) y apretar el botón lateral, o apuntar y apretar el gatillo; al soltar el
+  botón lateral vuelve volando en arco a su vitrina. Estado en `useStore().espada`.
+- La primera vez que la tomas, el relator cuenta su historia (robada por el M-19 el 17 de enero de 1974, devuelta
+  el 31 de enero de 1991). Texto en el guion de Claude Docs (rev 26) y en `ESPADA_BOLIVAR` de `sitios.js`; audio
+  `museo-espada-bolivar.mp3` por grabar (mientras, voz sintética).
+- Se quitó la vitrina del sable de primitivas; la del quepis pasó a su lugar (95°).
+- Probado con Playwright: E la toma, E la devuelve (vuelo en arco), lejos no hace nada; sin errores. En las gafas
+  falta probar el botón lateral y cómo queda la espada en la mano.
+
+## 2026-12-06 · Marcos tallados en la galería
+- Modelo de Wilmer (`CuadroGaleria.glb`, marco tallado con lámpara y placa, hecho con IA): `scripts/marco-galeria.py`
+  lo baja a 30 mil caras y lo separa en `marco`, `lampara` y `placa`.
+- `MarcoReal` (Cuadro.jsx) reemplaza el marco de primitivas en los 9 cuadros de la galería. El marco se estira al
+  tamaño de la imagen y se gira 90° en los retratos; la lámpara va arriba y la placa (con el título) abajo, sin
+  deformarse. Los clics van a un plano invisible (no se calcula el rayo contra las 30 mil caras).
+- Los cantos de afuera del marco venían blancos en la textura (filo blanco): el script les pone el color de una cara
+  dorada del frente. El material traía brillo doble y doble cara: se cambia por uno estándar al cargarlo.
+- Probado con Playwright: los 9 cuadros con marco, retratos girados, clic abre la ficha; sin errores.
+
+## 2026-12-06 · Puertas de madera tallada
+- Modelo de Wilmer (`puertamadera.glb`, marco y hoja, hecho con IA): `scripts/puerta-madera.py` separa marco y hoja,
+  mide el vano y los baja a 15 mil y 12 mil caras.
+- Las 6 puertas de la sala usan el modelo. Escala pareja (sin estirar el tallado): el vano queda de 0,91 × 2,1 m,
+  como una puerta real (antes 1,2 m); el marco sale la mitad de fondo que en el modelo y la hoja tiene 6 cm de grueso.
+- Abierta (disponible y con foto): la hoja gira hacia la sala desde su bisagra y en el vano se ve el lugar (la foto
+  se recorta a lo ancho para no deformarse). Cerrada: la hoja en el vano, más oscura si está bloqueada. La del bonus
+  va teñida de dorado. La manija del modelo está a la izquierda: con la bisagra a la izquierda, la hoja se refleja.
+- Ya no se usa el color de cada sitio en la hoja (la madera manda); el estado se lee en la etiqueta y el medallón.
+- Probado con Playwright: puertas abierta, cerrada y bonus; el clic en la puerta 2 entra a la Casa de Sucre; sin errores.
+
+## 2026-12-06 · Piso de madera real
+- Texturas PBR de Wilmer (`pisomadera/Wood_Floor_001`): `scripts/piso-madera.py` las baja a 2048 px (color) y
+  1024 px (normal y rugosidad, que es el brillo invertido) en `public/texturas/`.
+- `usePisoMadera(metros)` (pisoMadera.js) reemplaza las tres texturas dibujadas con código: el damero de la Sala de
+  la Libertad, la madera del hueco de las fotos 360° (Panorama.jsx) y la terraza del mirador (Escenario.jsx). Las
+  tablas miden igual en todos (una baldosa de la textura ≈ 1,9 m).
+- Nueva foto de la sala para la tarjeta "Volver al museo" (`public/cuadros/museo-sala.jpg`), con las puertas de
+  madera y el piso nuevo.
+- Probado con Playwright: sala, Casa de Sucre y mirador; sin errores. Falta anotar el origen de las texturas en
+  CREDITOS.md.
+
+## 2026-12-06 · Pared con molduras
+- Modelo de Wilmer (`PARED/Neo_Classical_Wall_Panels`, molduras neoclásicas sin pared): `scripts/molduras-pared.py`
+  exporta un panel (moldura y filete, 13 KB).
+- `Molduras` (SalaMobiliario.jsx): detrás de cada cuadro de la galería, un panel alto (1,7 × 1,95 m, crema) que
+  enmarca el cuadro, su lámpara y su placa, y uno bajo sobre el zócalo de madera (en madera oscura). Uno más angosto
+  entre las columnas de 80° y 98°. Los paneles se agrandan corriendo los lados (sin estirar el perfil), se curvan
+  sobre la pared redonda y se juntan en dos mallas (2 llamadas de dibujo en las gafas).
+- La pared pasó de papel tapiz con rombos a pintura lisa con un grano leve de yeso.
+- Foto nueva de la sala para "Volver al museo". Probado con Playwright: sin errores.
+
+## 2026-12-06 · Cráneo de Sucre en vez del quepis
+- Modelo de Wilmer (`CraneoSucre.glb`, hecho con IA): `scripts/craneo-sucre.py` lo baja de 1,5 millones a 40 mil caras.
+- Reemplaza al quepis en la vitrina de los 95°. Se mece entre el frente y el lado del balazo. Ficha en un atril a la
+  izquierda (la misma `Ficha` de la espada); al tocar la vitrina, el relator lo cuenta.
+- Texto en `CRANEO_SUCRE` (sitios.js), con fuentes en CONTENIDO.md: el balazo de la cabeza no lo mató; lo mató el del
+  corazón. Audio `museo-craneo-sucre.mp3` por grabar. Falta pasar el texto al guion de Claude Docs (sin conexión).
+
+## 2026-12-06 · Nada suena solo: botones de reproducir
+- Pedido de Wilmer: los audios eran invasivos y se montaban. Se quitó todo lo automático (guía, llegada a un sitio,
+  cambio de sala, puntos, cuadros, espada y Mariana al acercarse).
+- `BotonPlay.jsx` (Escuchar / Detener) en cuadros, fichas, espada, cráneo, personajes, guía, puntos 360°, narración,
+  sala de la Casa de Sucre y preguntas. Tocar un personaje o la vitrina del cráneo hace lo mismo.
+- `voz.js`: una sola cosa a la vez; `store.sonando` dice cuál. Pedir un audio prende la voz si estaba en "no".
+- Probado con Playwright: ningún audio sin pedirlo, y empezar uno corta el anterior.
+
+## 2026-12-06 · Columnas, luces y mesa de exhibición
+- Modelos de Wilmer (`recursos-fuente/modelos/museo`), con `scripts/museo-columna-luces.py`: ocho columnas jónicas del
+  piso al techo, siete plafones, un foco de riel por cuadro, y la mesa con vidrio para el cráneo.
+- Los plafones y focos solo se ven encendidos: no son luces reales (rendimiento). Las copias se unen en una malla por
+  material.
+- Pendiente: `lampara grande` solo trae .max (Blender no lo abre).

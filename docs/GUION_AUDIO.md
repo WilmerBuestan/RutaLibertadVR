@@ -3,7 +3,7 @@
 Generado con `npm run guion-audio` desde `src/data/sitios.js`. No lo edites a mano.
 
 Graba cada línea en **MP3** con el nombre de la columna Archivo y déjalo en `public/audio/`.
-Lo que no esté grabado lo dice la voz sintética del navegador. Total: 151 líneas (79 del guía, 44 del relator, 27 de Sucre).
+Lo que no esté grabado lo dice la voz sintética del navegador. Total: 153 líneas (79 del guía, 46 del relator, 27 de Sucre).
 
 ## Bienvenida
 
@@ -46,6 +46,8 @@ Lo que no esté grabado lo dice la voz sintética del navegador. Total: 151 lín
 | `museo-calderon.mp3` | Relator | Abdón Calderón. Joven teniente de 17 años. Herido cuatro veces, no quiso dejar el combate. Su muerte se cuenta de dos formas. |
 | `museo-sucre-saluda.mp3` | Sucre | Antonio José de Sucre. Soy Antonio José de Sucre. Te espero en mi casa, detrás de la Puerta 2. |
 | `mariana-saludo.mp3` | Mariana | ¡Hola! ¿Qué tal? Soy Mariana Carcelén, la marquesa de Solanda, y este es mi retrato. Nací en Quito, entre volcanes y campanas. Antonio José de Sucre escribió que quería una quiteña por compañera de su vida, y esa quiteña fui yo. Si visitas su casa, que antes fue de mi padre, detente junto a la pileta del patio: ahí todavía florece nuestra historia. |
+| `museo-espada-bolivar.mp3` | Relator | La espada de Bolívar. Esta es una réplica de una de las espadas de Simón Bolívar. El 17 de enero de 1974, la guerrilla colombiana M-19 la robó de la Quinta de Bolívar, en Bogotá, y dejó un mensaje: «Bolívar, tu espada vuelve a la lucha». La tuvo escondida diecisiete años. El 31 de enero de 1991, después de firmar la paz, el M-19 la devolvió. Hoy la original se guarda en Bogotá y casi nadie puede verla de cerca. Aquí la puedes tomar en tus manos. |
+| `museo-craneo-sucre.mp3` | Relator | El cráneo de Sucre. Esta es una representación del cráneo del mariscal Sucre. El 4 de junio de 1830 le dispararon en una emboscada, en la montaña de Berruecos, en la actual Colombia. El cráneo muestra un balazo, pero de eso no murió. El médico que revisó su cuerpo contó tres heridas: dos superficiales en la cabeza y una sobre el corazón, que le causó la muerte. Sus restos aparecieron en Quito en 1900, y hoy descansan en la Catedral. |
 
 ## Puerta 1: Museo de Cera
 
