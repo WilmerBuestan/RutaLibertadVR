@@ -406,3 +406,6 @@ Son panorámicas de ~180° (no 360°); él volverá a tomarlas en modo esfera m�
 - Los plafones y focos solo se ven encendidos: no son luces reales (rendimiento). Las copias se unen en una malla por
   material.
 - Pendiente: `lampara grande` solo trae .max (Blender no lo abre).
+
+## 2026-12-08 · Documento de tecnologías
+- `docs/TECNOLOGIAS.md`: tecnologías usadas, dónde se usará, por qué no Unity y cómo se usa el render.

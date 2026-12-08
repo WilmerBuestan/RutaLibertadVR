@@ -76,6 +76,7 @@ provisional con el nombre del sitio, así que todo el flujo se puede probar desd
 | Archivo | Para qué sirve |
 |---------|----------------|
 | [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Cómo está hecho el código |
+| [docs/TECNOLOGIAS.md](docs/TECNOLOGIAS.md) | Tecnologías, dónde se usará, por qué no Unity y cómo se usa el render |
 | [docs/CONTENIDO.md](docs/CONTENIDO.md) | Textos, preguntas y qué falta verificar |
 | [docs/ESCENARIO.md](docs/ESCENARIO.md) | Sala y salón mirador: cuadros, avatares, mesa y cómo reemplazarlos |
 | [docs/RECURSOS.md](docs/RECURSOS.md) | Dónde conseguir avatares, muebles, cuadros y voces, y cómo prepararlos |
