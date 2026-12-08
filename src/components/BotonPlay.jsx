@@ -6,7 +6,7 @@ import { useStore } from '../store.js'
 import { alternar, idDe } from '../voz.js'
 import { useRectRedondeado } from './ui3d.jsx'
 
-// Botón de reproducir: ▶ Escuchar / ■ Detener. Nada suena solo en la app; todo empieza con uno de estos botones.
+// Botón de reproducir: ▶ Escuchar / ■ Detener. Salvo Calderón, que habla solo, todo empieza con uno de estos.
 // Con `redondo` es solo el círculo con el dibujo (para poner junto a un cuadro). El tamaño lo da `alto`, en metros.
 // Los dibujos son geometría, no letras: la fuente no trae ▶ ni ■.
 const VERDE = '#2f7a55'

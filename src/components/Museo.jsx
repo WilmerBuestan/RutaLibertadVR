@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { SITIOS, getSitio, BIENVENIDA, CIERRE, FRASES, GUIA, BONUS } from '../data/sitios.js'
 import { loc } from '../data/locuciones.js'
 import { useStore } from '../store.js'
-import { callar, detener } from '../voz.js'
+import { callar, detener, hablarSolo } from '../voz.js'
 import { FONT, FONT_BOLD } from '../fonts.js'
 import Boton3D from './Boton3D.jsx'
 import BotonPlay from './BotonPlay.jsx'
@@ -286,11 +286,16 @@ function GuiaPanel() {
     voces = [deMensaje, loc.abrePuerta(sig)]
   }
 
-  // El guía solo habla si tocas "Escuchar"; si el texto del panel cambia, se calla
+  // El guía dice en voz alta lo que aparece en el panel cada vez que cambia (o fallas otra vez la pregunta).
+  // La bienvenida espera a que termine de entrar caminando.
+  const guiaLlego = useStore((s) => s.guiaLlego)
+  const fallos = useStore((s) => s.fallos)
   useEffect(() => {
+    if (!guiaLlego) return
+    hablarSolo(voces)
     return () => detener(voces)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [texto])
+  }, [texto, guiaLlego, fallos])
   useEffect(() => () => callar(), [])
 
   // Panel pequeño y bajo, para no tapar las puertas. Las preguntas se responden en la Zona de test.

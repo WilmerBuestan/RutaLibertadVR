@@ -1,40 +1,36 @@
 #!/usr/bin/env bash
-# Genera los MP3 del guía y del relator con Piper (lector de texto libre que funciona sin internet).
-# Antes: npm run guion-audio   (crea audio-fuente/guia.tsv y audio-fuente/relator.tsv)
+# Genera con Piper (lector de texto libre, sin internet) los MP3 que falten del guía, el relator, Sucre y Mariana.
+# Antes: npm run guion-audio   (crea audio-fuente/*.tsv)
 #
 # Uso:
-#   scripts/generar-voces-piper.sh <modelo-guia.onnx> <modelo-relator.onnx> [modelo-sucre.onnx]
-#   Sin el tercer modelo, Sucre usa la voz del guía.
+#   scripts/generar-voces-piper.sh <modelo-hombre.onnx> <modelo-mujer.onnx>
+#   El hombre dice el guía y Sucre; la mujer, el relator y Mariana (más pausada).
 #
-# No pisa audios que ya existen en public/audio/ (así puedes mezclar voces grabadas y generadas).
-# Para regenerar uno, bórralo antes. Instalación de Piper y voces: docs/RECURSOS.md.
+# No pisa audios que ya existen en public/audio/ (así se mezclan voces grabadas y generadas).
+# Si cambias un texto, borra su MP3 y vuelve a correrlo. Instalación de Piper y voces: docs/RECURSOS.md.
 set -euo pipefail
 
-if [ $# -lt 2 ] || [ $# -gt 3 ]; then
-  echo "Uso: $0 <modelo-guia.onnx> <modelo-relator.onnx> [modelo-sucre.onnx]" >&2
-  exit 1
-fi
-command -v piper >/dev/null || { echo "No encuentro 'piper'. Ver docs/RECURSOS.md" >&2; exit 1; }
+[ $# -eq 2 ] || { echo "Uso: $0 <modelo-hombre.onnx> <modelo-mujer.onnx>" >&2; exit 1; }
+PIPER="${PIPER:-piper}"
+command -v "$PIPER" >/dev/null || { echo "No encuentro '$PIPER'. Ver docs/RECURSOS.md" >&2; exit 1; }
 command -v ffmpeg >/dev/null || { echo "No encuentro 'ffmpeg'." >&2; exit 1; }
 
-declare -A MODELO=([guia]="$1" [relator]="$2" [sucre]="${3:-$1}")
+declare -A MODELO=([guia]="$1" [sucre]="$1" [relator]="$2" [mariana]="$2")
+declare -A RITMO=([guia]=1.05 [sucre]=1.15 [relator]=1.05 [mariana]=1.2) # más alto = más lento
 mkdir -p public/audio
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-for voz in guia relator sucre; do
+for voz in guia relator sucre mariana; do
   tsv="audio-fuente/$voz.tsv"
   [ -f "$tsv" ] || { echo "Falta $tsv: corre primero npm run guion-audio" >&2; exit 1; }
   while IFS=$'\t' read -r clave texto; do
     [ -n "$clave" ] || continue
     destino="public/audio/$clave.mp3"
-    if [ -f "$destino" ]; then
-      echo "ya existe  $destino"
-      continue
-    fi
-    printf '%s\n' "$texto" | piper --model "${MODELO[$voz]}" --output_file "$tmp/$clave.wav" >/dev/null 2>&1
-    # Volumen parejo, mono y liviano (unos 8 KB por segundo)
-    ffmpeg -loglevel error -y -i "$tmp/$clave.wav" -af loudnorm -ac 1 -ar 22050 -b:a 64k "$destino"
+    [ ! -f "$destino" ] || continue
+    printf '%s\n' "$texto" | sed 's|[«»"]||g' | "$PIPER" --model "${MODELO[$voz]}" --length-scale "${RITMO[$voz]}" --sentence-silence 0.25 --output_file "$tmp/a.wav" >/dev/null 2>"$tmp/error" || { cat "$tmp/error" >&2; exit 1; }
+    # Volumen parejo, mono y liviano
+    ffmpeg -nostdin -loglevel error -y -i "$tmp/a.wav" -af loudnorm=I=-16 -ac 1 -ar 44100 -b:a 64k "$destino"
     echo "generado   $destino"
   done < "$tsv"
 done

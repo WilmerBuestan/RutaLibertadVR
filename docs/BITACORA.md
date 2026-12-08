@@ -412,3 +412,13 @@ Son panorámicas de ~180° (no 360°); él volverá a tomarlas en modo esfera m�
 
 ## 2026-12-08 · Informe de avance
 - `Informes/Informe_Avance_Ruta_de_la_Libertad_VR.docx`: informe de avance en Word, con el formato del primer entregable.
+
+## 2026-12-08 · Voces: Calderón habla solo y ya no se cruzan
+- Pedido de Wilmer: el guía quedó mudo y las voces se cruzaban. El guía, el relator y Mariana no tenían MP3: usaban la
+  voz del navegador, que en Linux no se sincroniza bien con los MP3.
+- 126 audios generados con Piper (`scripts/generar-voces-piper.sh`); las 27 grabaciones de Sucre siguen igual. Se
+  quitó la voz del navegador. `voz.js` usa un solo reproductor, así que no pueden sonar dos a la vez.
+- Calderón habla solo otra vez: bienvenida, puertas, narración, preguntas, pistas y su sala. Lo demás, con botón.
+- La bienvenida se da cada vez que se abre la app sin insignias.
+- Probado con Playwright: bienvenida, puerta 1, preguntas y Casa de Sucre; un solo audio a la vez y sin errores.
+- Informe de avance (Word): actualizado en lo de las voces, con las capturas que puso Wilmer.

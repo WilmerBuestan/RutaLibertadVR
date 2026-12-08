@@ -22,6 +22,7 @@ export const useStore = create(
       quizIdx: 0, // 0 o 1: pregunta actual
       mensajeGuia: null,
       pista: null,
+      fallos: 0, // respuestas equivocadas: con cada una el guía repite la pista
       pasoGuia: 0, // línea actual de bienvenida / cierre
       sonando: null, // qué locución se está oyendo (id de src/voz.js), para los botones de reproducir
       hablando: null, // 'guia' | 'relator' | null (lo maneja src/voz.js)
@@ -93,7 +94,7 @@ export const useStore = create(
         if (!sitio) return
         const q = sitio.preguntas[get().quizIdx]
         if (opcion !== q.correcta) {
-          set({ mensajeGuia: FRASES.falla, pista: q.pista })
+          set((s) => ({ mensajeGuia: FRASES.falla, pista: q.pista, fallos: s.fallos + 1 }))
           return
         }
         if (get().quizIdx + 1 < sitio.preguntas.length) {
@@ -137,6 +138,8 @@ export const useStore = create(
     }),
     {
       name: 'ruta-libertad-progreso-v2',
+      // Quien aún no tiene insignias recibe la bienvenida cada vez que abre la app
+      merge: (p, s) => ({ ...s, ...p, bienvenidaVista: !!p?.bienvenidaVista && p.medallas?.length > 0 }),
       partialize: (s) => ({
         medallas: s.medallas,
         visitados: s.visitados,

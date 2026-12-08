@@ -1,81 +1,47 @@
-// Voces de la experiencia: el "guía" (soldado) y el "relator" (voz en off de puntos, cuadros y llegadas).
+// Voces de la experiencia: el guía (Calderón), el relator, Sucre y Mariana.
 //
-// Para cada locución { clave, voz, texto } (ver src/data/locuciones.js):
-//   1. Si existe public/audio/<clave>.mp3 (voz grabada o generada con Piper), se reproduce.
-//   2. Si no, se usa la voz sintética del navegador (speechSynthesis), si la hay.
-//   3. Si tampoco hay, silencio: el texto siempre está en pantalla como subtítulo.
+// Cada locución { clave, voz, texto } (src/data/locuciones.js) es el archivo public/audio/<clave>.mp3: grabado por una
+// persona o generado con scripts/generar-voces-piper.sh. Si falta, no suena: el texto siempre está en pantalla.
+// No se usa la voz sintética del navegador: en Linux se montaba con los MP3 y en las gafas puede no existir.
 //
-// Nada suena solo: siempre empieza con un botón de reproducir (BotonPlay.jsx) o al tocar un personaje. Y suena una
-// sola cosa a la vez: hablar() recibe una locución o una lista, corta lo que se oía y las dice en orden.
+// Calderón habla solo (hablarSolo); lo demás empieza con un botón (BotonPlay.jsx) o al tocar un personaje.
+// Hay un solo reproductor para todo, así que dos voces no pueden sonar a la vez.
 
 import { useStore } from './store.js'
 
-const VOCES = {
-  guia: { pitch: 0.85, rate: 1.0, preferida: /(male|hombre|jorge|diego|pablo|carlos|enrique|juan|raul)/i },
-  sucre: { pitch: 0.7, rate: 0.92, preferida: /(male|hombre|jorge|diego|pablo|carlos|enrique|juan|raul)/i },
-  relator: { pitch: 1.05, rate: 0.95, preferida: /(female|mujer|paulina|monica|sabina|helena|laura|elvira|dalia)/i },
-  mariana: { pitch: 1.15, rate: 0.9, preferida: /(female|mujer|paulina|monica|sabina|helena|laura|elvira|dalia)/i },
-}
-
-let audioActual = null
+const audio = new Audio()
 let turno = 0 // cada hablar() o callar() invalida lo anterior
 
-function elegirVoz(tipo) {
-  const synth = window.speechSynthesis
-  if (!synth) return null
-  const es = synth.getVoices().filter((v) => v.lang?.toLowerCase().startsWith('es'))
-  if (!es.length) return null
-  const local = es.filter((v) => v.localService) // las locales funcionan sin internet
-  const lista = local.length ? local : es
-  return lista.find((v) => VOCES[tipo].preferida.test(v.name)) ?? lista[tipo === 'relator' || tipo === 'mariana' ? lista.length - 1 : 0]
-}
-
-// Todas reciben `vivo`: si ya se pidió otra cosa (o se calló), lo que llegue tarde se ignora
-function sintetizar({ texto, voz: tipo }, fin, vivo) {
-  const synth = window.speechSynthesis
-  if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return fin()
-  const u = new SpeechSynthesisUtterance(texto)
-  const voz = elegirVoz(tipo)
-  if (voz) u.voice = voz
-  u.lang = voz?.lang ?? 'es-EC'
-  u.pitch = VOCES[tipo]?.pitch ?? 1
-  u.rate = VOCES[tipo]?.rate ?? 1
-  u.onend = u.onerror = fin
-  // cancel() tarda un poco en algunos navegadores: si se habla enseguida, las dos frases se montan
-  setTimeout(() => {
-    if (!vivo()) return
-    synth.cancel()
-    synth.speak(u)
-  }, 80)
+// El navegador no deja sonar nada hasta el primer clic o tecla: lo que iba a sonar espera a ese momento
+function alPrimerToque(f) {
+  const eventos = ['pointerup', 'keydown']
+  const listo = () => {
+    eventos.forEach((e) => window.removeEventListener(e, listo))
+    f()
+  }
+  eventos.forEach((e) => window.addEventListener(e, listo))
 }
 
 function decir(l, fin, vivo) {
-  if (!l.clave) return sintetizar(l, fin, vivo)
-  const a = new Audio(`${import.meta.env.BASE_URL}audio/${l.clave}.mp3`)
-  audioActual = a
-  let respaldo = false
-  // 404, o el servidor devolvió index.html: no hay grabación, se usa la voz sintética (una sola vez)
-  const usarRespaldo = () => {
-    if (respaldo || !vivo() || audioActual !== a) return
-    respaldo = true
-    sintetizar(l, fin, vivo)
+  if (!l.clave) return fin()
+  audio.onended = fin
+  audio.onerror = fin // no hay grabación: sigue con lo que viene
+  audio.src = `${import.meta.env.BASE_URL}audio/${l.clave}.mp3`
+  const sonar = () => {
+    if (!vivo()) return
+    audio.play().catch((e) => {
+      if (vivo() && e.name === 'NotAllowedError') alPrimerToque(sonar)
+    })
   }
-  a.onended = fin
-  a.onerror = usarRespaldo
-  a.play().then(() => {
-    if (!vivo()) a.pause()
-  }, usarRespaldo)
+  sonar()
 }
 
 export function callar() {
   turno++
-  if (audioActual) {
-    audioActual.onended = audioActual.onerror = null
-    audioActual.pause()
-    audioActual = null
-  }
-  window.speechSynthesis?.cancel()
-  if (useStore.getState().sonando) useStore.setState({ hablando: null, sonando: null })
+  audio.onended = audio.onerror = null
+  audio.pause()
+  const s = useStore.getState()
+  if (s.sonando || s.hablando) useStore.setState({ hablando: null, sonando: null })
 }
 
 const lista = (locuciones) => [].concat(locuciones).filter((l) => l?.texto)
@@ -100,13 +66,18 @@ export function hablar(locuciones) {
     useStore.setState({ hablando: cola[i].voz })
     let paso = false
     const fin = () => {
-      if (paso) return
+      if (paso || !vivo()) return
       paso = true
       siguiente(i + 1)
     }
     decir(cola[i], fin, vivo)
   }
   siguiente(0)
+}
+
+// Lo que se dice sin que lo pidan (Calderón, el guía): respeta "Voz: no"
+export function hablarSolo(locuciones) {
+  if (useStore.getState().vozActiva) hablar(locuciones)
 }
 
 // Detiene solo si lo que suena es eso (por ejemplo, al cerrar su ficha)
@@ -119,6 +90,3 @@ export function alternar(locuciones) {
   if (useStore.getState().sonando === idDe(locuciones)) callar()
   else hablar(locuciones)
 }
-
-// Algunos navegadores cargan la lista de voces tarde; esto la "despierta"
-window.speechSynthesis?.getVoices()

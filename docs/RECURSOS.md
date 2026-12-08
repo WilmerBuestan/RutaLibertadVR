@@ -355,31 +355,24 @@ Validen la frase con un hablante de kichwa antes de grabarla.
 
 Piper es un lector de texto libre que corre en tu PC con Linux y tiene voces en español.
 
-1. Instálalo: `pipx install piper-tts` (o mira las instrucciones actuales en el repositorio de Piper, en GitHub).
-2. Descarga dos voces en español desde la lista oficial de voces de Piper (en Hugging Face, `rhasspy/piper-voices`):
-   una masculina para el guía y otra distinta para el relator. Cada voz son dos archivos, `.onnx` y `.onnx.json`;
-   déjalos juntos. Escucha las muestras antes de elegir.
-3. Genera todo:
+Así se generaron (8-dic-2026) todas las voces del guía, el relator y Mariana:
 
-   ```bash
-   npm run guion-audio
-   scripts/generar-voces-piper.sh voces/<voz-guia>.onnx voces/<voz-relator>.onnx [voces/<voz-sucre>.onnx]
-   ```
+```bash
+python3 -m venv ~/.cache/ruta-libertad-voces/venv
+~/.cache/ruta-libertad-voces/venv/bin/pip install piper-tts
+npm run guion-audio
+V=~/.cache/ruta-libertad-voces
+PIPER=$V/venv/bin/piper scripts/generar-voces-piper.sh $V/es_MX-ald-medium.onnx $V/es_MX-claude-high.onnx
+```
 
-   El tercer modelo, para Sucre, es opcional: sin él, Sucre usa la voz del guía.
-
-   El script no pisa los audios que ya existen, así que puedes grabar algunos y generar el resto.
-
-### Opción C: la voz del navegador (ya funciona)
-
-Si no hay MP3, la app usa la voz sintética del navegador (`speechSynthesis`), con tono distinto para guía y relator.
-En Chrome y Edge de escritorio funciona; **en el navegador de las Quest hay que probarlo**, porque puede no tener
-voces en español. Por eso conviene la opción A o B para la exposición.
+Los modelos (`.onnx` y `.onnx.json`) son de `rhasspy/piper-voices`, en Hugging Face. El script no pisa los audios que
+ya existen: para cambiar uno por tu voz, pon tu MP3 con el mismo nombre. **Si cambias un texto, borra su MP3 y vuelve
+a correrlo**; sin MP3 esa línea queda muda (ya no se usa la voz del navegador).
 
 ### Controles de voz
 
 - Botón **Voz: sí / no** arriba a la izquierda (computador) y en el Pasaporte (dentro de las gafas).
-- **Repetir** en el panel del guía y **Escuchar** en cada punto o cuadro.
+- El guía (Calderón) habla solo; lo demás, con **Escuchar**.
 - Los textos siguen en pantalla siempre (subtítulos).
 
 ---

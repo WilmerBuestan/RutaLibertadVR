@@ -21,7 +21,7 @@ src/
   App.jsx               Canvas, XR, botón "Entrar en VR", controles de escritorio
   store.js              Estado global y reglas del juego
   fonts.js              Rutas de las fuentes (Roboto en public/fonts, sin CDN)
-  voz.js                Voces: MP3 grabado o, si falta, voz del navegador. Suena una cosa a la vez y solo si se pide (BotonPlay.jsx)
+  voz.js                Voces (MP3), una a la vez. Calderón habla solo; lo demás, con BotonPlay.jsx
   existe.js             Comprueba si un archivo (modelo .glb) existe antes de cargarlo
   data/sitios.js        Guion real: bienvenida, cierre, 5 puertas, cuadros de la galería (MUSEO_CUADROS)
   data/locuciones.js    Qué dice cada voz y el nombre de su audio (lo usa también el script del guion)

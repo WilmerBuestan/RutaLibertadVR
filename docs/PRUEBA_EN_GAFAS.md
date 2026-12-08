@@ -36,9 +36,8 @@ Con la Quest conectada por Link, abre `http://localhost:8080` en Chrome o Edge d
 - Rayo del control (o la mano con hand tracking) apuntando a una puerta o punto + gatillo / pellizco.
 - **Joystick izquierdo**: caminar (en la sala y en el mirador; en las demás fotos 360° no se camina).
 - **Joystick derecho**: girar a saltos de 30°. Se puede usar sentado.
-- **Voz: sí / no** en el Pasaporte; **Repetir** en el panel del guía.
-- Revisar en las gafas: si se oye la voz del navegador en español (si no, grabar o generar los MP3, ver `docs/RECURSOS.md`)
-  y si caminar marea a alguien (se puede bajar `VELOCIDAD` en `src/components/Jugador.jsx`).
+- **Voz: sí / no** en el Pasaporte; **Escuchar** en el panel del guía.
+- Revisar en las gafas: si caminar marea a alguien (se puede bajar `VELOCIDAD` en `src/components/Jugador.jsx`).
 
 ## Si algo falla
 

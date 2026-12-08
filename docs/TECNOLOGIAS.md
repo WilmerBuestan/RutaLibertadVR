@@ -41,7 +41,6 @@ abrirla con un enlace desde cualquier lugar habría que publicarla en un servido
 | **Drei** | 9.122 | Piezas ya hechas: texto 3D, carga de modelos |
 | **@react-three/xr** | 6.6 | Sesión de realidad virtual, controles y manos |
 | **Zustand** | 4.5 | Reglas y avance del juego; las insignias se guardan en el navegador (`localStorage`) |
-| **Voz del navegador** (`speechSynthesis`) | Estándar web | Lee los textos que todavía no tienen grabación |
 
 El lenguaje es **JavaScript**. No hay base de datos, cuentas ni servidor propio: son archivos que el navegador descarga.
 
@@ -65,6 +64,7 @@ El lenguaje es **JavaScript**. No hay base de datos, cuentas ni servidor propio:
 | **Mixamo** | Esqueleto y animaciones de los personajes: caminar, hablar, saludar |
 | **GLB y WebP** | Formatos livianos de los modelos y sus texturas |
 | **Python** (Pillow, NumPy) | Une las fotos panorámicas y prepara imágenes y texturas |
+| **Piper** | Genera las voces del guía, el relator y Mariana |
 | **FFmpeg** | Convierte las grabaciones de voz a MP3 |
 | **Claude Docs** | Guion con los textos y las preguntas |
 | **Claude Code** | Asistente de IA para programar y documentar |

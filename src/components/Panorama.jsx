@@ -4,7 +4,7 @@ import { Billboard, Text } from '@react-three/drei'
 import { useStore } from '../store.js'
 import { getSitio, posicionHotspot, hotspotsDeSala, FRASES, GUIA, HORIZONTE_CILINDRICA } from '../data/sitios.js'
 import { loc } from '../data/locuciones.js'
-import { alternar, callar, detener } from '../voz.js'
+import { alternar, callar, detener, hablarSolo } from '../voz.js'
 import { FONT, FONT_BOLD } from '../fonts.js'
 import Boton3D from './Boton3D.jsx'
 import BotonPlay from './BotonPlay.jsx'
@@ -245,9 +245,11 @@ function PanelInfo({ sitio, sala, lista }) {
   const info = useStore((s) => s.info)
   const cerrar = useStore((s) => s.cerrarInfo)
   const h = itemInfo(sitio, sala, lista, info?.hotspotId)
-  // El relator lo lee (o el guía, si el item tiene voz: 'guia') al tocar "Escuchar"; al cerrar el panel se calla
+  // El relator lo lee al tocar "Escuchar"; si lo cuenta el guía, habla solo. Al cerrar el panel se calla
   useEffect(() => {
-    if (h) return () => detener(loc.item(h))
+    if (!h) return
+    if (h.voz === 'guia') hablarSolo(loc.item(h))
+    return () => detener(loc.item(h))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [info?.hotspotId])
   if (!h) return null
@@ -310,8 +312,15 @@ function Narracion({ sitio }) {
   const visible = idx >= 0 && !info
   // Lo que se oye con "Escuchar": al llegar, el relator anuncia el lugar y sigue el guía. Luego, una línea por "Siguiente".
   const voces = i <= 0 ? [loc.llegada(sitio), loc.entrada(sitio)] : loc.narracion(sitio, i - 1)
+  // Si narra el guía, habla solo, una vez por línea (no la repite al cerrar un punto). Sucre espera al botón.
+  const dicha = useRef(-1)
   useEffect(() => {
-    if (visible) return () => detener(voces)
+    if (!visible) return
+    if (!sitio.narrador && dicha.current !== i) {
+      dicha.current = i
+      hablarSolo(voces)
+    }
+    return () => detener(voces)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i, visible])
   if (!visible) return null
@@ -598,8 +607,12 @@ export default function Panorama({ sitioId }) {
   }, [])
   const hechos = sitio.hotspots.filter((h) => visitados.includes(h.id)).length
 
-  // Al cambiar de sala (o salir) se calla lo que se oía
-  useEffect(() => () => callar(), [sala?.id])
+  // Al cambiar de sala (o salir) se calla lo que se oía; si la nueva la cuenta el guía, habla solo
+  useEffect(() => {
+    if (sala?.intro && sala.narrador?.voz === 'guia') hablarSolo(loc.sala(sitio, sala))
+    return () => callar()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sala?.id])
 
   const otras = rec ? rec.salas.filter((x) => x.id !== rec.inicio) : []
   const cilindrica = real && !!sala?.cilindrica
