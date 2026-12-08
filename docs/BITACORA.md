@@ -409,3 +409,6 @@ Son panorámicas de ~180° (no 360°); él volverá a tomarlas en modo esfera m�
 
 ## 2026-12-08 · Documento de tecnologías
 - `docs/TECNOLOGIAS.md`: tecnologías usadas, dónde se usará, por qué no Unity y cómo se usa el render.
+
+## 2026-12-08 · Informe de avance
+- `Informes/Informe_Avance_Ruta_de_la_Libertad_VR.docx`: informe de avance en Word, con el formato del primer entregable.
