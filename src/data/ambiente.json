@@ -1,0 +1,44 @@
+{
+  "nota": "Hora del día del museo. Lo leen scripts/edificio-museo.py (luz horneada) y la app (cielo, luces, bruma). Si cambias el sol, vuelve a hornear el edificio. app.solCielo: dónde se ve el sol en el cielo (un poco más bajo que el de la luz). app.cielo: colores del cielo, de arriba al horizonte.",
+  "nombre": "atardecer",
+  "sol": [
+    -0.82,
+    0.16,
+    0.45
+  ],
+  "colorSol": [
+    1.0,
+    0.56,
+    0.3
+  ],
+  "fuerzaSol": 3.4,
+  "colorCielo": [
+    0.5,
+    0.46,
+    0.58
+  ],
+  "fuerzaCielo": 0.6,
+  "app": {
+    "luzSol": "#ffb07a",
+    "intensidadSol": 1.4,
+    "hemisferio": [
+      "#ffd6b8",
+      "#4f4556",
+      1.2
+    ],
+    "bruma": "#cfae9c",
+    "relleno": 0.3,
+    "solCielo": [
+      -0.86,
+      0.035,
+      0.5
+    ],
+    "cielo": {
+      "cenit": "#3d4f86",
+      "medio": "#b98aa0",
+      "horizonte": "#ffb27a",
+      "sol": "#fff0c8",
+      "halo": "#ff8a4a"
+    }
+  }
+}

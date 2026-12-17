@@ -553,3 +553,19 @@ Pedido de Wilmer. Cambios:
 - **Decorado sin tocar código:** los `.glb` descargados van en `public/modelos/decorado/` y se anotan en `lista.json`
   (objetos y paseantes con ruta y animación de caminar). Guía de dónde bajar modelos, licencias y coordenadas:
   `docs/MODELOS.md`.
+
+## 2026-12-17 · Plaza Grande al atardecer: Palacio de Carondelet y Monumento a la Independencia
+- Hora del día en un solo archivo, `src/data/ambiente.json` (atardecer: sol bajo al oeste-suroeste, anaranjado).
+  - `scripts/edificio-museo.py` lo lee y se volvió a hornear la luz del edificio (96 muestras).
+  - La app lo lee con `src/ambiente.js`: luces de los personajes (`Edificio.jsx`), bruma (`App.jsx`), relleno de la
+    calle y el cielo.
+- Cielo nuevo: degradado pintado con sol y halo (`CieloAtardecer` en `Calle.jsx`), sin archivos. El `Sky` de drei se
+  veía de día aun con el sol bajo.
+- `scripts/calle-museo.py` → `calle.glb` (17.900 caras):
+  - Palacio de Carondelet al sur, frente al museo (terraza, columnata, balaustrada, frontón, reloj y bandera)
+  - Monumento a la Independencia en (0, 47) con león, cóndor, columna y la Libertad
+  - cuatro jardines con setos, árboles, palmeras, flores, bancas y faroles encendidos
+  - la iglesia pasa a las casas del oeste; la plaza llega hasta z = 72
+- El suelo de la plaza ahora lo pone `calle.glb`; el de `edificio.glb` se oculta para que no se peleen.
+- `src/plaza.js`: hasta dónde se camina (`PLAZA`) y obstáculos del monumento y de los setos.
+- Revisado con capturas: la plaza mirando al palacio, el monumento, la fachada del museo al atardecer y la rotonda.

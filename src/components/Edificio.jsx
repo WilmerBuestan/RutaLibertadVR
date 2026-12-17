@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { useGLTF, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { DZ } from '../edificio.js'
+import { LUZ, SOL } from '../ambiente.js'
 
 // Edificio del museo: materiales coloniales, fachada de piedra, tejados y luz horneada.
 // Modelo y luz: scripts/edificio-museo.py → public/modelos/edificio.glb + edificio-luz.png (ver docs/EDIFICIO.md).
@@ -74,7 +75,10 @@ export default function Edificio() {
     }
     const c = scene.clone()
     c.traverse((o) => {
-      if (o.isMesh) o.material = material(o.material.name)
+      if (!o.isMesh) return
+      // el suelo de la plaza lo pone la calle (calle.glb), con los jardines y el monumento
+      if (o.material.name === 'empedrado') o.visible = false
+      o.material = material(o.material.name)
     })
     return { c, hechos }
   }, [scene, luz, texturas])
@@ -89,8 +93,9 @@ export default function Edificio() {
   return (
     <group>
       {/* solo para los personajes: el edificio ya trae su luz */}
-      <hemisphereLight args={['#fff4e0', '#7a6a55', 1.4]} />
-      <directionalLight position={[10, 20, 8]} intensity={1.0} color="#fff1d8" />
+      {/* la misma hora que la luz horneada (src/data/ambiente.json) */}
+      <hemisphereLight args={LUZ.hemisferio} />
+      <directionalLight position={SOL(50)} intensity={LUZ.intensidadSol} color={LUZ.luzSol} />
       <primitive object={modelo.c} position={[0, 0, DZ]} />
     </group>
   )

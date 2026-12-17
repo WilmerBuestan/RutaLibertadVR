@@ -16,7 +16,7 @@
 #
 # Ejes: la planta usa los de la app (x al este, z al sur). En Blender, y = -z y la altura es z; al exportar a glTF
 # vuelve a quedar como en la app.
-import bpy, bmesh, json, math, sys
+import bpy, bmesh, json, math, os, sys
 import numpy as np
 from mathutils import Matrix, Vector
 
@@ -24,6 +24,7 @@ args = sys.argv[sys.argv.index('--') + 1:]
 entrada, salida, salida_luz = args[:3]
 MUESTRAS = int(args[3]) if len(args) > 3 else 96
 P = json.load(open(entrada, encoding='utf-8'))
+AMB = json.load(open(os.path.join(os.path.dirname(entrada), 'ambiente.json'), encoding='utf-8'))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 PLATAFORMA = P['gradas']['alto']  # el piso del museo está 60 cm sobre la plaza
@@ -53,8 +54,9 @@ for n, c in COLORES.items():
     bsdf.inputs['Base Color'].default_value = (*c, 1)
     bsdf.inputs['Roughness'].default_value = 0.9
     if n == 'cielo':
-        bsdf.inputs['Emission Color'].default_value = (*c, 1)
-        bsdf.inputs['Emission Strength'].default_value = 6.0
+        # la luz que entra por la linterna: la del cielo a esa hora
+        bsdf.inputs['Emission Color'].default_value = (*AMB['colorCielo'], 1)
+        bsdf.inputs['Emission Strength'].default_value = 6.0 * AMB['fuerzaCielo'] / 0.8
     MATS[n] = m
 indice = {n: i for i, n in enumerate(MATS)}
 
@@ -512,11 +514,14 @@ for m in MATS.values():
     m.node_tree.nodes.active = nodo
 
 # Luces: sol de la mañana de Quito, cielo, y las lámparas del plano eléctrico
+# El sol y el cielo salen de src/data/ambiente.json (AMB, la misma hora que usa la app)
 sol = bpy.data.lights.new('sol', 'SUN')
-sol.energy = 4.0
+sol.energy = AMB['fuerzaSol']
+sol.color = AMB['colorSol']
 sol.angle = math.radians(2)
 so = bpy.data.objects.new('sol', sol)
-so.rotation_euler = (math.radians(50), math.radians(-25), math.radians(35))
+sx, sy, sz = AMB['sol']  # hacia el sol, en ejes de la app
+so.rotation_euler = Vector((sx, -sz, sy)).normalized().to_track_quat('Z', 'Y').to_euler()
 bpy.context.scene.collection.objects.link(so)
 for i, (x, h, z) in enumerate(P['lamparas']):
     lu = bpy.data.lights.new(f'lampara{i}', 'POINT')
@@ -528,8 +533,8 @@ for i, (x, h, z) in enumerate(P['lamparas']):
     bpy.context.scene.collection.objects.link(lo)
 mundo = bpy.data.worlds.new('cielo')
 mundo.use_nodes = True
-mundo.node_tree.nodes['Background'].inputs['Color'].default_value = (0.55, 0.7, 0.9, 1)
-mundo.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.8
+mundo.node_tree.nodes['Background'].inputs['Color'].default_value = (*AMB['colorCielo'], 1)
+mundo.node_tree.nodes['Background'].inputs['Strength'].default_value = AMB['fuerzaCielo']
 bpy.context.scene.world = mundo
 
 esc = bpy.context.scene

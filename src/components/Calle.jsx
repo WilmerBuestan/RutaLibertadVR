@@ -1,12 +1,14 @@
 import { useEffect, useMemo } from 'react'
 import { useThree } from '@react-three/fiber'
-import { Sky, useGLTF, useTexture } from '@react-three/drei'
+import { useGLTF, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { DZ } from '../edificio.js'
 import { useExiste } from '../existe.js'
+import { LUZ, SOL } from '../ambiente.js'
 
-// La calle alrededor de la plaza: casas coloniales, una iglesia, veredas y montañas (scripts/calle-museo.py →
-// public/modelos/calle.glb), y el cielo.
+// La Plaza Grande alrededor del museo: el Palacio de Carondelet al frente, el Monumento a la Independencia con sus
+// jardines en el centro, casas coloniales, una iglesia y montañas (scripts/calle-museo.py → public/modelos/calle.glb),
+// y el cielo del atardecer (src/data/ambiente.json).
 // Sin luz horneada: MeshLambertMaterial (calcula la luz por vértice, barato en las gafas) con las luces de Edificio.jsx.
 const BASE = import.meta.env.BASE_URL
 const RUTA = `${BASE}modelos/calle.glb`
@@ -30,10 +32,20 @@ const MATERIALES = {
   empedrado: { tex: 'empedrado', metros: 2.4, color: '#cfc8bd' },
   monte: { color: '#6d7a58' },
   campo: { color: '#7a8758' },
+  marmol: { tex: 'cal', metros: 3, color: '#f4efe6' },
+  bronce: { color: '#5a4a2e' },
+  cesped: { color: '#4f7f34' },
+  seto: { color: '#2f5a26' },
+  tronco: { color: '#5a4330' },
+  hoja: { color: '#3d6b2c' },
+  luz: { color: '#ffe2a0', propia: true }, // faroles encendidos
+  'bandera-amarillo': { color: '#f2c200' },
+  'bandera-azul': { color: '#1f3f9a' },
+  'bandera-rojo': { color: '#d0202a' },
 }
 
 // Cielo: si hay una foto 360° del cielo en public/cielos/cielo.jpg (equirectangular, por ejemplo un HDRI de Poly Haven
-// bajado como JPG), se usa de fondo; si no, un cielo de día calculado (sin archivos).
+// bajado como JPG), se usa de fondo; si no, un cielo calculado con el sol de ambiente.json (sin archivos).
 const CIELO_FOTO = `${BASE}cielos/cielo.jpg`
 function CieloFoto() {
   const tex = useTexture(CIELO_FOTO)
@@ -49,16 +61,68 @@ function CieloFoto() {
   }, [tex, scene])
   return null
 }
-// Sol de la mañana, como el de la luz horneada (scripts/edificio-museo.py)
-const SOL = [120, 140, 100]
 export function Cielo() {
   const hayFoto = useExiste(CIELO_FOTO)
   if (hayFoto) return <CieloFoto />
   if (hayFoto === null) return null
-  return <Sky distance={900} sunPosition={SOL} turbidity={4} rayleigh={2} mieCoefficient={0.004} mieDirectionalG={0.8} />
+  return <CieloAtardecer />
 }
 
-const RELLENO = 0.38
+// Cielo pintado con un degradado (cenit → horizonte) y el sol con su halo: una esfera con un shader pequeño, sin
+// archivos y barato en las gafas. Los colores salen de ambiente.json (app.cielo).
+const SOMBREADO_V = `
+varying vec3 vDir;
+void main() {
+  vDir = normalize(position);
+  vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_Position = p.xyww; // siempre al fondo
+}`
+const SOMBREADO_F = `
+uniform vec3 cenit; uniform vec3 medio; uniform vec3 horizonte; uniform vec3 sol; uniform vec3 halo; uniform vec3 dirSol;
+varying vec3 vDir;
+void main() {
+  vec3 d = normalize(vDir);
+  float h = max(d.y, 0.0);
+  vec3 c = mix(horizonte, medio, smoothstep(0.0, 0.18, h));
+  c = mix(c, cenit, smoothstep(0.15, 0.7, h));
+  float a = max(dot(d, dirSol), 0.0);
+  c = mix(c, halo, pow(a, 6.0) * 0.55 * (1.0 - smoothstep(0.0, 0.5, h)));
+  c += sol * smoothstep(0.9993, 0.9997, a) + sol * pow(a, 400.0) * 0.6;
+  if (d.y < 0.0) c = mix(horizonte, horizonte * 0.8, smoothstep(0.0, -0.2, d.y));
+  gl_FragColor = vec4(c, 1.0);
+  #include <colorspace_fragment>
+}`
+function CieloAtardecer() {
+  const material = useMemo(() => {
+    const k = LUZ.cielo
+    const color = (h) => new THREE.Color(h)
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        cenit: { value: color(k.cenit) },
+        medio: { value: color(k.medio) },
+        horizonte: { value: color(k.horizonte) },
+        sol: { value: color(k.sol) },
+        halo: { value: color(k.halo) },
+        dirSol: { value: new THREE.Vector3(...SOL(1, LUZ.solCielo)).normalize() },
+      },
+      vertexShader: SOMBREADO_V,
+      fragmentShader: SOMBREADO_F,
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+      toneMapped: false,
+    })
+  }, [])
+  useEffect(() => () => material.dispose(), [material])
+  // 500 m de radio y dibujado al fondo (xyww): el visitante nunca se acerca a su borde
+  return (
+    <mesh material={material} renderOrder={-1} frustumCulled={false}>
+      <sphereGeometry args={[500, 32, 16]} />
+    </mesh>
+  )
+}
+
+const RELLENO = LUZ.relleno
 
 export default function Calle() {
   const { scene } = useGLTF(RUTA)
@@ -81,7 +145,7 @@ export default function Calle() {
         m.emissiveMap = t
       }
       // un poco de luz propia: sin esto, las fachadas a la sombra quedaban casi negras
-      m.emissive = new THREE.Color(d.color ?? '#ffffff').multiplyScalar(RELLENO)
+      m.emissive = new THREE.Color(d.color ?? '#ffffff').multiplyScalar(d.propia ? 1 : RELLENO)
       return (hechos[nombre] = m)
     }
     const c = scene.clone()

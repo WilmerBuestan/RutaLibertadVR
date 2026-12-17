@@ -5,7 +5,9 @@ import { XR, createXRStore, useXR } from '@react-three/xr'
 import { useStore } from './store.js'
 import Museo from './components/Museo.jsx'
 import Cuadros from './components/Cuadros.jsx'
-import { DZ, alturaPiso } from './edificio.js'
+import { alturaPiso } from './edificio.js'
+import { PLAZA } from './plaza.js'
+import { LUZ } from './ambiente.js'
 import Panorama from './components/Panorama.jsx'
 import Fade from './components/Fade.jsx'
 import Jugador from './components/Jugador.jsx'
@@ -20,7 +22,6 @@ import { ALTURA_CAMARA } from './escala.js'
 const xrStore = createXRStore({ foveation: 0, controller: ControlConMano })
 const SIN_OBSTACULOS = []
 // En el museo se camina por el edificio y la plaza, hasta las veredas de las casas (plaza de x -40 a 40, z -30 a 50)
-const PLAZA = { x0: -38.2, x1: 38.2, z0: -28.2 + DZ, z1: 48.2 + DZ }
 // ?fps: contador de cuadros por segundo (para medir en las gafas)
 const FPS = new URLSearchParams(location.search).has('fps')
 const CUERPO_EN_PANTALLA = new URLSearchParams(location.search).has('cuerpo')
@@ -83,9 +84,9 @@ export default function App() {
           En las gafas no influye: el visor usa su propio campo de visión y la escala real. */}
       <Canvas camera={{ position: [0, ALTURA_CAMARA, 0.01], fov: 55, near: 0.05, far: 1200 }} dpr={[1, 2]}>
         {/* el museo tiene un afuera: cielo claro */}
-        <color attach="background" args={[escena === 'museo' ? '#bcd3e6' : '#0b130f']} />
+        <color attach="background" args={[escena === 'museo' ? LUZ.bruma : '#0b130f']} />
         {/* bruma: las montañas y las casas lejanas se ven azuladas, como en Quito */}
-        {escena === 'museo' && <fog attach="fog" args={['#c9d6e2', 90, 420]} />}
+        {escena === 'museo' && <fog attach="fog" args={[LUZ.bruma, 90, 420]} />}
         <XR store={xrStore}>
           <Suspense fallback={null}>
             <Escena />

@@ -50,19 +50,20 @@ El centro de la rotonda es (0, 0). **x** crece al este (derecha al entrar por el
 sur. Si no pones **y**, el modelo se apoya en el piso: sobre el museo o abajo en la plaza.
 
 ```
-            z = -30  casas del norte (con la iglesia)
+            z = -30  casas del norte
    x = -40                                          x = 40
   casas      galerías (-22..-10)  ROTONDA (0,0)  armería (10..22)     casas
   del oeste               vestíbulo (z 10..20)                          del este
-                          portón z = 20, gradas hasta z = 23
-                  plaza libre: x -37..37, z 25..47
-            z = 50   casas del sur
+  (iglesia                portón z = 20, gradas hasta z = 23
+   al medio)       plaza libre: x -37..37, z 25..34
+                   jardines: x ±10,5..25, z 30..42 y 51..64
+                   MONUMENTO A LA INDEPENDENCIA en (0, 47), gradas de 15 m
+            z = 67   terraza del Palacio de Carondelet (el palacio, de z 72 a 94)
 ```
 
 Lugares buenos:
-- **Pileta:** en el centro de la plaza sur, en (0, 36).
-- **Bancas:** alrededor de la pileta, o mirando al museo en z = 30.
-- **Faroles:** cada 10 m a lo largo de las veredas (z = 47, x = ±37).
+- **Paseantes:** por los caminos en cruz del jardín (x = 0 o z = 47) y frente al museo (z 25..34).
+- **Bancas y faroles:** ya hay alrededor de los jardines; agrega más frente al museo, en z = 30.
 - **Mesas y sillas de café:** frente a las casas del este (x ≈ 33).
 - **Dentro del museo:**
   - galerías: x de -21 a -11, z de -5 a 5
@@ -99,11 +100,12 @@ Lugares buenos:
 ## 3. El cielo
 
 - Guarda el JPG del cielo como `public/cielos/cielo.jpg` (equirectangular, 2:1) y recarga.
-- Sin ese archivo, se ve un cielo de día calculado.
+- Sin ese archivo, se ve el cielo pintado del atardecer (degradado con sol y halo, sin archivos).
 
-Ojo con los atardeceres: la luz del edificio está horneada con el sol de la mañana. Un cielo naranja con el edificio
-iluminado de día no calza. Para un atardecer hay que volver a hornear con el sol bajo y anaranjado: es cambiar el sol
-en `scripts/edificio-museo.py` y correrlo (unos 4 minutos).
+La hora del día está en `src/data/ambiente.json`: el sol, sus colores, la bruma y los colores del cielo. La luz del
+edificio está horneada con ese mismo sol. Si cambias el sol (por ejemplo, a mediodía), vuelve a hornear con
+`scripts/edificio-museo.py` (unos 4 minutos); si solo cambias los colores del cielo (`app.cielo`), basta con recargar.
+Una foto de cielo en `public/cielos/cielo.jpg` debe ser de la misma hora (atardecer), o no calzará con la luz.
 
 ## 4. Si prefieres no editar la lista
 

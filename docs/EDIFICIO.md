@@ -74,5 +74,15 @@ Decisiones de Wilmer:
 5. **La calle (hecha):** casas coloniales e iglesia alrededor de la plaza, montañas y cielo
    (`scripts/calle-museo.py`, `Calle.jsx`). Los modelos descargados se ponen con `docs/MODELOS.md`.
 
+6. **La Plaza Grande al atardecer (hecha):** el museo queda frente al Palacio de Carondelet, como en la Plaza Grande
+   de Quito. Es una versión simplificada para la visita, no una copia exacta.
+   - Palacio blanco de 66 m al sur, sobre una terraza, con columnata en la planta baja, balaustrada corrida arriba,
+     cuerpo central con frontón, reloj y la bandera del Ecuador.
+   - En el centro, el Monumento a la Independencia: gradas con esferas y cadenas, pedestal con placas, el león y el
+     cóndor de bronce, la columna y la Libertad con la antorcha.
+   - Cuatro jardines con setos, árboles, palmeras, flores, bancas y faroles. La iglesia pasó a las casas del oeste.
+   - Atardecer: `src/data/ambiente.json` manda en la luz horneada, las luces de los personajes, la bruma y el cielo
+     (degradado propio, `Calle.jsx`). El monumento y los setos no se atraviesan (`src/plaza.js`).
+
 Pendiente: modelos de Manuela y del guardia, y medir los cuadros por segundo en las
 gafas.
