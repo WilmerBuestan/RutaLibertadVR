@@ -485,3 +485,9 @@ Pedido de Wilmer. Cambios:
   contador de cuadros por segundo (`?fps`).
 - Decisión: seguir con WebXR. Se mide en las gafas; si no corre fluido, el modelo de Blender sirve para Unity.
 - Falta probar en las Quest 2 cuántos cuadros por segundo da.
+
+## 2026-12-17 · Las gafas no cargaban: Caddy apagado y otra IP
+- El contenedor HTTPS (Caddy) no tenía `restart`: al reiniciar el PC quedaba apagado y las gafas no cargaban.
+  Ahora tiene `restart: unless-stopped`.
+- La IP del PC cambia con cada red (era 10.40.87.234 en la U; en casa, 192.168.100.23). Nuevo `npm run gafas`
+  (`scripts/gafas.sh`): levanta todo y muestra la dirección que hay que abrir en las gafas.

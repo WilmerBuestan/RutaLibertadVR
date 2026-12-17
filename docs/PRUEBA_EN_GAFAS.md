@@ -19,12 +19,18 @@ Para desarrollo con recarga en vivo usa el puerto 5173 (`adb reverse tcp:5173 tc
 
 ## B. Wi-Fi con HTTPS
 
-1. PC y gafas en la misma red.
-2. `docker compose --profile https up --build -d`
-3. Averigua la IP del PC (`hostname -I`) y abre `https://<IP>:8443` en el navegador de las gafas.
+1. Conecta el PC y las gafas a la misma red Wi-Fi.
+2. En el PC, ejecuta `npm run gafas`. Levanta todo y muestra la dirección que hay que escribir.
+   - **La IP cambia con cada red** (casa, universidad): por eso hay que mirarla cada vez.
+3. Abre esa dirección (`https://<IP>:8443`) en el navegador de las gafas.
+   - Para el edificio nuevo, agrega `/?edificio`. Así también sale el contador de cuadros por segundo.
 4. El certificado es local: acepta la advertencia ("Avanzado" y continuar). Luego toca **Entrar en VR**.
 
-Si no abre, revisa el firewall del PC (puerto 8443).
+Si no abre:
+- Ejecuta otra vez `npm run gafas` y revisa la IP.
+- Revisa el firewall del PC (puerto 8443).
+- Algunas redes de la universidad no dejan que los equipos se vean entre sí. Si pasa, crea un punto de acceso Wi-Fi
+  desde el PC (o desde el celular) y conecta los dos a esa red.
 
 ## C. Quest Link con navegador del PC (solo Windows)
 

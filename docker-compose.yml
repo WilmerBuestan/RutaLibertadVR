@@ -48,6 +48,8 @@ services:
     volumes:
       - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
+    # que vuelva a arrancar solo al reiniciar el computador (si no, las gafas no cargan nada)
+    restart: unless-stopped
 
 volumes:
   caddy_data:
