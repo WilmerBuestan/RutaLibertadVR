@@ -491,3 +491,24 @@ Pedido de Wilmer. Cambios:
   Ahora tiene `restart: unless-stopped`.
 - La IP del PC cambia con cada red (era 10.40.87.234 en la U; en casa, 192.168.100.23). Nuevo `npm run gafas`
   (`scripts/gafas.sh`): levanta todo y muestra la dirección que hay que abrir en las gafas.
+
+## 2026-12-17 · Edificio del museo, etapa 2 (materiales y luz horneada)
+- Detalles coloniales en `scripts/edificio-museo.py`:
+  - arcos de medio punto en pasos, puertas y ventanas
+  - zócalo almagre hasta 90 cm
+  - ventanas con alféizar de piedra y reja de hierro
+  - cielo raso de tablas con vigas cada metro
+  - cúpula con 8 nervios, cornisa y linterna
+  - columnas con basa y capitel
+  - pisos de barro (rotonda, vestíbulo) y de madera (alas); plaza empedrada y gradas
+- Texturas CC0 de Poly Haven en `public/texturas/museo/` (descargadas una vez; la app no usa internet).
+- **Luz horneada:** Blender (Cycles) calcula el sol, el cielo, la linterna y las 24 lámparas del plano eléctrico,
+  con sombras y rebotes, y lo guarda en `public/modelos/edificio-luz.png`. En la app el edificio usa
+  `MeshBasicMaterial`: las gafas no calculan luces para él, así debería correr fluido.
+- Problemas resueltos:
+  - el horneado escribía en la capa UV equivocada (la de metros)
+  - `smart_project` usaba solo el 20 % de la imagen; ahora `lightmap_pack`, alrededor del 40 %
+  - las caras nuevas no tenían su normal calculada y los pisos quedaban al revés
+  - caras en el mismo plano (fin de los pasos, puntas del zócalo, linterna) daban manchas negras
+- Modelo: 3712 caras, 640 KB, más la imagen de luz de 5 MB. Hornear tarda unos 3 minutos con 96 muestras.
+- Falta medir los cuadros por segundo en las Quest 2 (`npm run gafas`, luego `/?edificio`).

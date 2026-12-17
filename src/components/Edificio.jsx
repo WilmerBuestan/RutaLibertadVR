@@ -1,38 +1,93 @@
-import { useMemo } from 'react'
-import { useGLTF } from '@react-three/drei'
+import { useEffect, useMemo } from 'react'
+import { useGLTF, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
-import { planta } from '../edificio.js'
 
-// Edificio del museo en bloques (etapa 1): para recorrerlo con las gafas y medir si corre fluido antes de vestirlo.
-// Se ve con ?edificio. Modelo: scripts/edificio-museo.py → public/modelos/edificio.glb.
-const RUTA = `${import.meta.env.BASE_URL}modelos/edificio.glb`
+// Edificio del museo (etapa 2): materiales coloniales y luz horneada. Se ve con ?edificio.
+// Modelo y luz: scripts/edificio-museo.py → public/modelos/edificio.glb + edificio-luz.png (ver docs/EDIFICIO.md).
+// La luz ya viene calculada en la imagen (sol, cielo, linterna y lámparas, con sombras y rebotes): el edificio usa
+// MeshBasicMaterial, que no calcula luces, y así las gafas solo pintan. Las luces de abajo son para los personajes.
+const BASE = import.meta.env.BASE_URL
+const RUTA = `${BASE}modelos/edificio.glb`
+const RUTA_LUZ = `${BASE}modelos/edificio-luz.png`
+const TEX = (n) => `${BASE}texturas/museo/${n}-color.jpg`
+
+// Textura de cada material del modelo y cuántos metros mide una baldosa de la textura (la UV del modelo va en metros)
+const TEXTURAS = {
+  cal: TEX('cal'),
+  fachada: TEX('fachada'),
+  barro: TEX('barro'),
+  viga: TEX('viga'),
+  empedrado: TEX('empedrado'),
+  madera: `${BASE}texturas/piso-madera-color.jpg`,
+}
+const MATERIALES = {
+  cal: { tex: 'cal', metros: 2.5 },
+  cupula: { tex: 'cal', metros: 2.5, color: '#fffaf0' },
+  almagre: { tex: 'cal', metros: 2.5, color: '#b2513c' }, // zócalo rojo colonial: la cal teñida
+  sillar: { tex: 'fachada', metros: 2.2 },
+  barro: { tex: 'barro', metros: 1.6 },
+  madera: { tex: 'madera', metros: 1.9 },
+  viga: { tex: 'viga', metros: 2 },
+  hierro: { color: '#2a2622' },
+  empedrado: { tex: 'empedrado', metros: 2.4, sinLuz: true, color: '#d8d2c8' },
+  cielo: { color: '#cfe6ff', sinLuz: true },
+}
+// La imagen de luz se guardó a la mitad; MeshBasic divide la luz entre π: 2π la deja como la calculó Blender
+const INTENSIDAD_LUZ = 2 * Math.PI
 
 export default function Edificio() {
   const { scene } = useGLTF(RUTA)
+  const luz = useTexture(RUTA_LUZ)
+  const texturas = useTexture(TEXTURAS)
   const modelo = useMemo(() => {
+    luz.channel = 1 // segunda capa de UV del modelo
+    luz.flipY = false // como las texturas del .glb
+    luz.colorSpace = THREE.SRGBColorSpace
+    luz.needsUpdate = true
+    const hechos = {}
+    const material = (nombre) => {
+      if (hechos[nombre]) return hechos[nombre]
+      const d = MATERIALES[nombre] ?? { color: '#888' }
+      const m = new THREE.MeshBasicMaterial({ name: nombre, color: d.color ?? '#fff' })
+      if (d.tex) {
+        const t = texturas[d.tex].clone() // cada material con su repetición; la imagen se comparte
+        t.wrapS = t.wrapT = THREE.RepeatWrapping
+        t.repeat.set(1 / d.metros, 1 / d.metros)
+        t.anisotropy = 8
+        t.colorSpace = THREE.SRGBColorSpace
+        t.needsUpdate = true
+        m.map = t
+      }
+      if (!d.sinLuz) {
+        m.lightMap = luz
+        m.lightMapIntensity = INTENSIDAD_LUZ
+      }
+      if (nombre === 'cielo') m.toneMapped = false
+      return (hechos[nombre] = m)
+    }
     const c = scene.clone()
     c.traverse((o) => {
-      if (!o.isMesh) return
-      // en bloques las caras no están todas orientadas: se dibujan por los dos lados
-      o.material = o.material.clone()
-      o.material.side = THREE.DoubleSide
-      if (o.material.name === 'cielo') o.material.toneMapped = false
+      if (o.isMesh) o.material = material(o.material.name)
     })
-    return c
-  }, [scene])
-  const { vestibulo: v, galerias: g, armeria: a } = planta
+    return { c, hechos }
+  }, [scene, luz, texturas])
+  useEffect(
+    () => () =>
+      Object.values(modelo.hechos).forEach((m) => {
+        m.map?.dispose()
+        m.dispose()
+      }),
+    [modelo],
+  )
   return (
     <group>
-      <hemisphereLight args={['#fff4e0', '#7a6a55', 1.2]} />
-      <directionalLight position={[10, 20, 8]} intensity={1.2} color="#fff1d8" />
-      {/* una luz por sala, sin sombras: así se medirá también en las gafas */}
-      <pointLight position={[0, 6, 0]} intensity={40} distance={16} decay={1.6} color="#ffe6c4" />
-      <pointLight position={[0, 3.8, (v.z0 + v.z1) / 2]} intensity={18} distance={12} decay={1.6} color="#ffe6c4" />
-      <pointLight position={[(g.x0 + g.x1) / 2, 3.8, 0]} intensity={20} distance={14} decay={1.6} color="#ffe6c4" />
-      <pointLight position={[(a.x0 + a.x1) / 2, 3.8, 0]} intensity={20} distance={14} decay={1.6} color="#ffe6c4" />
-      <primitive object={modelo} />
+      {/* solo para los personajes: el edificio ya trae su luz */}
+      <hemisphereLight args={['#fff4e0', '#7a6a55', 1.4]} />
+      <directionalLight position={[10, 20, 8]} intensity={1.0} color="#fff1d8" />
+      <primitive object={modelo.c} />
     </group>
   )
 }
 
 useGLTF.preload(RUTA)
+useTexture.preload([RUTA_LUZ, ...Object.values(TEXTURAS)])

@@ -28,7 +28,8 @@ ALTO_TAMBOR = 7.0  # muros de la rotonda; encima va la cúpula
 APOTEMA = 7.5  # rotonda: del centro a la cara interior de cada muro (185 m²)
 ANCHO_PASO = 3.0
 
-muros = []  # { de: [x, z], a: [x, z], alto, grosor, vanos: [{ d, ancho, alto }] } d: del inicio al centro del vano
+muros = []  # { de: [x, z], a: [x, z], alto, grosor, vanos: [{ d, ancho, alto, desde, arco }] }
+# d: del inicio del muro al centro del vano; desde: altura del alféizar (0 = puerta o paso); arco: medio punto arriba
 
 
 def muro(de, a, alto=ALTO_SALA, vanos=(), grosor=GROSOR):
@@ -41,7 +42,9 @@ def rect(x0, z0, x1, z1, alto, vanos_por_lado):
     vanos_por_lado: {'n'|'s'|'e'|'o': [(centro en x o z, ancho, alto)]}"""
     g = GROSOR / 2
     def vanos(lado, inicio):
-        return [{'d': round(abs(c - inicio), 3), 'ancho': w, 'alto': h} for c, w, h in vanos_por_lado.get(lado, [])]
+        return [{'d': round(abs(v[0] - inicio), 3), 'ancho': v[1], 'alto': v[2], 'desde': v[3] if len(v) > 3 else 0,
+                 'arco': True} for v in vanos_por_lado.get(lado, [])]
+        # (centro, ancho, alto[, desde]): todos los vanos de las salas llevan arco de medio punto
     # norte (z0) y sur (z1) van de oeste a este; los extremos se alargan para cerrar las esquinas
     muro((x0 - GROSOR, z0 - g), (x1 + GROSOR, z0 - g), alto, vanos('n', x0 - GROSOR))
     muro((x0 - GROSOR, z1 + g), (x1 + GROSOR, z1 + g), alto, vanos('s', x0 - GROSOR))
@@ -58,7 +61,7 @@ for k, nombre in enumerate(['n', 'ne', 'e', 'se', 's', 'so', 'o', 'no']):
     a0, a1 = ang - math.pi / 8, ang + math.pi / 8
     de = (R_EXT * math.cos(a0), R_EXT * math.sin(a0))
     a = (R_EXT * math.cos(a1), R_EXT * math.sin(a1))
-    vanos = [{'d': round(LADO / 2, 3), 'ancho': ANCHO_PASO, 'alto': ALTO_PASO}] if nombre in ('e', 's', 'o') else []
+    vanos = [{'d': round(LADO / 2, 3), 'ancho': ANCHO_PASO, 'alto': ALTO_PASO, 'desde': 0, 'arco': True}] if nombre in ('e', 's', 'o') else []
     muro(de, a, ALTO_TAMBOR, vanos)
     caras[nombre] = {'angulo': round(math.degrees(ang), 2), 'centro': [round(APOTEMA * math.cos(ang), 3),
                                                                       round(APOTEMA * math.sin(ang), 3)]}
@@ -68,7 +71,9 @@ FIN_ROT = APOTEMA + GROSOR  # cara exterior de la rotonda
 # cuánto se mete el paso en la rotonda: la cara exterior está a FIN_ROT; el paso empieza ahí
 def paso(eje, signo, largo=2.0):
     h = ANCHO_PASO / 2 + GROSOR / 2
-    i, f = FIN_ROT - 0.3, APOTEMA + GROSOR + largo
+    # los muros del paso terminan en el eje del muro de cada lado: si llegaran a la cara de la sala quedarían dos caras
+    # en el mismo plano (se ven manchas negras)
+    i, f = FIN_ROT - GROSOR / 2, APOTEMA + GROSOR + largo - GROSOR / 2
     if eje == 'z':
         muro((-h, signo * i), (-h, signo * f), ALTO_PASO + 0.6)
         muro((h, signo * i), (h, signo * f), ALTO_PASO + 0.6)
@@ -85,14 +90,19 @@ INI_OESTE = paso('x', -1)
 VEST = {'x0': -4.75, 'x1': 4.75, 'z0': INI_SUR, 'z1': INI_SUR + 9.5}
 rect(VEST['x0'], VEST['z0'], VEST['x1'], VEST['z1'], ALTO_SALA, {
     'n': [(0, ANCHO_PASO, ALTO_PASO)],
-    's': [(0, 2.4, 3.2)],  # portón de la calle
+    's': [(0, 2.4, 3.6), (-3.2, 1.2, 3.4, 1.0), (3.2, 1.2, 3.4, 1.0)],  # portón de la calle y dos ventanas
 })
 
 # ---- Alas de 12,5 × 12,5 m ----
 GAL = {'x0': -INI_OESTE - 12.5, 'x1': -INI_OESTE, 'z0': -6.25, 'z1': 6.25}  # Galerías de la Memoria (oeste)
 ARM = {'x0': INI_ESTE, 'x1': INI_ESTE + 12.5, 'z0': -6.25, 'z1': 6.25}  # Armería (este)
-rect(GAL['x0'], GAL['z0'], GAL['x1'], GAL['z1'], ALTO_SALA, {'e': [(0, ANCHO_PASO, ALTO_PASO)]})
-rect(ARM['x0'], ARM['z0'], ARM['x1'], ARM['z1'], ALTO_SALA, {'o': [(0, ANCHO_PASO, ALTO_PASO)]})
+# Ventanas con reja: en las Galerías a la altura de la vista; en la Armería altas, sobre las vitrinas
+VENT_GAL = [(-19.0, 1.3, 3.6, 1.0), (-13.7, 1.3, 3.6, 1.0)]
+VENT_ARM = [(13.7, 1.3, 4.2, 2.3), (19.0, 1.3, 4.2, 2.3)]
+rect(GAL['x0'], GAL['z0'], GAL['x1'], GAL['z1'], ALTO_SALA,
+     {'e': [(0, ANCHO_PASO, ALTO_PASO)], 'n': VENT_GAL, 's': VENT_GAL})
+rect(ARM['x0'], ARM['z0'], ARM['x1'], ARM['z1'], ALTO_SALA,
+     {'o': [(0, ANCHO_PASO, ALTO_PASO)], 'n': VENT_ARM, 's': VENT_ARM})
 
 # Nichos de los personajes contra el muro oeste de las Galerías: tabiques de 1,4 m que salen de la pared
 NICHOS = []
@@ -106,7 +116,7 @@ BOV = {'x0': ARM['x1'] - 3.5, 'x1': ARM['x1'], 'z0': -2.0, 'z1': 2.0}
 muro((BOV['x0'], BOV['z0']), (BOV['x1'], BOV['z0']), ALTO_SALA - 1.4, grosor=0.4)
 muro((BOV['x0'], BOV['z1']), (BOV['x1'], BOV['z1']), ALTO_SALA - 1.4, grosor=0.4)
 muro((BOV['x0'], BOV['z0']), (BOV['x0'], BOV['z1']), ALTO_SALA - 1.4, grosor=0.4,
-     vanos=[{'d': 2.0, 'ancho': 1.6, 'alto': 2.6}])
+     vanos=[{'d': 2.0, 'ancho': 1.6, 'alto': 2.8, 'desde': 0, 'arco': True}])
 
 # ---- Pisos y techos ----
 oct_int = [[round(APOTEMA / math.cos(math.pi / 8) * math.cos(-math.pi / 2 + math.pi / 8 + k * math.pi / 4), 3),
@@ -130,6 +140,17 @@ salas = [
 COLUMNAS = [[round(5.6 * math.cos(-math.pi / 2 + math.pi / 8 + k * math.pi / 4), 3),
              round(5.6 * math.sin(-math.pi / 2 + math.pi / 8 + k * math.pi / 4), 3)] for k in range(8)]
 
+# Lámparas (plano eléctrico): un anillo de ocho en la rotonda, una cuadrícula en el vestíbulo y en las alas, y una
+# en cada paso. [x, alto, z]. Las usa el horneado de luz en Blender y la app para dibujar las lámparas encendidas.
+cx = lambda r: (r['x0'] + r['x1']) / 2
+cz = lambda r: (r['z0'] + r['z1']) / 2
+LAMPARAS = (
+    [[round(4.2 * math.cos(k * math.pi / 4), 3), 5.6, round(4.2 * math.sin(k * math.pi / 4), 3)] for k in range(8)]
+    + [[x, ALTO_SALA - 0.9, cz(VEST) + dz] for x in (-2.4, 2.4) for dz in (-2.4, 2.4)]
+    + [[cx(GAL) + dx, ALTO_SALA - 0.9, dz] for dx in (-3.5, 0, 3.5) for dz in (-3.5, 3.5)]
+    + [[cx(ARM) + dx, ALTO_SALA - 0.9, dz] for dx in (-3.5, 0, 3.5) for dz in (-3.5, 3.5)]
+)
+
 planta = {
     'nota': 'Generado por scripts/planta-museo.py. No editar a mano.',
     'grosor': GROSOR,
@@ -146,12 +167,13 @@ planta = {
     'boveda': BOV,
     'nichos': NICHOS,
     'entrada': {'x': 0, 'z': VEST['z1'] + GROSOR, 'ancho': 2.4},
+    'lamparas': [[round(v, 3) for v in l] for l in LAMPARAS],
     'gradas': {'x0': -3.5, 'x1': 3.5, 'z0': VEST['z1'] + GROSOR, 'z1': VEST['z1'] + GROSOR + 3.0, 'alto': 0.6},
 }
 salida = os.path.join(RAIZ, 'src', 'data', 'planta.json')
 with open(salida, 'w', encoding='utf-8') as f:
     json.dump(planta, f, ensure_ascii=False, indent=1)
 area = lambda r: (r['x1'] - r['x0']) * (r['z1'] - r['z0'])
-print(f'muros: {len(muros)}  rotonda: {2 * math.sqrt(2) * APOTEMA ** 2 * (math.sqrt(2) - 1) * 2 / math.sqrt(2):.0f} m² aprox.')
+print(f'muros: {len(muros)}  rotonda: {8 * APOTEMA ** 2 * math.tan(math.pi / 8):.0f} m²')
 print(f'vestíbulo {area(VEST):.0f} m²  galerías {area(GAL):.0f} m²  armería {area(ARM):.0f} m²')
 print('escrito', os.path.relpath(salida, RAIZ))

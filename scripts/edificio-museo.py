@@ -1,28 +1,44 @@
-# Modelo del edificio del museo a partir de src/data/planta.json (scripts/planta-museo.py).
+# Modelo del edificio del museo a partir de src/data/planta.json (scripts/planta-museo.py), con la luz horneada.
 #
-#   blender -b --factory-startup -P scripts/edificio-museo.py -- src/data/planta.json public/modelos/edificio.glb
+#   blender -b --factory-startup -P scripts/edificio-museo.py -- src/data/planta.json public/modelos/edificio.glb \
+#       public/modelos/edificio-luz.png [muestras]
 #
-# Etapa 1 (bloques): muros con sus vanos, pisos, techos, la cúpula octogonal con su linterna, columnas, pedestal,
-# gradas de la entrada y el suelo de afuera. Materiales con nombre (cal, piedra, piso, techo, cupula, cielo, suelo):
-# la app puede cambiarlos. Todo va en una sola malla, una parte por material (pocas llamadas de dibujo en las gafas).
-# El mismo .glb sirve si algún día se pasa a Unity.
+# Etapa 2 (materiales coloniales):
+#  - muros de cal con zócalo almagre, arcos de medio punto en pasos, portón y ventanas, ventanas con reja de hierro;
+#  - piso de barro cocido en la rotonda, el vestíbulo y los pasos; de madera en las alas;
+#  - techos de tablas con vigas; cúpula con nervios, cornisa y linterna; columnas de piedra con basa y capitel;
+#  - el edificio sobre una plataforma de piedra, con gradas, en una plaza empedrada.
+# Cada material tiene nombre; la app le pone su textura (public/texturas/museo/). Las UV de la textura van en metros.
+#
+# Luz horneada: Cycles calcula una vez la luz del sol, el cielo, la linterna y las lámparas del plano eléctrico (con
+# rebotes y sombras) y la guarda en una imagen (segunda capa de UV, "luz"). En las gafas no se calcula ninguna luz:
+# solo se pinta, así que se ve real y corre liviano.
 #
 # Ejes: la planta usa los de la app (x al este, z al sur). En Blender, y = -z y la altura es z; al exportar a glTF
 # vuelve a quedar como en la app.
 import bpy, bmesh, json, math, sys
+import numpy as np
+from mathutils import Vector
 
-entrada, salida = sys.argv[sys.argv.index('--') + 1:]
+args = sys.argv[sys.argv.index('--') + 1:]
+entrada, salida, salida_luz = args[:3]
+MUESTRAS = int(args[3]) if len(args) > 3 else 96
 P = json.load(open(entrada, encoding='utf-8'))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
+PLATAFORMA = P['gradas']['alto']  # el piso del museo está 60 cm sobre la plaza
+
+# Color medio de cada textura (para que los rebotes de luz tengan el color correcto al hornear)
 COLORES = {
-    'cal': (0.86, 0.82, 0.74),
-    'piedra': (0.55, 0.5, 0.44),
-    'piso': (0.45, 0.32, 0.2),
-    'techo': (0.36, 0.25, 0.16),
-    'cupula': (0.9, 0.87, 0.8),
+    'cal': (0.80, 0.77, 0.70),
+    'almagre': (0.42, 0.15, 0.10),
+    'sillar': (0.62, 0.56, 0.46),
+    'barro': (0.42, 0.18, 0.11),
+    'madera': (0.40, 0.26, 0.15),
+    'viga': (0.16, 0.12, 0.08),
+    'cupula': (0.86, 0.83, 0.76),
+    'hierro': (0.05, 0.05, 0.05),
     'cielo': (0.75, 0.86, 0.95),
-    'suelo': (0.42, 0.4, 0.36),
 }
 MATS = {}
 for n, c in COLORES.items():
@@ -33,142 +49,236 @@ for n, c in COLORES.items():
     bsdf.inputs['Roughness'].default_value = 0.9
     if n == 'cielo':
         bsdf.inputs['Emission Color'].default_value = (*c, 1)
-        bsdf.inputs['Emission Strength'].default_value = 1.0
+        bsdf.inputs['Emission Strength'].default_value = 6.0
     MATS[n] = m
+indice = {n: i for i, n in enumerate(MATS)}
 
 bm = bmesh.new()
-indice = {n: i for i, n in enumerate(MATS)}
 V = lambda x, z, h: bm.verts.new((x, -z, h))  # app (x, alto, z) -> Blender (x, -z, alto)
 
 
-def cara(vs, mat, invertir=False):
-    if invertir:
-        vs = list(reversed(vs))
+def cara(vs, mat):
     f = bm.faces.new(vs)
     f.material_index = indice[mat]
+    f.normal_update()  # una cara nueva no trae su normal calculada
     return f
 
 
-def caja(p0, p1, grosor, h0, h1, mat):
-    """Bloque a lo largo de p0 -> p1 (en el piso), con su grosor y de la altura h0 a h1"""
-    dx, dz = p1[0] - p0[0], p1[1] - p0[1]
-    L = math.hypot(dx, dz)
-    if L < 1e-3 or h1 - h0 < 1e-3:
-        return
-    nx, nz = -dz / L * grosor / 2, dx / L * grosor / 2
-    esq = [(p0[0] + nx, p0[1] + nz), (p1[0] + nx, p1[1] + nz), (p1[0] - nx, p1[1] - nz), (p0[0] - nx, p0[1] - nz)]
-    abajo = [V(x, z, h0) for x, z in esq]
-    arriba = [V(x, z, h1) for x, z in esq]
-    cara(abajo, mat, True)
-    cara(arriba, mat)
+def solido(caras):
+    """Normales hacia afuera en un sólido cerrado"""
+    bmesh.ops.recalc_face_normals(bm, faces=caras)
+
+
+def prisma(perfil, origen, u, n, grosor, mat):
+    """Extruye un polígono (t, h) del plano de un muro: origen + u·t + altura h, con grosor a lo largo de n"""
+    g = grosor / 2
+    def p(t, h, s):
+        return V(origen[0] + u[0] * t + n[0] * s, origen[1] + u[1] * t + n[1] * s, h)
+    a = [p(t, h, g) for t, h in perfil]
+    b = [p(t, h, -g) for t, h in perfil]
+    cs = [cara(a, mat), cara(list(reversed(b)), mat)]
+    k = len(perfil)
+    for i in range(k):
+        j = (i + 1) % k
+        cs.append(cara([a[i], b[i], b[j], a[j]], mat))
+    solido(cs)
+
+
+def barra(p0, p1, ancho, alto, mat):
+    """Bloque entre dos puntos 3D de la app (x, alto, z)"""
+    a, b = Vector((p0[0], -p0[2], p0[1])), Vector((p1[0], -p1[2], p1[1]))
+    d = (b - a).normalized()
+    lado = d.cross(Vector((0, 0, 1)))
+    if lado.length < 1e-3:
+        lado = Vector((1, 0, 0))
+    lado.normalize()
+    arriba = lado.cross(d).normalized()
+    esq = []
+    for q in (a, b):
+        for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            esq.append(bm.verts.new(q + lado * sx * ancho / 2 + arriba * sy * alto / 2))
+    cs = [cara(esq[0:4], mat), cara(esq[4:8], mat)]
     for i in range(4):
         j = (i + 1) % 4
-        cara([abajo[i], abajo[j], arriba[j], arriba[i]], mat)
+        cs.append(cara([esq[i], esq[j], esq[4 + j], esq[4 + i]], mat))
+    solido(cs)
 
 
-# ---- Muros: trozos sólidos entre los vanos, y el dintel encima de cada vano ----
+def cilindro(x, z, r, h0, h1, mat, lados=16, r1=None):
+    r1 = r if r1 is None else r1
+    abajo = [V(x + r * math.cos(2 * math.pi * k / lados), z + r * math.sin(2 * math.pi * k / lados), h0) for k in range(lados)]
+    arriba = [V(x + r1 * math.cos(2 * math.pi * k / lados), z + r1 * math.sin(2 * math.pi * k / lados), h1) for k in range(lados)]
+    cs = [cara(abajo, mat), cara(arriba, mat)]
+    for k in range(lados):
+        j = (k + 1) % lados
+        cs.append(cara([abajo[k], abajo[j], arriba[j], arriba[k]], mat))
+    solido(cs)
+
+
+# ---- Muros: trozos llenos, lo de abajo y arriba de cada vano (con arco de medio punto) y zócalo almagre ----
+ZOCALO = 0.9
 for m in P['muros']:
     (x0, z0), (x1, z1) = m['de'], m['a']
     L = math.hypot(x1 - x0, z1 - z0)
-    ux, uz = (x1 - x0) / L, (z1 - z0) / L
-    punto = lambda d: (x0 + ux * d, z0 + uz * d)
+    u = ((x1 - x0) / L, (z1 - z0) / L)
+    n = (-u[1], u[0])
+    G = m['grosor']
+    tope = m['alto']
+    def lleno(t0, t1, h0, h1, zocalo=True):
+        if t1 - t0 < 1e-3 or h1 - h0 < 1e-3:
+            return
+        # lo de bajo el piso va aparte: si fuera una sola cara, su oscuridad se correría hacia arriba en la luz horneada
+        for c0, c1 in ((h0, min(h1, 0)), (max(h0, 0), h1)):
+            if c1 - c0 > 1e-3:
+                prisma([(t0, c0), (t1, c0), (t1, c1), (t0, c1)], (x0, z0), u, n, G, 'cal')
+        if zocalo and h0 < ZOCALO:
+            # zócalo pintado: una lámina un poco más gruesa que el muro, hasta 90 cm
+            # 1,5 cm más largo por cada punta: si terminara donde el muro, las dos puntas quedarían en el mismo plano
+            e0, e1 = t0 - 0.015, t1 + 0.015
+            prisma([(e0, max(h0, 0)), (e1, max(h0, 0)), (e1, min(h1, ZOCALO)), (e0, min(h1, ZOCALO))], (x0, z0), u, n,
+                   G + 0.03, 'almagre')
     corte = 0.0
     for v in sorted(m['vanos'], key=lambda v: v['d']):
         a, b = v['d'] - v['ancho'] / 2, v['d'] + v['ancho'] / 2
-        caja(punto(corte), punto(a), m['grosor'], 0, m['alto'], 'cal')
-        caja(punto(a), punto(b), m['grosor'], v['alto'], m['alto'], 'cal')
+        lleno(corte, a, -PLATAFORMA, tope)
+        desde = v.get('desde', 0)
+        lleno(a, b, -PLATAFORMA, desde, zocalo=desde > 0)
+        if v.get('arco'):
+            r = v['ancho'] / 2
+            arranque = v['alto'] - r
+            arco = [(a + r - r * math.cos(math.pi * k / 16), arranque + r * math.sin(math.pi * k / 16)) for k in range(17)]
+            prisma([(a, tope), (a, arranque)] + arco[1:-1] + [(b, arranque), (b, tope)], (x0, z0), u, n, G, 'cal')
+        else:
+            lleno(a, b, v['alto'], tope, zocalo=False)
+        if desde > 0:
+            # alféizar de piedra y reja de hierro, en medio del muro
+            punto = lambda t, h, s=0: [x0 + u[0] * t + n[0] * s, h, z0 + u[1] * t + n[1] * s]
+            prisma([(a - 0.08, desde - 0.08), (b + 0.08, desde - 0.08), (b + 0.08, desde), (a - 0.08, desde)], (x0, z0), u, n,
+                   G + 0.16, 'sillar')
+            fin = v['alto'] - (v['ancho'] / 2 if v.get('arco') else 0)
+            barrotes = max(3, int(v['ancho'] / 0.16))
+            for k in range(1, barrotes):
+                t = a + v['ancho'] * k / barrotes
+                barra(punto(t, desde), punto(t, fin + 0.05), 0.025, 0.025, 'hierro')
+            for h in (desde + (fin - desde) * 0.33, desde + (fin - desde) * 0.66):
+                barra(punto(a, h), punto(b, h), 0.02, 0.04, 'hierro')
         corte = b
-    caja(punto(corte), punto(L), m['grosor'], 0, m['alto'], 'cal')
+    lleno(corte, L, -PLATAFORMA, tope)
 
-# ---- Pisos y techos de cada sala ----
+# ---- Pisos, techos y vigas ----
+PISO = {'rotonda': 'barro', 'vestibulo': 'barro', 'galerias': 'madera', 'armeria': 'madera'}
 for s in P['salas']:
-    piso = cara([V(x, z, 0) for x, z in s['puntos']], 'piso')
+    piso = cara([V(x, z, 0) for x, z in s['puntos']], PISO.get(s['nombre'], 'barro'))
     if piso.normal.z < 0:
         piso.normal_flip()
     if s['techo']:
-        t = cara([V(x, z, s['techo']) for x, z in s['puntos']], 'techo')
+        t = cara([V(x, z, s['techo']) for x, z in s['puntos']], 'viga')
         if t.normal.z > 0:
             t.normal_flip()
+        if s['nombre'] in ('vestibulo', 'galerias', 'armeria'):
+            xs = [p[0] for p in s['puntos']]
+            zs = [p[1] for p in s['puntos']]
+            z = min(zs) + 0.5
+            while z < max(zs) - 0.3:
+                barra([min(xs), s['techo'] - 0.14, z], [max(xs), s['techo'] - 0.14, z], 0.2, 0.28, 'viga')
+                z += 1.0
 
-# ---- Cúpula octogonal sobre el tambor de la rotonda, abierta arriba para la linterna ----
+# ---- Rotonda: cúpula con nervios, cornisa, linterna; columnas y pedestal ----
 R = P['rotonda']
-r0 = R['apotema'] / math.cos(math.pi / 8)  # a los vértices interiores del octógono
+r0 = R['apotema'] / math.cos(math.pi / 8)
 H, RL, base = R['cupula'], R['linterna'], R['tambor']
-fin = math.acos(RL / r0)  # el anillo de arriba tiene el radio de la linterna
+fin = math.acos(RL / r0)
+ang = lambda k: -math.pi / 2 + math.pi / 8 + k * math.pi / 4
 anillos = []
-N = 10
+N = 12
 for i in range(N + 1):
     phi = fin * i / N
     r = r0 * math.cos(phi)
     h = base + H * math.sin(phi) / math.sin(fin)
-    anillos.append([V(r * math.cos(-math.pi / 2 + math.pi / 8 + k * math.pi / 4),
-                      r * math.sin(-math.pi / 2 + math.pi / 8 + k * math.pi / 4), h) for k in range(8)])
+    anillos.append([(r * math.cos(ang(k)), h, r * math.sin(ang(k))) for k in range(8)])
+cupula = []
 for i in range(N):
     for k in range(8):
         j = (k + 1) % 8
-        # se ve desde adentro: normales hacia el centro
-        f = cara([anillos[i][k], anillos[i][j], anillos[i + 1][j], anillos[i + 1][k]], 'cupula')
-cupula_caras = [f for f in bm.faces if f.material_index == indice['cupula']]
-bmesh.ops.recalc_face_normals(bm, faces=cupula_caras)
-for f in cupula_caras:
+        vs = [V(p[0], p[2], p[1]) for p in (anillos[i][k], anillos[i][j], anillos[i + 1][j], anillos[i + 1][k])]
+        cupula.append(cara(vs, 'cupula'))
+for f in cupula:  # que se vea desde adentro
     c = f.calc_center_median()
-    if f.normal.x * c.x + f.normal.y * c.y > 0:  # que miren adentro
+    if f.normal.x * c.x + f.normal.y * c.y + f.normal.z * (c.z - base) > 0:
         f.normal_flip()
-# Linterna: un cilindro de 8 lados con cielo (luz) adentro y tapa
-techo_cupula = base + H
-alto_linterna = 2.2
-lin_abajo = anillos[-1]
-lin_arriba = [V(v.co.x, -v.co.y, techo_cupula + alto_linterna) for v in lin_abajo]
+# por fuera: la misma cúpula un poco más grande, mirando afuera
+afuera = []
+for i in range(N):
+    for k in range(8):
+        j = (k + 1) % 8
+        e = lambda p: V(p[0] * 1.04, p[2] * 1.04, p[1] + 0.2)
+        afuera.append(cara([e(p) for p in (anillos[i][k], anillos[i][j], anillos[i + 1][j], anillos[i + 1][k])], 'cupula'))
+for f in afuera:
+    c = f.calc_center_median()
+    if f.normal.x * c.x + f.normal.y * c.y + f.normal.z * (c.z - base) < 0:
+        f.normal_flip()
+# nervios en las aristas
+for k in range(8):
+    for i in range(N):
+        a, b = anillos[i][k], anillos[i + 1][k]
+        e = lambda p: [p[0] * 0.985, p[1], p[2] * 0.985]
+        barra(e(a), e(b), 0.22, 0.12, 'sillar')
+# cornisa en el arranque de la cúpula
 for k in range(8):
     j = (k + 1) % 8
-    f = cara([lin_abajo[k], lin_abajo[j], lin_arriba[j], lin_arriba[k]], 'cielo')
-tapa = cara(lin_arriba, 'cupula')
-if tapa.normal.z > 0:
-    tapa.normal_flip()
-lin_caras = [f for f in bm.faces if f.material_index == indice['cielo']]
-for f in lin_caras:
+    a = [anillos[0][k][0] * 0.985, base - 0.15, anillos[0][k][2] * 0.985]
+    b = [anillos[0][j][0] * 0.985, base - 0.15, anillos[0][j][2] * 0.985]
+    barra(a, b, 0.35, 0.3, 'sillar')
+# linterna: ocho ventanas de cielo y una tapa
+techo_cupula = base + H
+alto_linterna = 2.2
+for k in range(8):
+    j = (k + 1) % 8
+    p, q = anillos[-1][k], anillos[-1][j]
+    f = cara([V(p[0], p[2], techo_cupula), V(q[0], q[2], techo_cupula), V(q[0], q[2], techo_cupula + alto_linterna),
+              V(p[0], p[2], techo_cupula + alto_linterna)], 'cielo')
     c = f.calc_center_median()
     if f.normal.x * c.x + f.normal.y * c.y > 0:
         f.normal_flip()
-# Por fuera la cúpula también se ve: una copia con las normales hacia afuera, un poco más grande
-copia = bmesh.ops.duplicate(bm, geom=cupula_caras)['geom']
-caras_copia = [g for g in copia if isinstance(g, bmesh.types.BMFace)]
-verts_copia = {v for f in caras_copia for v in f.verts}
-for v in verts_copia:
-    v.co.x *= 1.03
-    v.co.y *= 1.03
-    v.co.z += 0.15
-for f in caras_copia:
-    f.normal_flip()
-    f.material_index = indice['piedra']
-
-# ---- Columnas, pedestal, gradas y suelo de afuera ----
-def cilindro(x, z, r, h0, h1, mat, lados=16):
-    abajo = [V(x + r * math.cos(2 * math.pi * k / lados), z + r * math.sin(2 * math.pi * k / lados), h0) for k in range(lados)]
-    arriba = [V(x + r * math.cos(2 * math.pi * k / lados), z + r * math.sin(2 * math.pi * k / lados), h1) for k in range(lados)]
-    for k in range(lados):
-        j = (k + 1) % lados
-        f = cara([abajo[k], abajo[j], arriba[j], arriba[k]], mat)
-        c = f.calc_center_median()
-        if f.normal.x * (c.x - x) + f.normal.y * (c.y + z) < 0:
-            f.normal_flip()
-    t = cara(arriba, mat)
-    if t.normal.z < 0:
-        t.normal_flip()
+    barra([p[0], techo_cupula, p[2]], [p[0], techo_cupula + alto_linterna, p[2]], 0.18, 0.18, 'sillar')
+tapa = cara([V(p[0], p[2], techo_cupula + alto_linterna) for p in anillos[-1]], 'cupula')
+if tapa.normal.z > 0:
+    tapa.normal_flip()
+cilindro(0, 0, RL * 1.1, techo_cupula + alto_linterna + 0.01, techo_cupula + alto_linterna + 0.9, 'cupula', 8, 0.05)
 
 for x, z in P['columnas']['puntos']:
-    cilindro(x, z, P['columnas']['radio'], 0, R['tambor'], 'piedra')
+    rc = P['columnas']['radio']
+    cilindro(x, z, rc + 0.14, 0, 0.35, 'sillar')  # basa
+    cilindro(x, z, rc, 0.35, base - 0.5, 'sillar')  # fuste
+    cilindro(x, z, rc, base - 0.5, base - 0.2, 'sillar', 16, rc + 0.18)  # capitel
+    barra([x - 0.55, base - 0.1, z], [x + 0.55, base - 0.1, z], 1.1, 0.2, 'sillar')  # ábaco
 pd = P['pedestal']
-cilindro(pd['x'], pd['z'], pd['radio'], 0, 1.0, 'piedra', 32)
+cilindro(pd['x'], pd['z'], pd['radio'] + 0.35, 0, 0.18, 'sillar', 8)
+cilindro(pd['x'], pd['z'], pd['radio'], 0.18, 1.0, 'sillar', 8)
 
+# ---- Plataforma y gradas ----
 g = P['gradas']
 escalones = 4
 for i in range(escalones):
     z0 = g['z0'] + (g['z1'] - g['z0']) * i / escalones
-    h = -g['alto'] * (i + 1) / escalones
-    caja((g['x0'], (z0 + g['z1']) / 2), (g['x1'], (z0 + g['z1']) / 2), g['z1'] - z0, h - 0.4, h + g['alto'] / escalones, 'piedra')
-# el edificio está sobre una plataforma: el suelo de la calle queda más abajo
-caja((-30, 8), (30, 8), 64, -g['alto'] - 0.5, -g['alto'], 'suelo')
+    h = -PLATAFORMA * (i + 1) / escalones + PLATAFORMA / escalones
+    a = [V(g['x0'], z0, -PLATAFORMA), V(g['x1'], z0, -PLATAFORMA), V(g['x1'], g['z1'], -PLATAFORMA), V(g['x0'], g['z1'], -PLATAFORMA)]
+    b = [V(g['x0'], z0, h), V(g['x1'], z0, h), V(g['x1'], g['z1'], h), V(g['x0'], g['z1'], h)]
+    cs = [cara(a, 'sillar'), cara(b, 'sillar')] + [cara([a[i2], a[(i2 + 1) % 4], b[(i2 + 1) % 4], b[i2]], 'sillar') for i2 in range(4)]
+    solido(cs)
+
+# ---- UV de las texturas, en metros (proyección según hacia dónde mira cada cara) ----
+capa_uv = bm.loops.layers.uv.new('uv')
+for f in bm.faces:
+    nx, ny, nz = (abs(c) for c in f.normal)
+    for l in f.loops:
+        x, y, z = l.vert.co
+        if nz >= nx and nz >= ny:
+            l[capa_uv].uv = (x, y)
+        elif nx >= ny:
+            l[capa_uv].uv = (y, z)
+        else:
+            l[capa_uv].uv = (x, z)
 
 me = bpy.data.meshes.new('edificio')
 bm.to_mesh(me)
@@ -177,5 +287,112 @@ for m in MATS.values():
     me.materials.append(m)
 ob = bpy.data.objects.new('edificio', me)
 bpy.context.scene.collection.objects.link(ob)
-bpy.ops.export_scene.gltf(filepath=salida, export_format='GLB', export_apply=True)
-print('caras:', len(me.polygons), '→', salida)
+
+# ---- Plaza empedrada (sin luz horneada: es muy grande; la app la aclara sola) ----
+bp = bmesh.new()
+cs = [bp.verts.new(p) for p in ((-40, 30, -PLATAFORMA), (40, 30, -PLATAFORMA), (40, -50, -PLATAFORMA), (-40, -50, -PLATAFORMA))]
+fs = bp.faces.new(cs)
+fs.normal_update()
+if fs.normal.z < 0:
+    fs.normal_flip()
+uvp = bp.loops.layers.uv.new('uv')
+for l in fs.loops:
+    l[uvp].uv = (l.vert.co.x, l.vert.co.y)
+mp = bpy.data.meshes.new('plaza')
+bp.to_mesh(mp)
+bp.free()
+mat_plaza = bpy.data.materials.new('empedrado')
+mp.materials.append(mat_plaza)
+plaza = bpy.data.objects.new('plaza', mp)
+bpy.context.scene.collection.objects.link(plaza)
+
+# ---- Segunda capa de UV para la luz, y horneado ----
+me.uv_layers.new(name='luz')
+me.uv_layers.active = me.uv_layers['luz']
+bpy.context.view_layer.objects.active = ob
+ob.select_set(True)
+bpy.ops.object.mode_set(mode='EDIT')
+bpy.ops.mesh.select_all(action='SELECT')
+# Lightmap Pack: cada cara es una isla, casi sin huecos (smart_project solo usaba ~20 % de la imagen)
+bpy.ops.uv.lightmap_pack(PREF_CONTEXT='ALL_FACES', PREF_PACK_IN_ONE=True, PREF_NEW_UVLAYER=False, PREF_BOX_DIV=48,
+                         PREF_MARGIN_DIV=0.3)
+bpy.ops.object.mode_set(mode='OBJECT')
+def _uso():
+    t = 0
+    for p in me.polygons:
+        q = [me.uv_layers['luz'].data[i].uv for i in p.loop_indices]
+        t += abs(sum(q[i].x * q[i - 1].y - q[i - 1].x * q[i].y for i in range(len(q)))) / 2
+    return t
+print('uso de la imagen de luz:', round(_uso(), 3), flush=True)
+bpy.ops.object.mode_set(mode='EDIT')
+bpy.ops.object.mode_set(mode='OBJECT')
+# El horneado escribe en la capa activa de render: durante el horneado es 'luz'
+me.uv_layers['luz'].active_render = True
+
+LADO = 2048
+img = bpy.data.images.new('luz', LADO, LADO, float_buffer=True)
+for m in MATS.values():
+    nodo = m.node_tree.nodes.new('ShaderNodeTexImage')
+    nodo.image = img
+    uvn = m.node_tree.nodes.new('ShaderNodeUVMap')
+    uvn.uv_map = 'luz'
+    m.node_tree.links.new(uvn.outputs['UV'], nodo.inputs['Vector'])
+    m.node_tree.nodes.active = nodo
+
+# Luces: sol de la mañana de Quito, cielo, y las lámparas del plano eléctrico
+sol = bpy.data.lights.new('sol', 'SUN')
+sol.energy = 4.0
+sol.angle = math.radians(2)
+so = bpy.data.objects.new('sol', sol)
+so.rotation_euler = (math.radians(50), math.radians(-25), math.radians(35))
+bpy.context.scene.collection.objects.link(so)
+for i, (x, h, z) in enumerate(P['lamparas']):
+    lu = bpy.data.lights.new(f'lampara{i}', 'POINT')
+    lu.energy = 260 if h > 5 else 180
+    lu.color = (1.0, 0.85, 0.65)
+    lu.shadow_soft_size = 0.3
+    lo = bpy.data.objects.new(f'lampara{i}', lu)
+    lo.location = (x, -z, h)
+    bpy.context.scene.collection.objects.link(lo)
+mundo = bpy.data.worlds.new('cielo')
+mundo.use_nodes = True
+mundo.node_tree.nodes['Background'].inputs['Color'].default_value = (0.55, 0.7, 0.9, 1)
+mundo.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.8
+bpy.context.scene.world = mundo
+
+esc = bpy.context.scene
+esc.render.engine = 'CYCLES'
+esc.cycles.device = 'CPU'
+esc.cycles.samples = MUESTRAS
+esc.cycles.max_bounces = 4
+esc.render.bake.margin = 6
+plaza.select_set(False)
+ob.select_set(True)
+bpy.context.view_layer.objects.active = ob
+print('horneando la luz…', flush=True)
+bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=6, use_clear=True)
+
+# Se guarda a la mitad (para que las partes muy iluminadas no se saturen): la app multiplica por 2
+px = np.empty(LADO * LADO * 4, dtype=np.float32)
+img.pixels.foreach_get(px)
+px = px.reshape(-1, 4)
+px[:, :3] *= 0.5
+img.pixels.foreach_set(px.ravel())
+esc.view_settings.view_transform = 'Standard'
+esc.render.image_settings.file_format = 'PNG'
+esc.render.image_settings.color_mode = 'RGB'
+img.save_render(salida_luz, scene=esc)
+
+me.uv_layers.active = me.uv_layers['uv']
+me.uv_layers['uv'].active_render = True
+
+# Sin los nodos de horneado ni las luces en el .glb
+for m in MATS.values():
+    for nd in [nd for nd in m.node_tree.nodes if nd.type in ('TEX_IMAGE', 'UVMAP')]:
+        m.node_tree.nodes.remove(nd)
+bpy.ops.object.select_all(action='DESELECT')
+ob.select_set(True)
+plaza.select_set(True)
+bpy.ops.export_scene.gltf(filepath=salida, export_format='GLB', use_selection=True, export_apply=True,
+                          export_texcoords=True, export_normals=True)
+print('caras:', len(me.polygons), '→', salida, '+', salida_luz)

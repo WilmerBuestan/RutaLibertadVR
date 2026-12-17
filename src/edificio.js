@@ -18,7 +18,7 @@ export const OBSTACULOS_EDIFICIO = (() => {
     const tramo = (a, b) => b - a > 0.01 && o.push({ ax: x0 + ux * a, az: z0 + uz * a, bx: x0 + ux * b, bz: z0 + uz * b, r: m.grosor / 2 + CUERPO })
     let corte = 0
     for (const v of [...m.vanos].sort((p, q) => p.d - q.d)) {
-      if (v.alto < 2) continue
+      if (v.alto < 2 || v.desde > 0) continue // las ventanas no se cruzan
       tramo(corte, v.d - v.ancho / 2)
       corte = v.d + v.ancho / 2
     }

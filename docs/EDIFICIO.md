@@ -28,8 +28,8 @@ Decisiones de Wilmer:
 
 1. `python3 scripts/planta-museo.py` escribe `src/data/planta.json`, con las medidas, los muros y sus vanos, y dónde
    va cada cosa. Es la única fuente de las medidas.
-2. `blender -b --factory-startup -P scripts/edificio-museo.py -- src/data/planta.json public/modelos/edificio.glb`
-   arma el modelo. Ese archivo sirve también si algún día se pasa a Unity.
+2. `blender -b --factory-startup -P scripts/edificio-museo.py -- src/data/planta.json public/modelos/edificio.glb public/modelos/edificio-luz.png 96`
+   arma el modelo y hornea la luz (unos 10 minutos con 96 muestras; con 8 sale en 1 minuto para probar). Ese archivo sirve también si algún día se pasa a Unity.
 3. La app (`src/edificio.js`, `Edificio.jsx`) carga el modelo. Las paredes no se atraviesan: los vanos de paso
    quedan libres.
 
@@ -38,7 +38,15 @@ Decisiones de Wilmer:
 1. **Bloques (hecha):** se ve con `?edificio`, que también muestra el contador de cuadros por segundo. Sirve para
    medir en las Quest 2 antes de vestirlo. En el computador sin tarjeta de video el contador marca poco y no cuenta;
    lo que vale es lo que marque en las gafas.
-2. Materiales coloniales: piedra, cal, madera, tejas, ventanas y la luz pintada en las texturas desde Blender.
+2. **Materiales y luz (hecha):** arcos de medio punto, zócalo almagre, ventanas con reja y alféizar de piedra,
+   cielo raso de tablas con vigas, cúpula con nervios y linterna, columnas con basa y capitel, pisos de barro y
+   madera, plaza empedrada. Texturas CC0 de Poly Haven en `public/texturas/museo/` (sin internet).
+   - La luz (sol, cielo, linterna y las lámparas del plano eléctrico, con sombras y rebotes) se calcula una vez en
+     Blender con Cycles y se guarda en `public/modelos/edificio-luz.png`, en una segunda capa de UV.
+   - En la app el edificio usa `MeshBasicMaterial` con esa imagen: las gafas no calculan ninguna luz para él.
+     Las luces de la escena son solo para los personajes.
+   - Si se cambia la planta hay que volver a hornear. La imagen se guarda a la mitad de brillo y la app la
+     multiplica (`INTENSIDAD_LUZ` en `Edificio.jsx`).
 3. El contenido en su sitio: portales, galerías, armería y pedestal. Los modelos de armas y uniformes los genera
    Claude.
 4. La fachada colonial y la calle, con el guardia.

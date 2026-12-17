@@ -15,4 +15,11 @@ Si la licencia es CC-BY, el crédito es obligatorio. Las fotos 360° propias tam
 | `public/cuadros/museo-carta-*.jpg` | Fotos de las placas con las cartas de Bolívar (1829) y Sucre (1828) | Foto: Wilmer | Casa Museo de Sucre (Museos de la Defensa) | Foto propia |
 | `public/audio/` (guía) | Voz generada con Piper, `es_MX-ald-medium` | rmcpantoja (datos) | huggingface.co/rhasspy/piper-voices | Unlicense |
 | `public/audio/` (relator y Mariana) | Voz generada con Piper, `es_MX-claude-high` | HirCoir | huggingface.co/rhasspy/piper-voices | Apache 2.0 |
+| `public/texturas/museo/cal-*.jpg` | Textura de cal (paredes) | Poly Haven | polyhaven.com/a/white_plaster_02 | CC0 |
+| `public/texturas/museo/piedra-*.jpg` | Textura de muro de piedra | Poly Haven | polyhaven.com/a/castle_wall_varriation | CC0 |
+| `public/texturas/museo/barro-*.jpg` | Textura de piso de barro cocido | Poly Haven | polyhaven.com/a/terracotta_floor_tiles | CC0 |
+| `public/texturas/museo/viga-*.jpg` | Textura de tablas oscuras (cielo raso) | Poly Haven | polyhaven.com/a/dark_wooden_planks | CC0 |
+| `public/texturas/museo/empedrado-*.jpg` | Textura de empedrado (plaza) | Poly Haven | polyhaven.com/a/cobblestone_floor_04 | CC0 |
+| `public/texturas/museo/tejas-*.jpg` | Textura de tejas | Poly Haven | polyhaven.com/a/clay_roof_tiles_02 | CC0 |
+| `public/texturas/museo/fachada-*.jpg` | Textura de sillares de piedra | Poly Haven | polyhaven.com/a/sandstone_blocks_08 | CC0 |
 | | | | | |
