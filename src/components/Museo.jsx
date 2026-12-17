@@ -12,6 +12,8 @@ import BotonPlay from './BotonPlay.jsx'
 import Avatar from './Avatar.jsx'
 import SalaMobiliario from './SalaMobiliario.jsx'
 import Edificio from './Edificio.jsx'
+import Calle, { Cielo } from './Calle.jsx'
+import Decorado from './Decorado.jsx'
 import ZonaTest, { AZ_ZONA, R_ZONA } from './ZonaTest.jsx'
 import { Panel } from './ui3d.jsx'
 import { DZ, planta } from '../edificio.js'
@@ -480,7 +482,10 @@ function Guia() {
 export default function Museo() {
   return (
     <group>
+      <Cielo />
       <Edificio />
+      <Calle />
+      <Decorado />
       <SalaMobiliario />
       {SITIOS.map((s, i) => (
         <Puerta key={s.id} sitio={s} idx={i} />

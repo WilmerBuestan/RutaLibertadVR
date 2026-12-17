@@ -5,7 +5,7 @@ import { XR, createXRStore, useXR } from '@react-three/xr'
 import { useStore } from './store.js'
 import Museo from './components/Museo.jsx'
 import Cuadros from './components/Cuadros.jsx'
-import { alturaPiso } from './edificio.js'
+import { DZ, alturaPiso } from './edificio.js'
 import Panorama from './components/Panorama.jsx'
 import Fade from './components/Fade.jsx'
 import Jugador from './components/Jugador.jsx'
@@ -19,6 +19,8 @@ import { ALTURA_CAMARA } from './escala.js'
 // En las gafas, cada control se ve como tu mano con la manga del uniforme (CuerpoJugador.jsx)
 const xrStore = createXRStore({ foveation: 0, controller: ControlConMano })
 const SIN_OBSTACULOS = []
+// En el museo se camina por el edificio y la plaza, hasta las veredas de las casas (plaza de x -40 a 40, z -30 a 50)
+const PLAZA = { x0: -38.2, x1: 38.2, z0: -28.2 + DZ, z1: 48.2 + DZ }
 // ?fps: contador de cuadros por segundo (para medir en las gafas)
 const FPS = new URLSearchParams(location.search).has('fps')
 const CUERPO_EN_PANTALLA = new URLSearchParams(location.search).has('cuerpo')
@@ -26,7 +28,7 @@ const CUERPO_EN_PANTALLA = new URLSearchParams(location.search).has('cuerpo')
 function Escena() {
   const escena = useStore((s) => s.escena)
   const enVR = useXR((s) => s.session != null)
-  // Hasta dónde puede caminar: en el museo, por el edificio y la plaza (30 m); el piso del escenario mide 4,2 m.
+  // Hasta dónde puede caminar: en el museo, la plaza (PLAZA); el piso del escenario mide 4,2 m.
   // En una foto sin escenario se camina muy poco (1 m) para que la foto no se deforme (PisoSuave en Panorama.jsx).
   // Audios: primero los de esta escena; después, sin apuro, todos los demás
   useEffect(() => {
@@ -34,7 +36,7 @@ function Escena() {
     const t = setTimeout(() => precargar([...clavesDe(escena), ...todasLasLocuciones().map((l) => l.clave)]), 8000)
     return () => clearTimeout(t)
   }, [escena])
-  const radio = escena === 'museo' ? 30 : getSitio(escena)?.escenario ? 3.6 : 1.0
+  const radio = escena === 'museo' ? 99 : getSitio(escena)?.escenario ? 3.6 : 1.0
   return (
     <>
       {escena === 'museo' ? <Museo /> : <Panorama key={escena} sitioId={escena} />}
@@ -44,6 +46,7 @@ function Escena() {
       {(enVR || CUERPO_EN_PANTALLA) && <Cuerpo />}
       <Jugador
         radio={radio}
+        caja={escena === 'museo' ? PLAZA : null}
         escena={escena}
         obstaculos={escena === 'museo' ? OBSTACULOS_MUSEO : SIN_OBSTACULOS}
         alturaPiso={escena === 'museo' ? alturaPiso : null}
@@ -78,9 +81,11 @@ export default function App() {
     <>
       {/* fov 55: en la pantalla del computador las personas y puertas se ven de su tamaño (con 70 se veían chicas).
           En las gafas no influye: el visor usa su propio campo de visión y la escala real. */}
-      <Canvas camera={{ position: [0, ALTURA_CAMARA, 0.01], fov: 55, near: 0.05, far: 200 }} dpr={[1, 2]}>
+      <Canvas camera={{ position: [0, ALTURA_CAMARA, 0.01], fov: 55, near: 0.05, far: 1200 }} dpr={[1, 2]}>
         {/* el museo tiene un afuera: cielo claro */}
         <color attach="background" args={[escena === 'museo' ? '#bcd3e6' : '#0b130f']} />
+        {/* bruma: las montañas y las casas lejanas se ven azuladas, como en Quito */}
+        {escena === 'museo' && <fog attach="fog" args={['#c9d6e2', 90, 420]} />}
         <XR store={xrStore}>
           <Suspense fallback={null}>
             <Escena />

@@ -18,6 +18,7 @@ services:
       - ./public/audio:/usr/share/nginx/html/audio:ro
       - ./public/cuadros:/usr/share/nginx/html/cuadros:ro
       - ./public/modelos:/usr/share/nginx/html/modelos:ro
+      - ./public/cielos:/usr/share/nginx/html/cielos:ro
       - ./public/test:/usr/share/nginx/html/test:ro
       - ./public/musica:/usr/share/nginx/html/musica:ro
     restart: unless-stopped

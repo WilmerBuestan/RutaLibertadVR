@@ -539,3 +539,17 @@ Pedido de Wilmer. Cambios:
   - capturas de la rotonda, galerías, armería, bóveda, vestíbulo, fachada, gradas y vista aérea
   - se baja por las gradas y, al volver de un sitio, se aparece al inicio
   - sin errores
+
+## 2026-12-17 · La calle alrededor de la plaza, el cielo y el decorado descargable
+- `scripts/calle-museo.py` → `public/modelos/calle.glb` (12.900 caras):
+  - casas coloniales de uno y dos pisos alrededor de la plaza, blancas, crema, ocre y celestes
+  - zócalo de piedra, puertas y balcones de madera pintada, ventanas con reja, macetas y tejados
+  - una iglesia con campanario al norte
+  - veredas de losas y calles que salen por las esquinas
+  - montañas a lo lejos, con el Pichincha más alto al oeste
+- Va con `MeshLambertMaterial` y un poco de luz propia (sin horneado).
+- Cielo calculado (`Sky` de drei, sin archivos) con bruma; si existe `public/cielos/cielo.jpg`, se usa esa foto.
+- Se camina por toda la plaza hasta las veredas (`PLAZA` en `App.jsx`; `caja` de `Jugador.jsx` ahora es un rectángulo).
+- **Decorado sin tocar código:** los `.glb` descargados van en `public/modelos/decorado/` y se anotan en `lista.json`
+  (objetos y paseantes con ruta y animación de caminar). Guía de dónde bajar modelos, licencias y coordenadas:
+  `docs/MODELOS.md`.

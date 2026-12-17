@@ -71,5 +71,8 @@ Decisiones de Wilmer:
      con formas simples.
    - Al bajar las gradas, el visitante baja con ellas (`alturaPiso` en `src/edificio.js`).
 
-Pendiente: modelos de Manuela y del guardia, la calle alrededor de la plaza, y medir los cuadros por segundo en las
+5. **La calle (hecha):** casas coloniales e iglesia alrededor de la plaza, montañas y cielo
+   (`scripts/calle-museo.py`, `Calle.jsx`). Los modelos descargados se ponen con `docs/MODELOS.md`.
+
+Pendiente: modelos de Manuela y del guardia, y medir los cuadros por segundo en las
 gafas.

@@ -51,11 +51,11 @@ function salirDeObstaculos(px, pz, obstaculos) {
   return corr
 }
 
-// caja: { x, z } medio ancho y medio largo, para una sala rectangular (la Sala de la Libertad)
+// caja: { x0, x1, z0, z1 } rectángulo donde se puede caminar (en el museo: la plaza, hasta las veredas)
 function limitar(v, radio, caja) {
   if (caja) {
-    v.x = THREE.MathUtils.clamp(v.x, -caja.x, caja.x)
-    v.z = THREE.MathUtils.clamp(v.z, -caja.z, caja.z)
+    v.x = THREE.MathUtils.clamp(v.x, caja.x0, caja.x1)
+    v.z = THREE.MathUtils.clamp(v.z, caja.z0, caja.z1)
     return
   }
   const d = Math.hypot(v.x, v.z)
