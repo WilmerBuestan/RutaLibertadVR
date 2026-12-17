@@ -475,3 +475,13 @@ Pedido de Wilmer. Cambios:
   - Las caras de las 10 fotos ya están preparadas en `recursos-fuente/completar-360/`.
   - Pasos en `docs/COMPLETAR_360_CON_IA.md`.
 - Probado con Playwright: capturas de la sala desde los cuatro lados y de la foto completada; sin errores.
+
+## 2026-12-17 · Edificio del museo, etapa 1 (bloques)
+- Wilmer pasó planos del museo (arquitectónico, estructural y eléctrico), que parecen hechos con IA. Se adaptaron
+  con medidas que cuadran. Ver `docs/EDIFICIO.md`.
+- La planta está en `scripts/planta-museo.py` y se guarda en `src/data/planta.json`. El modelo se arma en Blender
+  con `scripts/edificio-museo.py` y sale en `public/modelos/edificio.glb` (669 caras, 80 KB).
+- Se ve con `?edificio`. Las paredes no se atraviesan: `Jugador.jsx` ahora acepta paredes como segmentos. Hay un
+  contador de cuadros por segundo (`?fps`).
+- Decisión: seguir con WebXR. Se mide en las gafas; si no corre fluido, el modelo de Blender sirve para Unity.
+- Falta probar en las Quest 2 cuántos cuadros por segundo da.

@@ -8,7 +8,7 @@ import * as THREE from 'three'
 //    (el giro a saltos marea menos que el giro suave).
 //  - Computador: W A S D o flechas para caminar; arrastrar con el mouse para mirar.
 // `radio` es hasta dónde se puede alejar del centro (0 = no se mueve).
-// `obstaculos`: círculos { x, z, r } del piso que no se pueden atravesar (columnas, bancas, vitrinas...). Se empuja
+// `obstaculos`: círculos { x, z, r } del piso (columnas, bancas, vitrinas...) y paredes { ax, az, bx, bz, r }. Se empuja
 // la cabeza fuera de ellos; en las gafas se corre el origen, así también vale si caminas de verdad en tu cuarto.
 
 const VELOCIDAD = 1.6 // m/s
@@ -27,8 +27,18 @@ function salirDeObstaculos(px, pz, obstaculos) {
   corr.z = 0
   for (let vuelta = 0; vuelta < 2; vuelta++) {
     for (const o of obstaculos) {
-      const dx = px + corr.x - o.x
-      const dz = pz + corr.z - o.z
+      // círculo { x, z, r } o pared { ax, az, bx, bz, r }: se mide al punto más cercano de la pared
+      let cx = o.x
+      let cz = o.z
+      if (o.ax !== undefined) {
+        const sx = o.bx - o.ax
+        const sz = o.bz - o.az
+        const t = Math.max(0, Math.min(1, ((px + corr.x - o.ax) * sx + (pz + corr.z - o.az) * sz) / (sx * sx + sz * sz)))
+        cx = o.ax + sx * t
+        cz = o.az + sz * t
+      }
+      const dx = px + corr.x - cx
+      const dz = pz + corr.z - cz
       const d = Math.hypot(dx, dz)
       if (d < o.r && d > 1e-6) {
         corr.x += (dx / d) * (o.r - d)
