@@ -12,3 +12,4 @@ ch2/
 
 # Música de fondo: el repositorio es público; las pistas no se suben salvo que su licencia lo permita
 public/musica/*.mp3
+__pycache__/
