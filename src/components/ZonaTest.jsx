@@ -4,7 +4,7 @@ import { Billboard, Text } from '@react-three/drei'
 import * as THREE from 'three'
 import { SITIOS, FRASES, getSitio } from '../data/sitios.js'
 import { useStore } from '../store.js'
-import { callar, detener } from '../voz.js'
+import { callar, detener, hablarSolo } from '../voz.js'
 import { loc } from '../data/locuciones.js'
 import BotonPlay from './BotonPlay.jsx'
 import { FONT, FONT_BOLD } from '../fonts.js'
@@ -20,7 +20,7 @@ import { Panel, useRectRedondeado } from './ui3d.jsx'
 // Si falta una imagen, la tarjeta muestra la letra de la opción. La lista está en docs/IMAGENES_TEST.md.
 
 export const AZ_ZONA = 122 // grados (0 = puerta 3, positivo a la derecha)
-export const R_ZONA = 3.3
+export const R_ZONA = 4.0
 const rad = THREE.MathUtils.degToRad
 const CERCA = 2.3 // m: se despliega
 const LEJOS = 3.2 // m: se repliega (si no lo abriste tocándolo)
@@ -174,18 +174,23 @@ function Puntos({ total, actual }) {
 const ANCHO_P = 1.62
 const ALTO_P = 1.12
 
-function PanelPregunta({ sitio, quizIdx }) {
+function PanelPregunta({ sitio, quizIdx, abierto }) {
   const pista = useStore((s) => s.pista)
+  const mensaje = useStore((s) => s.mensajeGuia)
+  const fallos = useStore((s) => s.fallos)
   const responder = useStore((s) => s.responder)
   const [res, setRes] = useState(null) // { i, ok }
   const espera = useRef(false)
   const pregunta = sitio.preguntas[quizIdx]
-  const voz = loc.pregunta(sitio, quizIdx)
+  // El guía lee la pregunta cuando se abre el panel (y la siguiente al acertar); si fallas, dice la pista
+  const voz = [mensaje === FRASES.regreso ? null : loc.mensaje(mensaje), pista ? loc.pista(sitio, quizIdx) : loc.pregunta(sitio, quizIdx)]
+  useEffect(() => setRes(null), [quizIdx])
   useEffect(() => {
-    setRes(null)
+    if (!abierto) return
+    hablarSolo(voz)
     return () => detener(voz)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quizIdx])
+  }, [abierto, quizIdx, fallos])
 
   const elegir = (i) => {
     if (espera.current) return
@@ -401,7 +406,7 @@ export default function ZonaTest() {
       <Billboard lockX lockZ position={[0, 0.98, 0.3]}>
         <group ref={panel} scale={[1, 0, 1]} visible={false}>
           <group position={[0, ALTO_P / 2, 0]}>
-            {ganado ? <PanelGanado sitio={ganado} /> : sitio ? <PanelPregunta sitio={sitio} quizIdx={quizIdx} /> : null}
+            {ganado ? <PanelGanado sitio={ganado} /> : sitio ? <PanelPregunta sitio={sitio} quizIdx={quizIdx} abierto={abierto} /> : null}
           </group>
         </group>
       </Billboard>

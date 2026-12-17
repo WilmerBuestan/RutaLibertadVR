@@ -16,6 +16,7 @@ export const useStore = create(
       escena: 'museo', // 'museo' | id de sitio
       sala: null, // sala del recorrido que se está viendo (Casa de Sucre, paseo bonus)
       fade: 0, // 0 = transparente, 1 = negro
+      cargando: false, // se está bajando la foto 360°: la pantalla queda en negro con "Cargando…" (Fade.jsx)
       info: null, // { sitioId, hotspotId }
       narracionIdx: 0, // línea actual de la narración al entrar a un sitio (-1 = cerrada)
       quizPendiente: null, // id del sitio cuyas preguntas hay que responder

@@ -3,7 +3,7 @@
 #   blender -b --factory-startup -Y -P scripts/museo-columna-luces.py -- recursos-fuente/modelos/museo public/modelos
 #
 # Todo queda con la base (o el punto de anclaje en el techo) en el origen, en metros, y el frente hacia -Y (+Z en three.js).
-#  - columna.glb: 4 m, del piso al techo. La base y el capitel bajan a 0,55 sin deformarse; el fuste se estira.
+#  - columna.glb: 4,6 m, del piso al techo. La base y el capitel bajan a 0,55 sin deformarse; el fuste se estira.
 #  - luz-techo.glb: plafón redondo de 65 cm; cuelga hacia abajo desde z = 0. El difusor va en el material 'luz'.
 #  - foco-riel.glb: foco negro con su riel; cuelga desde z = 0. El vidrio va en el material 'luz'.
 #  - mesa-exhibicion.glb: vitrina cuadrada de 1,82 m de alto. Se quitan el piso, el diamante y los vidrios (los vidrios
@@ -86,7 +86,7 @@ def exportar(o, nombre):
 
 
 # ---------- Columna ----------
-ALTO, K, Z0, Z1 = 4.0, 0.0055, 45, 212
+ALTO, K, Z0, Z1 = 4.6, 0.0055, 45, 212
 o = obj(src + '/columna.obj')
 soldar(o, 0.01)
 a, b = caja(o)

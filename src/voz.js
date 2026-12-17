@@ -10,6 +10,33 @@
 import { useStore } from './store.js'
 
 const audio = new Audio()
+const RUTA = `${import.meta.env.BASE_URL}audio/`
+
+// Precarga: los audios se bajan antes de que hagan falta y quedan en memoria (unos 12 MB en total). Así suenan al
+// instante aunque la red sea lenta. Primero los de la escena actual (precargar los pone al frente de la fila).
+const listos = new Map() // clave -> url del audio en memoria
+let fila = []
+let bajando = 0
+function bajarSiguiente() {
+  while (bajando < 3 && fila.length) {
+    const clave = fila.shift()
+    if (listos.has(clave)) continue
+    bajando++
+    fetch(RUTA + clave + '.mp3')
+      .then((r) => (r.ok && r.headers.get('content-type')?.startsWith('audio') ? r.blob() : null))
+      .then((b) => b && !listos.has(clave) && listos.set(clave, URL.createObjectURL(b)))
+      .catch(() => {})
+      .finally(() => {
+        bajando--
+        bajarSiguiente()
+      })
+  }
+}
+export function precargar(claves) {
+  const nuevas = claves.filter((c) => c && !listos.has(c))
+  fila = [...nuevas, ...fila.filter((c) => !nuevas.includes(c))]
+  bajarSiguiente()
+}
 let turno = 0 // cada hablar() o callar() invalida lo anterior
 
 // El navegador no deja sonar nada hasta el primer clic o tecla: lo que iba a sonar espera a ese momento
@@ -26,7 +53,7 @@ function decir(l, fin, vivo) {
   if (!l.clave) return fin()
   audio.onended = fin
   audio.onerror = fin // no hay grabación: sigue con lo que viene
-  audio.src = `${import.meta.env.BASE_URL}audio/${l.clave}.mp3`
+  audio.src = listos.get(l.clave) ?? RUTA + l.clave + '.mp3'
   const sonar = () => {
     if (!vivo()) return
     audio.play().catch((e) => {
@@ -77,7 +104,7 @@ export function hablar(locuciones) {
 
 // Lo que se dice sin que lo pidan (Calderón, el guía): respeta "Voz: no"
 export function hablarSolo(locuciones) {
-  if (useStore.getState().vozActiva) hablar(locuciones)
+  if (useStore.getState().vozActiva && lista(locuciones).length) hablar(locuciones)
 }
 
 // Detiene solo si lo que suena es eso (por ejemplo, al cerrar su ficha)

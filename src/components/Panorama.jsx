@@ -4,7 +4,7 @@ import { Billboard, Text } from '@react-three/drei'
 import { useStore } from '../store.js'
 import { getSitio, posicionHotspot, hotspotsDeSala, FRASES, GUIA, HORIZONTE_CILINDRICA } from '../data/sitios.js'
 import { loc } from '../data/locuciones.js'
-import { alternar, callar, detener, hablarSolo } from '../voz.js'
+import { alternar, callar, detener, hablar, hablarSolo } from '../voz.js'
 import { FONT, FONT_BOLD } from '../fonts.js'
 import Boton3D from './Boton3D.jsx'
 import BotonPlay from './BotonPlay.jsx'
@@ -113,6 +113,9 @@ function useTextura(sitio, archivo, cilindrica, horizonte) {
     let cargada = null
     let fondo = null
     const url = `${import.meta.env.BASE_URL}panoramas/${archivo}`
+    // Mientras baja la foto nueva no se ve la anterior: pantalla en negro con "Cargando…"
+    setEstado({ tex: null, real: false, fondo: null })
+    useStore.setState({ cargando: true })
     new THREE.TextureLoader().load(
       url,
       (t) => {
@@ -128,18 +131,21 @@ function useTextura(sitio, archivo, cilindrica, horizonte) {
         }
         cargada = t
         setEstado({ tex: t, real: true, fondo })
+        useStore.setState({ cargando: false })
       },
       undefined,
       () => {
         if (!vivo) return
         cargada = texturaProvisional(sitio)
         setEstado({ tex: cargada, real: false, fondo: null })
+        useStore.setState({ cargando: false })
       },
     )
     return () => {
       vivo = false
       cargada?.dispose()
       fondo?.dispose()
+      useStore.setState({ cargando: false })
     }
   }, [sitio, archivo, cilindrica, horizonte])
   return estado
@@ -245,10 +251,10 @@ function PanelInfo({ sitio, sala, lista }) {
   const info = useStore((s) => s.info)
   const cerrar = useStore((s) => s.cerrarInfo)
   const h = itemInfo(sitio, sala, lista, info?.hotspotId)
-  // El relator lo lee al tocar "Escuchar"; si lo cuenta el guía, habla solo. Al cerrar el panel se calla
+  // Al tocar el punto se abre y se lee (si lo tocaste, lo quieres oír). Al cerrar el panel se calla
   useEffect(() => {
     if (!h) return
-    if (h.voz === 'guia') hablarSolo(loc.item(h))
+    hablar(loc.item(h))
     return () => detener(loc.item(h))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [info?.hotspotId])
@@ -606,6 +612,14 @@ export default function Panorama({ sitioId }) {
     return g
   }, [])
   const hechos = sitio.hotspots.filter((h) => visitados.includes(h.id)).length
+
+  // Las fotos de las otras salas se bajan mientras ves esta, para que al cambiar de sala aparezcan enseguida
+  useEffect(() => {
+    if (!real || !rec) return
+    const fotos = rec.salas.filter((x) => x.foto !== archivo).map((x) => new Image())
+    rec.salas.filter((x) => x.foto !== archivo).forEach((x, i) => (fotos[i].src = `${import.meta.env.BASE_URL}panoramas/${x.foto}`))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [real, sitio.id])
 
   // Al cambiar de sala (o salir) se calla lo que se oía; si la nueva la cuenta el guía, habla solo
   useEffect(() => {

@@ -10,8 +10,9 @@ import Jugador from './components/Jugador.jsx'
 import { Cuerpo, ControlConMano } from './components/CuerpoJugador.jsx'
 import { getSitio } from './data/sitios.js'
 import { OBSTACULOS_MUSEO } from './components/SalaMobiliario.jsx'
-import { callar } from './voz.js'
-import { ALTURA_CAMARA } from './escala.js'
+import { callar, precargar } from './voz.js'
+import { clavesDe, todasLasLocuciones } from './data/locuciones.js'
+import { ALTURA_CAMARA, RADIO_SALA } from './escala.js'
 
 // En las gafas, cada control se ve como tu mano con la manga del uniforme (CuerpoJugador.jsx)
 const xrStore = createXRStore({ foveation: 0, controller: ControlConMano })
@@ -21,9 +22,15 @@ const CUERPO_EN_PANTALLA = new URLSearchParams(location.search).has('cuerpo')
 function Escena() {
   const escena = useStore((s) => s.escena)
   const enVR = useXR((s) => s.session != null)
-  // Hasta dónde puede caminar: la sala mide 6 m de radio y el piso del escenario 4,2 m.
+  // Hasta dónde puede caminar: la sala mide 7,5 m de radio y el piso del escenario 4,2 m.
   // En una foto sin escenario se camina muy poco (1 m) para que la foto no se deforme (PisoSuave en Panorama.jsx).
-  const radio = escena === 'museo' ? 5.0 : getSitio(escena)?.escenario ? 3.6 : 1.0
+  // Audios: primero los de esta escena; después, sin apuro, todos los demás
+  useEffect(() => {
+    precargar(clavesDe(escena))
+    const t = setTimeout(() => precargar([...clavesDe(escena), ...todasLasLocuciones().map((l) => l.clave)]), 8000)
+    return () => clearTimeout(t)
+  }, [escena])
+  const radio = escena === 'museo' ? RADIO_SALA - 1.0 : getSitio(escena)?.escenario ? 3.6 : 1.0
   return (
     <>
       {escena === 'museo' ? <Museo /> : <Panorama key={escena} sitioId={escena} />}

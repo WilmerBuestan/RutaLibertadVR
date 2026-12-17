@@ -19,7 +19,7 @@ import BotonPlay from './BotonPlay.jsx'
 
 const rad = THREE.MathUtils.degToRad
 export const AZ_ESPADA = 180
-export const R_ESPADA = 2.5
+export const R_ESPADA = 3.4
 // Medidas del estante a 1,5 m de ancho (las imprime scripts/espada-bolivar.py)
 const VIDRIO = { ancho: 0.99, fondo: 0.59, abajo: 0.56, arriba: 1.07 } // hueco del marco, en metros
 const FLOTA = 0.9 // altura de la espada flotando
@@ -216,7 +216,7 @@ export default function EspadaBolivar() {
     if (ayuda.current) ayuda.current.position.y = 1.32 + Math.sin(t * 2) * 0.01
   })
 
-  const aviso = enVR ? 'Acerca la mano y aprieta el botón lateral (suéltalo para devolverla)' : 'Presiona E para tomarla'
+  const aviso = enVR ? 'Acerca la mano y aprieta el botón lateral. Para devolverla, suéltalo' : 'Presiona E para tomarla'
 
   return (
     <group>
@@ -244,10 +244,10 @@ export default function EspadaBolivar() {
         <Ficha it={ESPADA_BOLIVAR} position={[1.25, 1.0, 0.25]} rotation={[0, -0.35, 0]} />
       </group>
 
-      {espada === 'mano' && (
+      {espada && (
         <group ref={hud} matrixAutoUpdate={false}>
           <Text renderOrder={10} material-depthTest={false} font={FONT} fontSize={0.022} color="#F4F0E6" outlineWidth={0.002} outlineColor="#1c1712" anchorX="center" anchorY="middle">
-            E: devolver la espada a su vitrina
+            {espada === 'mano' ? 'E: devolver la espada a su vitrina' : 'Botón lateral: devolver la espada a su vitrina'}
           </Text>
         </group>
       )}

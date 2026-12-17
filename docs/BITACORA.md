@@ -422,3 +422,32 @@ Son panorámicas de ~180° (no 360°); él volverá a tomarlas en modo esfera m�
 - La bienvenida se da cada vez que se abre la app sin insignias.
 - Probado con Playwright: bienvenida, puerta 1, preguntas y Casa de Sucre; un solo audio a la vez y sin errores.
 - Informe de avance (Word): actualizado en lo de las voces, con las capturas que puso Wilmer.
+
+## 2026-12-15 · Arreglos de la prueba en las Quest 2
+Wilmer probó la app en las gafas de la universidad. Arreglos:
+- **Gafas por IP:** `docker/Caddyfile` con `tls internal { on_demand }` (certificado para la IP) y `http_redirect`.
+  Si se escribe `http://`, ahora redirige a `https://` en vez de dar error.
+- **Cuerpo completo:** antes eran piezas sueltas y las mangas se veían cortadas. Ahora se usa el modelo de Calderón
+  entero, sin cabeza. Los brazos siguen a los controles con cinemática inversa (hombro, codo y muñeca). Sin controles,
+  quedan en reposo.
+  - Prueba sin gafas: `?debug&cuerpo` y `window.__agarres`.
+  - `public/modelos/jugador/` ya no se usa.
+- **Tocar es escuchar:** al tocar un cuadro o un punto de una foto 360°, su audio suena enseguida, sin el botón
+  "Escuchar".
+- **Espada en las gafas:** con el botón lateral se toma y, al soltarlo, vuelve a su vitrina. Si se tomó con el gatillo,
+  se devuelve apretando el botón lateral. El letrero lo explica.
+- **Voces más rápidas:**
+  - Los audios se bajan antes de necesitarlos: primero los de la escena actual y luego todos, de 3 en 3.
+  - Los 126 audios de Piper se regeneraron más ágiles y sin silencios al inicio y al final.
+- **Preguntas:** la voz lee la pregunta al abrirse el panel de la Zona de test, no después de responder.
+- **Fotos 360°:**
+  - Mientras carga la foto, la pantalla se oscurece y dice "Cargando…" (antes se veía la foto anterior).
+  - Las fotos de las otras salas del sitio se bajan por adelantado.
+- **Sala más grande y con luz de día:**
+  - Radio de 7,5 m y techo de 4,6 m (antes 6 y 4), en `RADIO_SALA` y `TECHO` de `src/escala.js`. Columnas de 4,6 m.
+  - Cuatro ventanas altas con arco entre las puertas, con la vista de Quito de la Cima de la Libertad, y una
+    claraboya en el centro del techo.
+  - Puerta de **Salida** con letrero verde, a la derecha: en las gafas termina la visita.
+  - Se movieron los personajes, el guía, la Zona de test, la espada y el cráneo.
+- Probado con Playwright: capturas de la sala, ventanas, claraboya, salida y brazos; un solo audio a la vez; sin errores.
+  Falta probarlo en las gafas.

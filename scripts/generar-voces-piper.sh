@@ -16,7 +16,7 @@ command -v "$PIPER" >/dev/null || { echo "No encuentro '$PIPER'. Ver docs/RECURS
 command -v ffmpeg >/dev/null || { echo "No encuentro 'ffmpeg'." >&2; exit 1; }
 
 declare -A MODELO=([guia]="$1" [sucre]="$1" [relator]="$2" [mariana]="$2")
-declare -A RITMO=([guia]=1.05 [sucre]=1.15 [relator]=1.05 [mariana]=1.2) # más alto = más lento
+declare -A RITMO=([guia]=0.9 [sucre]=0.95 [relator]=0.92 [mariana]=1.0) # más alto = más lento
 mkdir -p public/audio
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -28,9 +28,9 @@ for voz in guia relator sucre mariana; do
     [ -n "$clave" ] || continue
     destino="public/audio/$clave.mp3"
     [ ! -f "$destino" ] || continue
-    printf '%s\n' "$texto" | sed 's|[«»"]||g' | "$PIPER" --model "${MODELO[$voz]}" --length-scale "${RITMO[$voz]}" --sentence-silence 0.25 --output_file "$tmp/a.wav" >/dev/null 2>"$tmp/error" || { cat "$tmp/error" >&2; exit 1; }
+    printf '%s\n' "$texto" | sed 's|[«»"]||g' | "$PIPER" --model "${MODELO[$voz]}" --length-scale "${RITMO[$voz]}" --sentence-silence 0.12 --output_file "$tmp/a.wav" >/dev/null 2>"$tmp/error" || { cat "$tmp/error" >&2; exit 1; }
     # Volumen parejo, mono y liviano
-    ffmpeg -nostdin -loglevel error -y -i "$tmp/a.wav" -af loudnorm=I=-16 -ac 1 -ar 44100 -b:a 64k "$destino"
+    ffmpeg -nostdin -loglevel error -y -i "$tmp/a.wav" -af "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,loudnorm=I=-16" -ac 1 -ar 44100 -b:a 64k "$destino"
     echo "generado   $destino"
   done < "$tsv"
 done
