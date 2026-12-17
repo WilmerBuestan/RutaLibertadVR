@@ -19,8 +19,10 @@ import { Panel, useRectRedondeado } from './ui3d.jsx'
 // (por ejemplo casa-sucre-1-2.jpg = segunda opción de la primera pregunta de la Casa de Sucre).
 // Si falta una imagen, la tarjeta muestra la letra de la opción. La lista está en docs/IMAGENES_TEST.md.
 
-export const AZ_ZONA = 122 // grados (0 = puerta 3, positivo a la derecha)
-export const R_ZONA = 4.0
+// Dónde está, medido desde el punto de partida del visitante (en la rotonda, mirando al norte): a la derecha del
+// pedestal, entre la Puerta 4 y el paso a la armería
+export const AZ_ZONA = 47 // grados (0 = al frente, positivo a la derecha)
+export const R_ZONA = 4.56
 const rad = THREE.MathUtils.degToRad
 const CERCA = 2.3 // m: se despliega
 const LEJOS = 3.2 // m: se repliega (si no lo abriste tocándolo)

@@ -9,6 +9,7 @@ import { loc } from '../data/locuciones.js'
 import { FONT, FONT_BOLD } from '../fonts.js'
 import { Panel } from './ui3d.jsx'
 import BotonPlay from './BotonPlay.jsx'
+import { LUGAR_ESPADA } from '../sala.js'
 
 // Réplica de la espada de Bolívar en su vitrina, en el centro de la galería (scripts/espada-bolivar.py prepara los
 // modelos). La espada flota dentro del vidrio, sobre su vaina. Te acercas y la tomas:
@@ -17,9 +18,6 @@ import BotonPlay from './BotonPlay.jsx'
 //    la espada vuelve volando a su vitrina.
 // La espada en la mano de las gafas se dibuja en CuerpoJugador.jsx (EspadaEnMano), dentro del control.
 
-const rad = THREE.MathUtils.degToRad
-export const AZ_ESPADA = 180
-export const R_ESPADA = 3.4
 // Medidas del estante a 1,5 m de ancho (las imprime scripts/espada-bolivar.py)
 const VIDRIO = { ancho: 0.99, fondo: 0.59, abajo: 0.56, arriba: 1.07 } // hueco del marco, en metros
 const FLOTA = 0.9 // altura de la espada flotando
@@ -30,10 +28,8 @@ const CERCA = 1.8 // m: a esta distancia aparece el aviso "Presiona E"
 const VUELTA = 0.9 // s: lo que tarda en volver a la vitrina
 
 const RUTA = `${import.meta.env.BASE_URL}modelos/`
-export const posVitrina = () => {
-  const a = rad(AZ_ESPADA)
-  return [R_ESPADA * Math.sin(a), 0, -R_ESPADA * Math.cos(a)]
-}
+// En la armería, al centro y mirando a la entrada (src/sala.js)
+export const posVitrina = () => LUGAR_ESPADA.position
 
 // Compartido con la mano de las gafas: dónde está la espada flotando (para saber si la mano la alcanza) y la
 // última posición en la mano (de ahí sale volando de vuelta al soltarla)
@@ -220,7 +216,7 @@ export default function EspadaBolivar() {
 
   return (
     <group>
-      <group ref={vitrina} position={posVitrina()} rotation={[0, -rad(AZ_ESPADA), 0]}>
+      <group ref={vitrina} position={posVitrina()} rotation={[0, LUGAR_ESPADA.giro, 0]}>
         <primitive object={estante} />
         {/* El modelo no trae vidrio: una caja transparente en el hueco del marco */}
         <mesh position={[0, (VIDRIO.abajo + VIDRIO.arriba) / 2, 0]} raycast={() => null} renderOrder={5}>

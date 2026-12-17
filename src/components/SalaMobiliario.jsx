@@ -12,96 +12,53 @@ import { MarcoReal } from './Cuadro.jsx'
 import Boton3D from './Boton3D.jsx'
 import BotonPlay from './BotonPlay.jsx'
 import { Panel } from './ui3d.jsx'
-import { usePisoMadera } from './pisoMadera.js'
-import { SucreMuseo, MarianaMuseo, BolivarMuseo } from './Anfitrion.jsx'
+import { SucreMuseo, MarianaMuseo, BolivarMuseo, ManuelaMuseo } from './Anfitrion.jsx'
 import { AZ_ZONA, R_ZONA } from './ZonaTest.jsx'
-import { ANCHO_SALA, LARGO_SALA, TECHO } from '../escala.js'
-import { MEDIO_X, MEDIO_Z, GROSOR_PARED, NOMBRES_PAREDES, VENTANAS, VITRINA_CRANEO, enPared, largoPared, lugarCuadro, matrizEnPared } from '../sala.js'
-import EspadaBolivar, { Ficha, AZ_ESPADA, R_ESPADA } from './EspadaBolivar.jsx'
+import Armeria, { OBSTACULOS_ARMERIA } from './Armeria.jsx'
+import { planta, DZ, OBSTACULOS_EDIFICIO } from '../edificio.js'
+import { BANCAS, LETREROS, LUGAR_ESPADA, NICHOS, PEDESTAL, TITULO_GALERIAS, VITRINA_CRANEO, enPared, lugarCuadro, matrizEnPared } from '../sala.js'
+import EspadaBolivar, { Ficha } from './EspadaBolivar.jsx'
 
-// Mobiliario de la Sala de la Libertad (salón colonial rectangular, src/sala.js): paredes encaladas con zócalo
-// pintado, vigas de madera, ventanas hondas con postigos, columnas, lámparas, galería de cuadros, bancas y vitrinas.
-// Sin luces extra (rendimiento en las gafas).
+// Lo que hay dentro del edificio del museo (planta y lugares en src/sala.js): los cuadros de las Galerías de la
+// Memoria con sus personajes, las vitrinas de la armería, el mapa del pedestal, las lámparas y los letreros.
+// Sin luces extra (rendimiento en las gafas): el edificio trae su luz horneada.
 // Para cambiar los cuadros: MUSEO_CUADROS en src/data/sitios.js y las imágenes en public/cuadros/.
 
-const rad = THREE.MathUtils.degToRad
-// Giro para mirar al centro desde az grados (0 = al frente, positivo a la derecha)
-const haciaCentro = (az) => [0, -rad(az), 0]
-
-// Dónde va el mobiliario (la planta está en src/sala.js). Lo usan el dibujo y las colisiones.
-// Columnas en las cuatro esquinas
-const COLUMNAS = [
-  [MEDIO_X - 0.34, -(MEDIO_Z - 0.34)],
-  [-(MEDIO_X - 0.34), -(MEDIO_Z - 0.34)],
-  [MEDIO_X - 0.34, MEDIO_Z - 0.34],
-  [-(MEDIO_X - 0.34), MEDIO_Z - 0.34],
-]
-// Bancas: dos frente a la galería y una junto a las ventanas de la izquierda
-const BANCAS = [
-  { position: [2.4, 0, 4.9], rotation: [0, 0, 0] },
-  { position: [-2.4, 0, 4.9], rotation: [0, 0, 0] },
-  enPared('izquierda', 1.2, 1.1),
-].map((b, i) => ({ ...b, id: i }))
+const MADERA = '#4a3320'
+const MADERA_CLARA = '#6e4a2b'
+const ALMAGRE_OSCURO = '#6e3327'
 const FICHA_LADO = 1.15 // m: atril de la ficha, a la izquierda de la vitrina
 
-// Colisiones de la sala: círculos en el piso { x, z, r } que el visitante no puede atravesar (Jugador.jsx).
-// El radio ya incluye el cuerpo del visitante (unos 25 cm). Los personajes no van aquí: ellos se hacen a un lado.
-// Las paredes las pone el límite de la sala (App.jsx).
+// Colisiones: paredes y columnas del edificio, y círculos en el piso { x, z, r } que el visitante no puede atravesar
+// (Jugador.jsx). El radio ya incluye el cuerpo del visitante (unos 25 cm). Los personajes no van aquí: ellos se
+// hacen a un lado.
 const CUERPO = 0.25
 export const OBSTACULOS_MUSEO = (() => {
-  const o = []
+  const o = [...OBSTACULOS_EDIFICIO, ...OBSTACULOS_ARMERIA]
   const en = (position, rotation, radio, lado = 0) => {
     // lado: corrimiento a lo largo del objeto (su X local), en metros
     const g = rotation[1]
     o.push({ x: position[0] + lado * Math.cos(g), z: position[2] - lado * Math.sin(g), r: radio + CUERPO })
   }
-  COLUMNAS.forEach(([x, z]) => o.push({ x, z, r: 0.24 + CUERPO }))
   BANCAS.forEach((b) => [-0.5, 0, 0.5].forEach((l) => en(b.position, b.rotation, 0.24, l)))
   const v = enPared(VITRINA_CRANEO.pared, VITRINA_CRANEO.s, VITRINA_CRANEO.dentro)
   en(v.position, v.rotation, 0.55)
   en(v.position, v.rotation, 0.25, -FICHA_LADO)
   // Vitrina de la espada: 1,5 m de ancho con sus cordones; se puede llegar hasta casi tocar el vidrio
+  const rotEspada = [0, LUGAR_ESPADA.giro, 0]
+  ;[-0.45, 0, 0.45].forEach((l) => en(LUGAR_ESPADA.position, rotEspada, 0.42, l))
+  en(LUGAR_ESPADA.position, rotEspada, 0.25, 1.25) // atril de la ficha, a su derecha
+  // Zona de test: pedestal y atril del pasaporte (a la izquierda del pedestal, ver ZonaTest.jsx)
   const circulo = (az, r, radio, lado = 0) => {
-    const a = rad(az)
+    const a = THREE.MathUtils.degToRad(az)
     o.push({ x: r * Math.sin(a) + lado * Math.cos(a), z: -r * Math.cos(a) + lado * Math.sin(a), r: radio + CUERPO })
   }
-  ;[-0.45, 0, 0.45].forEach((l) => circulo(AZ_ESPADA, R_ESPADA, 0.42, l))
-  circulo(AZ_ESPADA, R_ESPADA, 0.25, 1.25) // atril de la ficha, a su derecha
-  // Zona de test: pedestal y atril del pasaporte (a la izquierda del pedestal, ver ZonaTest.jsx)
   circulo(AZ_ZONA, R_ZONA, 0.3)
   circulo(AZ_ZONA, R_ZONA - 0.2, 0.42, -1.0)
   // Panel del guía, al frente (Museo.jsx): 1,3 m de ancho a la altura de la cintura
   ;[-0.45, 0, 0.45].forEach((x) => o.push({ x, z: -1.75, r: 0.22 + CUERPO }))
   return o
 })()
-
-const CREMA = '#efe6d2'
-const MADERA = '#4a3320'
-const MADERA_CLARA = '#6e4a2b'
-const MADERA_VIGA = '#4f3420'
-const ALMAGRE = '#8e4433' // rojo tierra de los zócalos coloniales
-const ALMAGRE_OSCURO = '#6e3327'
-const MATERIAL_HUECO = new THREE.MeshStandardMaterial({ color: '#e9e0cc', roughness: 0.95, side: THREE.DoubleSide })
-
-// Pared de adobe encalada: blanco cálido con un grano leve de cal. La textura se repite cada 2 m (UV en metros).
-function texturaPared() {
-  const c = document.createElement('canvas')
-  c.width = c.height = 256
-  const g = c.getContext('2d')
-  g.fillStyle = '#ece3cf'
-  g.fillRect(0, 0, 256, 256)
-  for (let k = 0; k < 2600; k++) {
-    const v = Math.sin(k * 12.9898) * 43758.5453
-    const r = v - Math.floor(v)
-    g.fillStyle = r > 0.5 ? 'rgba(255,250,240,0.05)' : 'rgba(110,90,60,0.05)'
-    g.fillRect((k * 37) % 256, (k * 91 + Math.floor(r * 256)) % 256, 2, 2)
-  }
-  const t = new THREE.CanvasTexture(c)
-  t.wrapS = t.wrapT = THREE.RepeatWrapping
-  t.repeat.set(0.5, 0.5)
-  t.colorSpace = THREE.SRGBColorSpace
-  return t
-}
 
 // ---- Molduras de pared (modelo de Wilmer, scripts/molduras-pared.py) ----
 // Detrás de cada cuadro de la galería, un panel alto con moldura y filete, y uno bajo sobre el zócalo.
@@ -132,7 +89,7 @@ function Molduras() {
     const fila = ({ y, ancho, alto }, dentro) =>
       mergeGeometries(
         MUSEO_CUADROS.flatMap((c, i) => {
-          const { pared, s } = lugarCuadro(i)
+          const { pared, s } = lugarCuadro(c.id)
           const m = matrizEnPared(pared, s, dentro, y)
           return [
             redimensionar(geo('moldura'), MOLDURA, ancho, alto),
@@ -156,115 +113,21 @@ function Molduras() {
   )
 }
 
-// Pared de adobe encalada, con los huecos de sus ventanas
-function Pared({ pared, textura }) {
-  const geo = useMemo(() => {
-    const L = largoPared(pared)
-    const f = new THREE.Shape()
-    f.moveTo(-L / 2, 0)
-    f.lineTo(L / 2, 0)
-    f.lineTo(L / 2, TECHO)
-    f.lineTo(-L / 2, TECHO)
-    f.lineTo(-L / 2, 0)
-    VENTANAS.filter((v) => v.pared === pared).forEach((v) => {
-      const h = formaVentana(VENTANA.ancho, VENTANA.alto)
-      const p = new THREE.Path(h.getPoints(24).map((q) => new THREE.Vector2(q.x + v.s, q.y + VENTANA.abajo)))
-      f.holes.push(p)
-    })
-    return new THREE.ShapeGeometry(f, 24) // UV en metros: la textura se repite por metro
-  }, [pared])
-  useEffect(() => () => geo.dispose(), [geo])
-  const L = largoPared(pared)
-  const { position, rotation } = enPared(pared, 0)
-  return (
-    <group position={position} rotation={rotation}>
-      <mesh geometry={geo}>
-        <meshStandardMaterial map={textura} roughness={0.95} />
-      </mesh>
-      {/* Zócalo pintado de almagre, con su filete, y el pasamanos de madera */}
-      <mesh position={[0, 0.45, 0.02]} raycast={() => null}>
-        <planeGeometry args={[L, 0.9]} />
-        <meshStandardMaterial color={ALMAGRE} roughness={0.9} />
-      </mesh>
-      <mesh position={[0, 0.88, 0.022]} raycast={() => null}>
-        <planeGeometry args={[L, 0.025]} />
-        <meshStandardMaterial color="#c9a45a" roughness={0.7} />
-      </mesh>
-      <mesh position={[0, 0.92, 0.03]} raycast={() => null}>
-        <boxGeometry args={[L, 0.05, 0.05]} />
-        <meshStandardMaterial color={MADERA} roughness={0.7} />
-      </mesh>
-      {/* Cornisa de yeso y, encima, la solera de madera donde se apoyan las vigas */}
-      <mesh position={[0, TECHO - 0.32, 0.05]} raycast={() => null}>
-        <boxGeometry args={[L, 0.12, 0.1]} />
-        <meshStandardMaterial color={CREMA} roughness={0.8} />
-      </mesh>
-      <mesh position={[0, TECHO - 0.13, 0.1]} raycast={() => null}>
-        <boxGeometry args={[L, 0.26, 0.2]} />
-        <meshStandardMaterial color={MADERA_VIGA} roughness={0.8} />
-      </mesh>
-    </group>
-  )
-}
-
-// Techo de tablas con vigas de madera a lo ancho de la sala, cada 1,1 m
-const VIGAS = Array.from({ length: Math.floor(LARGO_SALA / 1.1) }, (_, i) => -MEDIO_Z + 0.55 + i * 1.1 + ((LARGO_SALA % 1.1) / 2))
-function Techo() {
-  const vigas = useRef()
-  useEffect(() => {
-    const m = new THREE.Matrix4()
-    VIGAS.forEach((z, i) => vigas.current.setMatrixAt(i, m.makeTranslation(0, TECHO - 0.12, z)))
-    vigas.current.instanceMatrix.needsUpdate = true
-  }, [])
-  return (
-    <group>
-      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, TECHO, 0]} raycast={() => null}>
-        <planeGeometry args={[ANCHO_SALA, LARGO_SALA]} />
-        <meshStandardMaterial color="#8a6442" roughness={0.9} />
-      </mesh>
-      <instancedMesh ref={vigas} args={[null, null, VIGAS.length]} raycast={() => null}>
-        <boxGeometry args={[ANCHO_SALA, 0.24, 0.18]} />
-        <meshStandardMaterial color={MADERA_VIGA} roughness={0.8} />
-      </instancedMesh>
-    </group>
-  )
-}
-
-export function ParedesYPiso() {
-  const pared = useMemo(texturaPared, [])
-  const piso = usePisoMadera(LARGO_SALA)
-  // el piso es rectangular: la textura se repite igual a lo ancho y a lo largo (no se estira)
-  const geoPiso = useMemo(() => {
-    const g = new THREE.PlaneGeometry(ANCHO_SALA, LARGO_SALA)
-    const uv = g.attributes.uv
-    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (ANCHO_SALA / LARGO_SALA))
-    return g
-  }, [])
-  useEffect(() => () => geoPiso.dispose(), [geoPiso])
-  return (
-    <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} geometry={geoPiso}>
-        {/* Piso de madera de verdad (pisoMadera.js); un poco más claro para que la sala no se vea oscura */}
-        <meshStandardMaterial {...piso} color="#f2e6d8" normalScale={[0.6, 0.6]} />
-      </mesh>
-      {NOMBRES_PAREDES.map((p) => (
-        <Pared key={p} pared={p} textura={pared} />
-      ))}
-      <Molduras />
-      <Techo />
-      {VENTANAS.map((v) => (
-        <Ventana key={v.pared + v.s} {...v} />
-      ))}
-    </group>
-  )
-}
-
-// ---- Columnas, luces y mesa de exhibición (modelos de Wilmer, scripts/museo-columna-luces.py) ----
+// ---- Lámparas (modelos de Wilmer, scripts/museo-columna-luces.py) ----
 // Las copias de cada modelo van unidas en una sola malla por material, para no recargar las gafas.
 const MODELOS = `${import.meta.env.BASE_URL}modelos/`
-// Lámparas: dos filas de tres, colgadas bajo las vigas
-const ALTO_LAMPARA = TECHO - 0.24
-const LAMPARAS = [-2.8, 2.8].flatMap((x) => [-4.4, 0, 4.4].map((z) => [x, z]))
+// Plafones donde el plano eléctrico pone las lámparas de las salas (las de la rotonda son la araña del centro)
+const ALTO_PLAFON = planta.altoSala - 0.26
+const M_PLAFONES = planta.lamparas
+  .filter(([, h]) => h < 5)
+  .map(([x, , z]) => new THREE.Matrix4().makeTranslation(x, ALTO_PLAFON, z + DZ))
+// Focos de riel: uno por cuadro, a 1,5 m de la pared, apuntando al cuadro.
+// El foco del modelo apunta a +X, a lo largo del riel: un cuarto de vuelta, y apunta a la pared
+const CUARTO = new THREE.Matrix4().makeRotationY(Math.PI / 2)
+const M_FOCOS = MUSEO_CUADROS.map((c) => {
+  const { pared, s } = lugarCuadro(c.id)
+  return matrizEnPared(pared, s, 1.5, ALTO_PLAFON - 0.1).multiply(CUARTO)
+})
 
 const MATERIAL_LUZ = new THREE.MeshBasicMaterial({ color: '#fff3d6', toneMapped: false })
 
@@ -286,22 +149,152 @@ function Copias({ archivo, matrices }) {
   return mallas.map((m, i) => <mesh key={i} geometry={m.geometry} material={m.material} raycast={() => null} />)
 }
 
-const M_COLUMNAS = COLUMNAS.map(([x, z]) => new THREE.Matrix4().makeRotationY(Math.atan2(-x, -z)).setPosition(x, 0, z))
-const M_PLAFONES = LAMPARAS.map(([x, z]) => new THREE.Matrix4().makeTranslation(x, ALTO_LAMPARA, z))
-// Focos de riel: uno por cuadro, a 1,5 m de la pared, apuntando al cuadro.
-// El foco del modelo apunta a +X, a lo largo del riel: un cuarto de vuelta, y apunta a la pared
-const CUARTO = new THREE.Matrix4().makeRotationY(Math.PI / 2)
-const M_FOCOS = MUSEO_CUADROS.map((c, i) => {
-  const { pared, s } = lugarCuadro(i)
-  return matrizEnPared(pared, s, 1.5, ALTO_LAMPARA).multiply(CUARTO)
-})
-
-function ColumnasYLuces() {
+function Luces() {
   return (
     <group>
-      <Copias archivo="columna.glb" matrices={M_COLUMNAS} />
       <Copias archivo="luz-techo.glb" matrices={M_PLAFONES} />
       <Copias archivo="foco-riel.glb" matrices={M_FOCOS} />
+    </group>
+  )
+}
+
+// Araña de hierro colgada de la linterna, sobre el pedestal: un aro con ocho velas
+const HIERRO = new THREE.MeshStandardMaterial({ color: '#2a2622', roughness: 0.5, metalness: 0.6 })
+const VELA = new THREE.MeshStandardMaterial({ color: '#efe6d2', roughness: 0.8 })
+function Arana() {
+  const y = 5.3
+  const alto = planta.rotonda.tambor + planta.rotonda.cupula - y
+  return (
+    <group position={[PEDESTAL.x, y, PEDESTAL.z]}>
+      <mesh rotation={[Math.PI / 2, 0, 0]} material={HIERRO}>
+        <torusGeometry args={[1.0, 0.035, 8, 48]} />
+      </mesh>
+      <mesh position={[0, alto / 2, 0]} material={HIERRO}>
+        <cylinderGeometry args={[0.02, 0.02, alto, 6]} />
+      </mesh>
+      {[0, 1, 2, 3].map((k) => (
+        <mesh key={k} position={[0, 0.35, 0]} rotation={[0, (k * Math.PI) / 4, Math.PI / 2 - 0.33]} material={HIERRO}>
+          <cylinderGeometry args={[0.015, 0.015, 2.1, 5]} />
+        </mesh>
+      ))}
+      {Array.from({ length: 8 }, (_, k) => {
+        const a = (k * Math.PI) / 4
+        return (
+          <group key={k} position={[Math.cos(a), 0, Math.sin(a)]}>
+            <mesh position={[0, 0.02, 0]} material={HIERRO}>
+              <cylinderGeometry args={[0.06, 0.04, 0.05, 8]} />
+            </mesh>
+            <mesh position={[0, 0.13, 0]} material={VELA}>
+              <cylinderGeometry args={[0.025, 0.025, 0.18, 8]} />
+            </mesh>
+            <mesh position={[0, 0.25, 0]} material={MATERIAL_LUZ}>
+              <sphereGeometry args={[0.03, 8, 6]} />
+            </mesh>
+          </group>
+        )
+      })}
+    </group>
+  )
+}
+
+// Mapa de la ruta sobre el pedestal de la rotonda (dibujado: no es un mapa a escala)
+const LUGARES_MAPA = [
+  // [x, y] en un lienzo de 1024; el norte arriba, como el edificio
+  { n: 1, nombre: 'Museo de Cera', p: [700, 600] },
+  { n: 2, nombre: 'Casa de Sucre', p: [770, 470] },
+  { n: 3, nombre: 'Templo de la Patria', p: [470, 420] },
+  { n: 4, nombre: 'Cima de la Libertad', p: [420, 560] },
+  { n: 5, nombre: 'Rucu Pichincha', p: [210, 330] },
+]
+function texturaMapa() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 1024
+  const g = c.getContext('2d')
+  const fondo = g.createRadialGradient(512, 512, 100, 512, 512, 560)
+  fondo.addColorStop(0, '#efe2c2')
+  fondo.addColorStop(1, '#c9b48a')
+  g.fillStyle = fondo
+  g.fillRect(0, 0, 1024, 1024)
+  // el Pichincha al oeste
+  g.fillStyle = '#9a8a66'
+  for (const [x, y, s] of [[150, 380, 190], [300, 300, 150], [330, 520, 160], [180, 600, 120]]) {
+    g.beginPath()
+    g.moveTo(x - s, y + s * 0.6)
+    g.lineTo(x, y - s * 0.6)
+    g.lineTo(x + s, y + s * 0.6)
+    g.closePath()
+    g.fill()
+  }
+  // la ciudad al este: una cuadrícula
+  g.strokeStyle = 'rgba(90,60,30,0.35)'
+  g.lineWidth = 3
+  for (let i = 0; i < 9; i++) {
+    g.beginPath()
+    g.moveTo(600 + i * 40, 330)
+    g.lineTo(600 + i * 40, 760)
+    g.stroke()
+    g.beginPath()
+    g.moveTo(600, 330 + i * 50)
+    g.lineTo(920, 330 + i * 50)
+    g.stroke()
+  }
+  // la ruta
+  g.strokeStyle = '#7a2a1c'
+  g.lineWidth = 7
+  g.setLineDash([22, 14])
+  g.beginPath()
+  LUGARES_MAPA.forEach((l, i) => (i ? g.lineTo(...l.p) : g.moveTo(...l.p)))
+  g.stroke()
+  g.setLineDash([])
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  for (const l of LUGARES_MAPA) {
+    g.fillStyle = '#c9a45a'
+    g.beginPath()
+    g.arc(l.p[0], l.p[1], 34, 0, Math.PI * 2)
+    g.fill()
+    g.strokeStyle = '#3a2a12'
+    g.lineWidth = 4
+    g.stroke()
+    g.fillStyle = '#2a1f12'
+    g.font = 'bold 40px sans-serif'
+    g.fillText(String(l.n), l.p[0], l.p[1] + 2)
+    g.font = 'bold 30px sans-serif'
+    g.fillText(l.nombre, l.p[0], l.p[1] + 62)
+  }
+  g.font = 'bold 52px serif'
+  g.fillStyle = '#3a2a12'
+  g.fillText('Ruta de la Libertad', 512, 150)
+  g.font = 'italic 28px serif'
+  g.fillText('Quito · mapa ilustrativo', 512, 205)
+  g.fillText('N ↑', 512, 900)
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 4
+  return t
+}
+function MapaPedestal() {
+  const mapa = useMemo(texturaMapa, [])
+  useEffect(() => () => mapa.dispose(), [mapa])
+  return (
+    <mesh position={[PEDESTAL.x, PEDESTAL.alto + 0.004, PEDESTAL.z]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
+      <circleGeometry args={[PEDESTAL.radio - 0.04, 8]} />
+      <meshBasicMaterial map={mapa} color="#d8cfbe" />
+    </mesh>
+  )
+}
+
+// Letrero de madera sobre un arco, con letras doradas
+function Letrero({ texto, ancho = 3.0, ...props }) {
+  return (
+    <group {...props}>
+      <mesh>
+        <boxGeometry args={[ancho, 0.36, 0.05]} />
+        <meshStandardMaterial color="#3a2a1c" roughness={0.7} />
+      </mesh>
+      <Text font={FONT_BOLD} fontSize={0.19} position={[0, 0, 0.03]} color="#E8B84A" anchorX="center" anchorY="middle">
+        {texto}
+      </Text>
     </group>
   )
 }
@@ -354,117 +347,6 @@ function Vitrina({ pared, s, dentro, titulo, onClick, ficha, children }) {
   )
 }
 
-// ---- Ventanas: luz de día, para que la sala no parezca cerrada ----
-// Ventanas altas con arco, hondas como en las paredes de adobe, con marco y cuadrícula de madera y postigos abiertos.
-// Por el vidrio se ve Quito: un trozo de la foto de la Cima de la Libertad en cada ventana (src/sala.js, vista).
-const VENTANA = { ancho: 1.15, abajo: 1.05, alto: 2.6 } // alto del rectángulo; encima va el arco
-function formaVentana(ancho, alto) {
-  const w = ancho / 2
-  const s = new THREE.Shape()
-  s.moveTo(-w, 0)
-  s.lineTo(w, 0)
-  s.lineTo(w, alto)
-  s.absarc(0, alto, w, 0, Math.PI, false)
-  s.lineTo(-w, 0)
-  return s
-}
-function useVistaQuito() {
-  const [tex, setTex] = useState(null)
-  useEffect(() => {
-    let t0
-    new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}panoramas/cima-libertad.jpg`, (t) => {
-      t.colorSpace = THREE.SRGBColorSpace
-      t0 = t
-      setTex(t)
-    })
-    return () => t0?.dispose()
-  }, [])
-  return tex
-}
-const MADERA_VENTANA = '#5b3b22'
-const OCULTO = new THREE.MeshBasicMaterial({ visible: false })
-function Ventana({ pared, s, vista: recorte }) {
-  const vista = useVistaQuito()
-  const { ancho, abajo, alto } = VENTANA
-  const [vidrio, marco, hondo] = useMemo(() => {
-    const v = new THREE.ShapeGeometry(formaVentana(ancho - 0.16, alto - 0.08), 24)
-    const m = formaVentana(ancho, alto)
-    m.holes.push(formaVentana(ancho - 0.16, alto - 0.08))
-    const mg = new THREE.ExtrudeGeometry(m, { depth: 0.08, bevelEnabled: false, curveSegments: 24 })
-    // el hueco en el adobe: solo los lados de la forma extruida (las tapas no se dibujan)
-    const h = new THREE.ExtrudeGeometry(formaVentana(ancho, alto), { depth: GROSOR_PARED, bevelEnabled: false, curveSegments: 24 })
-    return [v, mg, h]
-  }, [ancho, alto])
-  // la foto (plana, con los nombres de los volcanes arriba) se reparte entre las ventanas; cada una muestra la ciudad
-  // y el horizonte, sin los letreros
-  const mapa = useMemo(() => {
-    if (!vista) return null
-    const t = vista.clone()
-    t.repeat.set(0.12, 0.44)
-    t.offset.set(recorte, 0.3)
-    t.needsUpdate = true
-    return t
-  }, [vista, recorte])
-  useEffect(() => () => [vidrio, marco, hondo].forEach((g) => g.dispose()), [vidrio, marco, hondo])
-  // las UV de ShapeGeometry van en metros: se pasan a 0..1
-  useMemo(() => {
-    const p = vidrio.attributes.position
-    const uv = vidrio.attributes.uv
-    const w = ancho - 0.16
-    const h = alto - 0.08 + w / 2
-    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h)
-    uv.needsUpdate = true
-  }, [vidrio, ancho, alto])
-  const barras = (alto - 0.08 + (ancho - 0.16) / 2) / 2
-  const fondo = -GROSOR_PARED + 0.12 // el vidrio va hacia afuera, en el fondo del hueco
-  const hoja = { ancho: ancho / 2, alto: alto * 0.92 }
-  return (
-    <group {...enPared(pared, s, 0, abajo)}>
-      <mesh geometry={hondo} position={[0, 0, -GROSOR_PARED]} material={[OCULTO, MATERIAL_HUECO]} raycast={() => null} />
-      <group position={[0, 0, fondo]}>
-        <mesh geometry={vidrio} position={[0, 0.04, 0.005]} raycast={() => null}>
-          {/* con key: el material se rehace al llegar la foto (si no, se queda sin textura, en blanco) */}
-          <meshBasicMaterial key={mapa ? 'foto' : 'cielo'} map={mapa} color={mapa ? '#ffffff' : '#bcd6e6'} toneMapped={false} />
-        </mesh>
-        <mesh geometry={marco} raycast={() => null}>
-          <meshStandardMaterial color={MADERA_VENTANA} roughness={0.7} />
-        </mesh>
-        {/* Cuadrícula de madera */}
-        <mesh position={[0, barras + 0.04, 0.05]} raycast={() => null}>
-          <boxGeometry args={[0.04, barras * 2, 0.04]} />
-          <meshStandardMaterial color={MADERA_VENTANA} roughness={0.7} />
-        </mesh>
-        {[0.25, 0.5, 0.75].map((k) => (
-          <mesh key={k} position={[0, 0.04 + (alto - 0.08) * k, 0.05]} raycast={() => null}>
-            <boxGeometry args={[ancho - 0.16, 0.035, 0.04]} />
-            <meshStandardMaterial color={MADERA_VENTANA} roughness={0.7} />
-          </mesh>
-        ))}
-      </group>
-      {/* Postigos de madera, abiertos contra los lados del hueco */}
-      {[-1, 1].map((lado) => (
-        <group key={lado} position={[(lado * ancho) / 2, 0.05, -0.02]} rotation={[0, lado * 1.45, 0]}>
-          <mesh position={[(-lado * hoja.ancho) / 2, hoja.alto / 2, 0]} raycast={() => null}>
-            <boxGeometry args={[hoja.ancho, hoja.alto, 0.04]} />
-            <meshStandardMaterial color={MADERA} roughness={0.75} />
-          </mesh>
-          {[0.27, 0.73].map((k) => (
-            <mesh key={k} position={[(-lado * hoja.ancho) / 2, hoja.alto * k, 0.025]} raycast={() => null}>
-              <boxGeometry args={[hoja.ancho - 0.12, hoja.alto * 0.38, 0.015]} />
-              <meshStandardMaterial color={MADERA_CLARA} roughness={0.75} />
-            </mesh>
-          ))}
-        </group>
-      ))}
-      {/* Alféizar */}
-      <mesh position={[0, -0.03, 0.04]} raycast={() => null}>
-        <boxGeometry args={[ancho + 0.2, 0.06, 0.16]} />
-        <meshStandardMaterial color={MADERA} roughness={0.7} />
-      </mesh>
-    </group>
-  )
-}
-
 // Cráneo de Sucre (modelo de Wilmer, scripts/craneo-sucre.py) sobre una base forrada. Va 1,6 veces más grande que el
 // real, para que se vea bien a través del vidrio. Se mece entre el frente y el lado del balazo, sin dar la espalda.
 function Craneo() {
@@ -497,7 +379,7 @@ function Craneo() {
 function CuadroGaleria({ c, i }) {
   const abrir = useStore((s) => s.abrirInfoMuseo)
   const [hover, setHover] = useState(false)
-  const { pared, s } = lugarCuadro(i)
+  const { pared, s } = lugarCuadro(c.id)
   return (
     <group {...enPared(pared, s, 0.07, 1.85)}>
       <group
@@ -535,7 +417,7 @@ function PanelCuadro() {
   const i = MUSEO_CUADROS.findIndex((x) => x.id === id)
   const c = MUSEO_CUADROS[i]
   if (!c) return null
-  const { pared, s } = lugarCuadro(i)
+  const { pared, s } = lugarCuadro(c.id)
   // alto según el largo del texto (unos 44 caracteres por línea con esta letra)
   const lineas = Math.ceil((c.texto?.length ?? 0) / 44) + 1
   const alto = 0.28 + lineas * LETRA_FICHA * 1.3 + 0.14
@@ -575,51 +457,44 @@ function PanelCuadro() {
 }
 
 export default function SalaMobiliario() {
-  const titulo = enPared('atras', 0, 0.06, 3.65)
   return (
     <group>
-      <ParedesYPiso />
-      {/* Columnas en las esquinas, lámparas y focos de los cuadros */}
-      <ColumnasYLuces />
+      <Luces />
+      <Arana />
+      <MapaPedestal />
+      {LETREROS.map((l) => (
+        <Letrero key={l.pared} texto={l.texto} {...enPared(l.pared, 0, 0.06, 4.15)} />
+      ))}
+      <Letrero texto="Galerías de la Memoria" ancho={3.6} {...enPared(TITULO_GALERIAS.pared, TITULO_GALERIAS.s, 0.06, TITULO_GALERIAS.y)} />
 
-      {MUSEO_CUADROS.map((c, i) => (
-        <CuadroGaleria key={c.id} c={c} i={i} />
+      <Molduras />
+      {MUSEO_CUADROS.map((c) => (
+        <CuadroGaleria key={c.id} c={c} />
       ))}
       <PanelCuadro />
-      <group {...titulo}>
-        <mesh>
-          <planeGeometry args={[3.2, 0.3]} />
-          <meshBasicMaterial color="#3a2a1c" />
-        </mesh>
-        <Text font={FONT_BOLD} fontSize={0.17} position={[0, 0, 0.01]} color="#E8B84A" anchorX="center" anchorY="middle">
-          Galería de la Independencia
-        </Text>
-      </group>
 
-      {/* Los personajes van a la derecha de su cuadro: Sucre entre su retrato y su carta, Bolívar en la esquina entre
-          su retrato y su carta, Mariana a la derecha del suyo. Cuando te acercas, te saludan o te cuentan. */}
-      <SucreMuseo {...enPared('atras', -1.1, 1.1)} dice={loc.item(SUCRE_MUSEO)} />
-      <BolivarMuseo
-        position={[MEDIO_X - 1.2, 0, MEDIO_Z - 1.2]}
-        rotation={haciaCentro(135)}
-        dice={loc.item(MUSEO_CUADROS.find((x) => x.id === 'museo-bolivar'))}
-      />
-      <MarianaMuseo {...enPared('atras', 3.3, 1.1)} />
+      {/* En sus nichos, de norte a sur: Bolívar y Manuela, Sucre y Mariana. Cuando te acercas, te saludan o te
+          cuentan. */}
+      <BolivarMuseo {...enPared(NICHOS.bolivar.pared, NICHOS.bolivar.s, NICHOS.bolivar.dentro)} dice={loc.item(MUSEO_CUADROS.find((x) => x.id === 'museo-bolivar'))} />
+      <ManuelaMuseo {...enPared(NICHOS.manuela.pared, NICHOS.manuela.s, NICHOS.manuela.dentro)} />
+      <SucreMuseo {...enPared(NICHOS.sucre.pared, NICHOS.sucre.s, NICHOS.sucre.dentro)} dice={loc.item(SUCRE_MUSEO)} />
+      <MarianaMuseo {...enPared(NICHOS.mariana.pared, NICHOS.mariana.s, NICHOS.mariana.dentro)} />
 
-      {BANCAS.map((b) => (
-        <Banca key={b.id} {...b} />
+      {BANCAS.map((b, i) => (
+        <Banca key={i} {...b} />
       ))}
 
+      <Armeria />
+      {/* En la bóveda de la armería */}
       <Vitrina {...VITRINA_CRANEO} titulo="El cráneo de Sucre (representación)" ficha={CRANEO_SUCRE} onClick={() => alternar(loc.item(CRANEO_SUCRE))}>
         <Craneo />
       </Vitrina>
-      {/* La espada de Bolívar, delante de la galería y de frente al centro: se puede tomar con la mano */}
+      {/* La espada de Bolívar, en el centro de la armería y de frente a la entrada: se puede tomar con la mano */}
       <EspadaBolivar />
     </group>
   )
 }
 
-useGLTF.preload(MODELOS + 'columna.glb')
 useGLTF.preload(MODELOS + 'luz-techo.glb')
 useGLTF.preload(MODELOS + 'foco-riel.glb')
 useGLTF.preload(MODELOS + 'mesa-exhibicion.glb')

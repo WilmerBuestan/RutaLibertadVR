@@ -332,6 +332,18 @@ export const MARIANA_MUSEO = {
     '¡Hola! ¿Qué tal? Soy Mariana Carcelén, la marquesa de Solanda, y este es mi retrato. Nací en Quito, entre volcanes y campanas. Antonio José de Sucre escribió que quería una quiteña por compañera de su vida, y esa quiteña fui yo. Si visitas su casa, que antes fue de mi padre, detente junto a la pileta del patio: ahí todavía florece nuestra historia.',
 }
 
+// Manuela Sáenz, en su nicho de las Galerías de la Memoria, junto a Bolívar: al acercarte te saluda (texto del guion
+// en Claude Docs). Voz 'manuela' (Piper es_AR-daniela-high); audio en public/audio/manuela-saludo.mp3.
+export const MANUELA_MUSEO = {
+  id: 'museo-manuela-saluda',
+  voz: 'manuela',
+  audio: 'manuela-saludo.mp3',
+  soloTexto: true,
+  titulo: 'Manuela Sáenz',
+  texto:
+    '¡Buenas! Soy Manuela Sáenz, quiteña como Mariana. Conocí a Simón Bolívar aquí en Quito, en 1822, poco después de la batalla de Pichincha, y desde entonces luché por la independencia. En 1828, en Bogotá, unos conspiradores entraron de noche a matarlo; yo los enfrenté y él pudo escapar por una ventana. Por eso me llamaron la Libertadora del Libertador.',
+}
+
 export const SUCRE_MUSEO = {
   id: 'museo-sucre-saluda',
   voz: 'sucre',

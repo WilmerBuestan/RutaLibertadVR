@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Text, useGLTF } from '@react-three/drei'
+import { Text, useGLTF, useTexture } from '@react-three/drei'
 import { useXR } from '@react-three/xr'
 import * as THREE from 'three'
 import { SITIOS, getSitio, BIENVENIDA, CIERRE, FRASES, GUIA, BONUS } from '../data/sitios.js'
@@ -11,10 +11,11 @@ import Boton3D from './Boton3D.jsx'
 import BotonPlay from './BotonPlay.jsx'
 import Avatar from './Avatar.jsx'
 import SalaMobiliario from './SalaMobiliario.jsx'
+import Edificio from './Edificio.jsx'
 import ZonaTest, { AZ_ZONA, R_ZONA } from './ZonaTest.jsx'
 import { Panel } from './ui3d.jsx'
-import { TECHO } from '../escala.js'
-import { MEDIO_Z, PUERTAS, PUERTA_BONUS, PUERTA_SALIDA, enPared, pisoEnPared } from '../sala.js'
+import { DZ, planta } from '../edificio.js'
+import { ENTRADA_GUIA, PORTON, PUERTAS, PUERTAS_CERRADAS, PUERTA_BONUS, enPared, pisoEnPared } from '../sala.js'
 
 
 // Vista de adentro por la puerta: public/cuadros/puerta-<sitio>.jpg (scripts/puertas-museo.py). Si falta, null.
@@ -106,7 +107,50 @@ function usePiezaPuerta(nombre, tinte, brillo) {
  * principal del lugar, como si al cruzarla llegaras allá. Cerrada (bloqueada o sin vista), la hoja en el vano.
  */
 // bisagra: -1 a la izquierda, 1 a la derecha (del lado contrario a donde espera el guía, para que no lo atraviese)
-function PuertaMuseo({ lugar, id, numero, titulo, estado, disponible, dorada = false, bisagra = -1, onClick }) {
+// Portada colonial de piedra alrededor de la puerta: dos pilastras, dintel y cornisa (los portales de la rotonda)
+const PIEDRA = `${import.meta.env.BASE_URL}texturas/museo/fachada-color.jpg`
+function Portada() {
+  const tex = useTexture(PIEDRA)
+  const m = useMemo(() => {
+    const t = tex.clone()
+    t.wrapS = t.wrapT = THREE.RepeatWrapping
+    t.repeat.set(0.6, 0.6)
+    t.colorSpace = THREE.SRGBColorSpace
+    t.needsUpdate = true
+    return new THREE.MeshStandardMaterial({ map: t, color: '#e6dccb', roughness: 0.9 })
+  }, [tex])
+  useEffect(() => () => {
+    m.map.dispose()
+    m.dispose()
+  }, [m])
+  const x = VANO.ancho / 2 + 0.2
+  return (
+    <group>
+      {[-x, x].map((px) => (
+        <group key={px}>
+          <mesh position={[px, 1.3, 0.08]} material={m}>
+            <boxGeometry args={[0.32, 2.6, 0.16]} />
+          </mesh>
+          <mesh position={[px, 0.12, 0.1]} material={m}>
+            <boxGeometry args={[0.42, 0.24, 0.2]} />
+          </mesh>
+          <mesh position={[px, 2.55, 0.1]} material={m}>
+            <boxGeometry args={[0.4, 0.14, 0.2]} />
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[0, 2.75, 0.1]} material={m}>
+        <boxGeometry args={[2 * x + 0.5, 0.3, 0.2]} />
+      </mesh>
+      <mesh position={[0, 2.95, 0.14]} material={m}>
+        <boxGeometry args={[2 * x + 0.75, 0.1, 0.28]} />
+      </mesh>
+    </group>
+  )
+}
+
+// portada: con marco de piedra (y el medallón y el nombre más arriba). cerrada: puerta de servicio, sin número.
+function PuertaMuseo({ lugar, id, numero, titulo, estado, disponible, dorada = false, bisagra = -1, portada = false, onClick }) {
   const [hover, setHover] = useState(false)
   const vista = useVistaPuerta(id)
   const sombra = useMemo(texturaSombraVano, [])
@@ -136,8 +180,10 @@ function PuertaMuseo({ lugar, id, numero, titulo, estado, disponible, dorada = f
   }
   // la manija del modelo está a la izquierda (gira desde la derecha): con la bisagra a la izquierda, se refleja
   const espejo = bisagra === -PM.manija ? 1 : -1
+  const dy = portada ? 0.7 : 0
   return (
     <group {...enPared(lugar.pared, lugar.s, 0.03)}>
+      {portada && <Portada />}
       <primitive object={marco} scale={[ESC_PUERTA, ESC_PUERTA, ESC_PUERTA * FONDO]} />
       {abierta && (
         <>
@@ -165,14 +211,16 @@ function PuertaMuseo({ lugar, id, numero, titulo, estado, disponible, dorada = f
         <planeGeometry args={[VANO.ancho + 0.2, VANO.alto]} />
       </mesh>
       {/* Número en un medallón sobre la puerta, y el nombre encima */}
-      <mesh position={[0, 2.5, 0.1]}>
+      {numero && (
+      <mesh position={[0, 2.5 + dy, 0.12]}>
         <circleGeometry args={[0.16, 40]} />
         <meshStandardMaterial color={disponible ? '#c9a45a' : '#9a8f7c'} metalness={0.4} roughness={0.45} />
       </mesh>
-      <Text font={FONT_BOLD} fontSize={numero.length > 2 ? 0.07 : 0.17} position={[0, 2.5, 0.11]} color="#2a1f12" anchorX="center" anchorY="middle">
+      )}
+      <Text font={FONT_BOLD} fontSize={numero.length > 2 ? 0.07 : 0.17} position={[0, 2.5 + dy, 0.13]} color="#2a1f12" anchorX="center" anchorY="middle">
         {numero}
       </Text>
-      <Text font={FONT_BOLD} fontSize={0.11} maxWidth={1.6} textAlign="center" position={[0, 2.82, 0.11]} color="#3a2a1c" anchorX="center" anchorY="middle">
+      <Text font={FONT_BOLD} fontSize={0.11} maxWidth={1.6} textAlign="center" position={[0, (numero ? 2.82 : 2.35) + dy, 0.13]} color="#3a2a1c" anchorX="center" anchorY="middle">
         {titulo}
       </Text>
       {/* Estado, en una etiqueta abajo para que se lea sobre la foto */}
@@ -199,6 +247,7 @@ function Puerta({ sitio, idx }) {
       titulo={sitio.nombre}
       disponible={!bloqueada}
       bisagra={idx === 0 ? 1 : -1}
+      portada
       estado={{
         texto: medalla ? 'Insignia ganada' : !abierta ? 'Bloqueada' : quiz ? 'Ve a la Zona de test' : 'Entrar',
         dorado: medalla,
@@ -226,37 +275,53 @@ function PuertaBonus() {
   )
 }
 
-// Salida, a la derecha entre las columnas: con letrero verde, como en los museos. En las gafas, al tocarla se sale
-// de la realidad virtual; en el computador vuelve a la vista de inicio de la sala.
-function PuertaSalida() {
+// Puertas de servicio del vestíbulo (tienda, baños, sala de control): cerradas, con su nombre encima
+function PuertaCerrada({ pared, s, titulo }) {
+  return (
+    <PuertaMuseo lugar={{ pared, s }} id={`cerrada-${titulo}`} numero="" titulo={titulo} disponible estado={{ texto: 'Cerrado' }} onClick={() => {}} />
+  )
+}
+
+// Salida: el portón del vestíbulo está abierto y da a la plaza. Encima, el letrero verde; al lado, un botón para
+// salir de la realidad virtual (en el computador no hace nada).
+function Salida() {
   const session = useXR((s) => s.session)
   return (
     <group>
-      <PuertaMuseo
-        lugar={PUERTA_SALIDA}
-        id="salida"
-        numero="Salir"
-        titulo=""
-        disponible
-        estado={{ texto: session ? 'Salir de la visita' : 'Salida' }}
-        onClick={() => session?.end()}
-      />
-      <group {...enPared(PUERTA_SALIDA.pared, PUERTA_SALIDA.s, 0.06, 2.95)}>
+      <group {...enPared(PORTON.pared, PORTON.s, 0.08, 4.15)}>
         <mesh>
-          <boxGeometry args={[0.62, 0.22, 0.04]} />
+          <boxGeometry args={[0.8, 0.26, 0.04]} />
           <meshBasicMaterial color="#1d8a4a" toneMapped={false} />
         </mesh>
-        <Text
-          font={FONT_BOLD}
-          fontSize={0.13}
-          position={[0, 0, 0.025]}
-          color="#ffffff"
-          anchorX="center"
-          anchorY="middle"
-          letterSpacing={0.08}
-        >
+        <Text font={FONT_BOLD} fontSize={0.15} position={[0, 0, 0.025]} color="#ffffff" anchorX="center" anchorY="middle" letterSpacing={0.08}>
           SALIDA
         </Text>
+      </group>
+      {session && (
+        <group {...enPared(PORTON.pared, PORTON.s - 1.95, 0.1, 1.45)}>
+          <Boton3D texto="Salir de la visita" ancho={0.5} alto={0.12} size={0.04} color="#1d6a3a" colorHover="#2a9a55" onClick={() => session.end()} />
+        </group>
+      )}
+    </group>
+  )
+}
+
+// Afuera: el nombre del museo sobre el portón y el guardia de seguridad junto a las gradas
+function Fachada() {
+  const { gradas: g, vestibulo: v, grosor } = planta
+  return (
+    <group>
+      <group position={[0, 4.15, v.z1 + grosor + 0.04 + DZ]}>
+        <mesh>
+          <boxGeometry args={[5.4, 0.5, 0.06]} />
+          <meshStandardMaterial color="#d9ccb0" roughness={0.9} />
+        </mesh>
+        <Text font={FONT_BOLD} fontSize={0.27} position={[0, 0, 0.035]} color="#3a2a1c" anchorX="center" anchorY="middle" letterSpacing={0.06}>
+          MUSEO RUTA DE LA LIBERTAD
+        </Text>
+      </group>
+      <group position={[g.x1 + 0.9, -g.alto, (g.z0 + g.z1) / 2 + DZ]} rotation={[0, 0, 0]}>
+        <Avatar estilo="guardia" voz="guardia" mirar irA={[0, 0]} />
       </group>
     </group>
   )
@@ -355,7 +420,7 @@ const piso = (az, r) => {
 // Junto a una puerta: al lado (lado = -1 izquierda, 1 derecha) y un metro antes de la pared
 const juntoA = (p, lado) => pisoEnPared(p.pared, p.s + lado * 1.0, 1.1)
 const LUGAR_GUIA = [1.71, -1.54] // junto al panel del guía, a la derecha
-const ENTRADA_GUIA = pisoEnPared(PUERTA_SALIDA.pared, PUERTA_SALIDA.s, 1.0) // entra por la puerta de la calle
+// entra desde el vestíbulo (ENTRADA_GUIA, src/sala.js)
 // a la derecha del pedestal de la Zona de test (a la izquierda está el atril del pasaporte, y lo atravesaba)
 const JUNTO_ZONA = piso(AZ_ZONA + 19, R_ZONA + 0.35)
 
@@ -415,32 +480,17 @@ function Guia() {
 export default function Museo() {
   return (
     <group>
-      {/* Luz suave: cielo cálido y rebote del piso, y la lámpara del centro sin sombras duras */}
-      <hemisphereLight args={['#fff4e0', '#8a6a4a', 1.05]} />
-      <ambientLight intensity={0.35} />
-      {/* dos lámparas: la sala es larga */}
-      <pointLight position={[0, TECHO - 0.7, -3.5]} intensity={22} distance={16} decay={1.6} color="#ffe6c4" />
-      <pointLight position={[0, TECHO - 0.7, 3.5]} intensity={22} distance={16} decay={1.6} color="#ffe6c4" />
+      <Edificio />
       <SalaMobiliario />
-      {/* Alfombra larga, con ribete dorado */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, -1.8]}>
-        <planeGeometry args={[4.2, 7.2]} />
-        <meshStandardMaterial color="#c9a45a" roughness={0.8} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, -1.8]}>
-        <planeGeometry args={[4.0, 7.0]} />
-        <meshStandardMaterial color="#8c4a3e" roughness={0.95} />
-      </mesh>
-      <Text font={FONT_BOLD} fontSize={0.3} position={[0, 3.65, -MEDIO_Z + 0.2]} color="#5a3f28" anchorX="center" anchorY="middle">
-        Sala de la Libertad
-      </Text>
-
       {SITIOS.map((s, i) => (
         <Puerta key={s.id} sitio={s} idx={i} />
       ))}
-
       <PuertaBonus />
-      <PuertaSalida />
+      {PUERTAS_CERRADAS.map((p) => (
+        <PuertaCerrada key={p.titulo} {...p} />
+      ))}
+      <Salida />
+      <Fachada />
       <Guia />
       <GuiaPanel />
       <ZonaTest />

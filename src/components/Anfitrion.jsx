@@ -7,7 +7,7 @@ import { useStore } from '../store.js'
 import { alternar } from '../voz.js'
 import BotonPlay from './BotonPlay.jsx'
 import { loc } from '../data/locuciones.js'
-import { MARIANA_MUSEO } from '../data/sitios.js'
+import { MARIANA_MUSEO, MANUELA_MUSEO } from '../data/sitios.js'
 
 // Personajes que reciben al visitante, siempre de pie.
 //  - SucreMuseo y MarianaMuseo (Sala de la Libertad): de pie junto a su retrato; cuando te acercas, te saludan y
@@ -71,6 +71,12 @@ export function BolivarMuseo(props) {
 // Mariana Carcelén junto a su retrato: si la escuchas, cuenta quién es
 export function MarianaMuseo(props) {
   return <PersonajeGaleria estilo="mariana" voz="mariana" alto={1.9} dice={loc.item(MARIANA_MUSEO)} {...props} />
+}
+
+// Manuela Sáenz en su nicho, junto a Bolívar: cuenta quién es. Sin modelo propio todavía (public/modelos/manuela.glb):
+// mientras tanto se dibuja con primitivas.
+export function ManuelaMuseo(props) {
+  return <PersonajeGaleria estilo="manuela" voz="manuela" alto={1.9} dice={loc.item(MANUELA_MUSEO)} {...props} />
 }
 
 const polar = (az, r) => {

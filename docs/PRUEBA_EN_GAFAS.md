@@ -23,7 +23,7 @@ Para desarrollo con recarga en vivo usa el puerto 5173 (`adb reverse tcp:5173 tc
 2. En el PC, ejecuta `npm run gafas`. Levanta todo y muestra la dirección que hay que escribir.
    - **La IP cambia con cada red** (casa, universidad): por eso hay que mirarla cada vez.
 3. Abre esa dirección (`https://<IP>:8443`) en el navegador de las gafas.
-   - Para el edificio nuevo, agrega `/?edificio`. Así también sale el contador de cuadros por segundo.
+   - Para ver el contador de cuadros por segundo, agrega `/?fps`.
 4. El certificado es local: acepta la advertencia ("Avanzado" y continuar). Luego toca **Entrar en VR**.
 
 Si no abre:

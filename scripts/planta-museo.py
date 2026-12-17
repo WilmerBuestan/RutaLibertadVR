@@ -149,6 +149,7 @@ LAMPARAS = (
     + [[x, ALTO_SALA - 0.9, cz(VEST) + dz] for x in (-2.4, 2.4) for dz in (-2.4, 2.4)]
     + [[cx(GAL) + dx, ALTO_SALA - 0.9, dz] for dx in (-3.5, 0, 3.5) for dz in (-3.5, 3.5)]
     + [[cx(ARM) + dx, ALTO_SALA - 0.9, dz] for dx in (-3.5, 0, 3.5) for dz in (-3.5, 3.5)]
+    + [[cx(BOV), ALTO_SALA - 0.9, 0]]  # la bóveda, que solo tiene la puerta
 )
 
 planta = {

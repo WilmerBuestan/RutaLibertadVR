@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { XROrigin, useXR, useXRControllerLocomotion } from '@react-three/xr'
 import * as THREE from 'three'
+import { ALTURA_CAMARA } from '../escala.js'
 
 // Movimiento del visitante.
 //  - Gafas: joystick izquierdo para caminar, joystick derecho para girar a saltos de 30°
@@ -10,6 +11,7 @@ import * as THREE from 'three'
 // `radio` es hasta dónde se puede alejar del centro (0 = no se mueve).
 // `obstaculos`: círculos { x, z, r } del piso (columnas, bancas, vitrinas...) y paredes { ax, az, bx, bz, r }. Se empuja
 // la cabeza fuera de ellos; en las gafas se corre el origen, así también vale si caminas de verdad en tu cuarto.
+// `alturaPiso(x, z)`: altura del piso donde estás (en el museo: la plataforma, las gradas y la plaza, más abajo).
 
 const VELOCIDAD = 1.6 // m/s
 
@@ -63,7 +65,7 @@ function limitar(v, radio, caja) {
   }
 }
 
-export default function Jugador({ radio = 0, caja = null, escena, obstaculos = [] }) {
+export default function Jugador({ radio = 0, caja = null, escena, obstaculos = [], alturaPiso = null }) {
   const origen = useRef()
   const camera = useThree((s) => s.camera)
   const scene = useThree((s) => s.scene)
@@ -92,13 +94,33 @@ export default function Jugador({ radio = 0, caja = null, escena, obstaculos = [
   // Al cambiar de escena se vuelve al centro
   useEffect(() => {
     origen.current?.position.set(0, 0, 0)
+    piso.current = 0
     if (controls) {
-      tmp.set(camera.position.x, 0, camera.position.z)
+      tmp.set(camera.position.x, camera.position.y - ALTURA_CAMARA, camera.position.z)
       camera.position.sub(tmp)
       controls.target.sub(tmp)
       controls.update()
     }
   }, [escena, controls, camera, tmp])
+
+  // Sube o baja al visitante según el piso (suave, como bajar gradas)
+  const piso = useRef(0)
+  const subirBajar = () => {
+    if (enVR) camera.getWorldPosition(tmp)
+    else tmp.copy(camera.position)
+    const meta = alturaPiso(tmp.x, tmp.z)
+    const antes = piso.current
+    piso.current += (meta - piso.current) * 0.25
+    const d = piso.current - antes
+    if (Math.abs(d) < 1e-5) return
+    if (enVR) {
+      if (origen.current) origen.current.position.y = piso.current
+    } else if (controls) {
+      camera.position.y += d
+      controls.target.y += d
+      controls.update()
+    }
+  }
 
   useFrame((_, dt) => {
     if (window.__store) {
@@ -113,6 +135,7 @@ export default function Jugador({ radio = 0, caja = null, escena, obstaculos = [
       }
     }
     if (origen.current) limitar(origen.current.position, radio, caja)
+    if (alturaPiso) subirBajar()
     if (enVR && origen.current && obstaculos.length) {
       // en las gafas: la cabeza manda (puede estar lejos del origen si caminas en tu cuarto)
       camera.getWorldPosition(tmp)

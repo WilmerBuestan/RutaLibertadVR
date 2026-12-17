@@ -18,7 +18,7 @@
 # vuelve a quedar como en la app.
 import bpy, bmesh, json, math, sys
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 args = sys.argv[sys.argv.index('--') + 1:]
 entrada, salida, salida_luz = args[:3]
@@ -39,6 +39,11 @@ COLORES = {
     'cupula': (0.86, 0.83, 0.76),
     'hierro': (0.05, 0.05, 0.05),
     'cielo': (0.75, 0.86, 0.95),
+    # etapa 4: el exterior
+    'piedra': (0.50, 0.47, 0.42),
+    'tejas': (0.48, 0.22, 0.13),
+    'planta': (0.20, 0.36, 0.12),
+    'flor': (0.75, 0.15, 0.20),
 }
 MATS = {}
 for n, c in COLORES.items():
@@ -259,13 +264,175 @@ cilindro(pd['x'], pd['z'], pd['radio'], 0.18, 1.0, 'sillar', 8)
 # ---- Plataforma y gradas ----
 g = P['gradas']
 escalones = 4
+# cada escalón es un bloque desde la plataforma: el de arriba es el más corto, así no se tapan entre ellos
 for i in range(escalones):
-    z0 = g['z0'] + (g['z1'] - g['z0']) * i / escalones
-    h = -PLATAFORMA * (i + 1) / escalones + PLATAFORMA / escalones
-    a = [V(g['x0'], z0, -PLATAFORMA), V(g['x1'], z0, -PLATAFORMA), V(g['x1'], g['z1'], -PLATAFORMA), V(g['x0'], g['z1'], -PLATAFORMA)]
-    b = [V(g['x0'], z0, h), V(g['x1'], z0, h), V(g['x1'], g['z1'], h), V(g['x0'], g['z1'], h)]
+    z0, z1 = g['z0'] - 0.05, g['z0'] + (g['z1'] - g['z0']) * (i + 1) / escalones
+    h = -PLATAFORMA * i / escalones
+    a = [V(g['x0'], z0, -PLATAFORMA), V(g['x1'], z0, -PLATAFORMA), V(g['x1'], z1, -PLATAFORMA), V(g['x0'], z1, -PLATAFORMA)]
+    b = [V(g['x0'], z0, h), V(g['x1'], z0, h), V(g['x1'], z1, h), V(g['x0'], z1, h)]
     cs = [cara(a, 'sillar'), cara(b, 'sillar')] + [cara([a[i2], a[(i2 + 1) % 4], b[(i2 + 1) % 4], b[i2]], 'sillar') for i2 in range(4)]
     solido(cs)
+
+# ---- Exterior (etapa 4): fachada de piedra, tejados de teja, balcón, macetas y el portón abierto ----
+def punto_en(x, z, pts):
+    """¿(x, z) está dentro del polígono pts?"""
+    adentro = False
+    for i in range(len(pts)):
+        (x0, z0), (x1, z1) = pts[i - 1], pts[i]
+        if (z0 > z) != (z1 > z) and x < x0 + (z - z0) * (x1 - x0) / (z1 - z0):
+            adentro = not adentro
+    return adentro
+
+
+def dentro(x, z, h):
+    """¿El punto (ejes de la app) está dentro de alguna sala y bajo su techo?"""
+    for sala in P['salas']:
+        if sala['techo'] and h > sala['techo'] + 0.01:
+            continue
+        if punto_en(x, z, sala['puntos']):
+            return True
+    return False
+
+
+def bola(x, h, z, r, mat, sub=1):
+    res = bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r, matrix=Matrix.Translation((x, -z, h)))
+    for f in {f for v in res['verts'] for f in v.link_faces}:
+        f.material_index = indice[mat]
+        f.normal_update()
+
+
+def maceta(x, h, z, ux, uz, largo, k=0):
+    """Jardinera de barro con matas y flores, a lo largo de (ux, uz)"""
+    barra([x - ux * largo / 2, h + 0.1, z - uz * largo / 2], [x + ux * largo / 2, h + 0.1, z + uz * largo / 2], 0.24, 0.2, 'barro')
+    n = max(2, int(largo / 0.32))
+    for i in range(n):
+        t = (i + 0.5) / n - 0.5
+        px, pz = x + ux * largo * t, z + uz * largo * t
+        bola(px, h + 0.3, pz, 0.15 + 0.03 * ((i + k) % 2), 'planta')
+        bola(px + 0.05, h + 0.42, pz - 0.04, 0.05, 'flor', 0)
+
+
+# Tejados: cada faldón es una cara de tejas arriba y otra de madera abajo (el alero). Se guardan para darles UV
+# a lo largo del alero, así las hileras de tejas quedan horizontales.
+faldones = []
+ALERO = 0.6
+GROSOR_TEJADO = 0.12
+
+
+def faldon(pts):
+    """pts: esquinas (x, h, z) de la cara de arriba, en orden; la primera arista es el alero"""
+    arriba = cara([V(x, z, h) for x, h, z in pts], 'tejas')
+    if arriba.normal.z < 0:
+        arriba.normal_flip()
+    abajo = cara([V(x, z, h - GROSOR_TEJADO) for x, h, z in pts], 'viga')
+    if abajo.normal.z > 0:
+        abajo.normal_flip()
+    (ax, _, az), (bx, _, bz) = pts[0], pts[1]
+    e = Vector((bx - ax, -(bz - az), 0)).normalized()
+    faldones.append((arriba, e))
+
+
+def tejado_a_cuatro_aguas(x0, x1, z0, z1, alero_h, pendiente):
+    x0, x1, z0, z1 = x0 - ALERO, x1 + ALERO, z0 - ALERO, z1 + ALERO
+    w, d = x1 - x0, z1 - z0
+    t = math.tan(math.radians(pendiente))
+    if w >= d:
+        m = d / 2
+        cima = alero_h + m * t
+        r1, r2 = (x0 + m, cima, z0 + m), (x1 - m, cima, z0 + m)
+        faldon([(x0, alero_h, z0), (x1, alero_h, z0), r2, r1])
+        faldon([(x1, alero_h, z1), (x0, alero_h, z1), r1, r2])
+        faldon([(x0, alero_h, z1), (x0, alero_h, z0), r1])
+        faldon([(x1, alero_h, z0), (x1, alero_h, z1), r2])
+    else:
+        m = w / 2
+        cima = alero_h + m * t
+        r1, r2 = (x0 + m, cima, z0 + m), (x0 + m, cima, z1 - m)
+        faldon([(x1, alero_h, z0), (x1, alero_h, z1), r2, r1])
+        faldon([(x0, alero_h, z1), (x0, alero_h, z0), r1, r2])
+        faldon([(x0, alero_h, z0), (x1, alero_h, z0), r1])
+        faldon([(x1, alero_h, z1), (x0, alero_h, z1), r2])
+
+
+ALTO = P['altoSala']
+for k in ('galerias', 'armeria'):
+    b = P[k]
+    tejado_a_cuatro_aguas(b['x0'] - 0.6, b['x1'] + 0.6, b['z0'] - 0.3, b['z1'] + 0.3, ALTO - 0.05, 20)
+# Vestíbulo: a dos aguas, con la cumbrera de norte a sur. Al sur se esconde tras la fachada alta; al norte, en el tambor
+vb = P['vestibulo']
+xa, xb = vb['x0'] - 0.6 - ALERO, vb['x1'] + 0.6 + ALERO
+xc = (xa + xb) / 2
+cima = ALTO - 0.05 + (xc - xa) * math.tan(math.radians(22))
+zn, zs = P['rotonda']['apotema'] + 0.4, vb['z1']
+faldon([(xa, ALTO - 0.05, zs), (xa, ALTO - 0.05, zn), (xc, cima, zn), (xc, cima, zs)])
+faldon([(xb, ALTO - 0.05, zn), (xb, ALTO - 0.05, zs), (xc, cima, zs), (xc, cima, zn)])
+
+# Fachada principal (muro sur del vestíbulo): sube hasta 7,6 m, con tres puertas balconeras y un balcón corrido de madera
+FACHADA = 7.6
+fz = vb['z1'] + P['grosor'] / 2  # eje del muro
+cara_fuera = vb['z1'] + P['grosor']
+prisma([(vb['x0'] - 0.6, ALTO), (vb['x1'] + 0.6, ALTO), (vb['x1'] + 0.6, FACHADA), (vb['x0'] - 0.6, FACHADA)],
+       (0, fz), (1, 0), (0, 1), P['grosor'], 'cal')
+barra([vb['x0'] - 0.85, FACHADA, cara_fuera - 0.3], [vb['x1'] + 0.85, FACHADA, cara_fuera - 0.3], 1.0, 0.3, 'sillar')  # cornisa
+barra([vb['x0'] - 0.75, ALTO - 0.1, cara_fuera], [vb['x1'] + 0.75, ALTO - 0.1, cara_fuera], 0.2, 0.18, 'sillar')  # imposta
+PISO_BALCON = 5.0
+for x in (-3.2, 0, 3.2):
+    barra([x, PISO_BALCON, cara_fuera + 0.03], [x, PISO_BALCON + 2.1, cara_fuera + 0.03], 1.1, 0.06, 'viga')  # puerta
+    barra([x - 0.65, PISO_BALCON, cara_fuera + 0.05], [x - 0.65, PISO_BALCON + 2.3, cara_fuera + 0.05], 0.2, 0.1, 'sillar')
+    barra([x + 0.65, PISO_BALCON, cara_fuera + 0.05], [x + 0.65, PISO_BALCON + 2.3, cara_fuera + 0.05], 0.2, 0.1, 'sillar')
+    barra([x - 0.75, PISO_BALCON + 2.35, cara_fuera + 0.06], [x + 0.75, PISO_BALCON + 2.35, cara_fuera + 0.06], 0.14, 0.12, 'sillar')
+bx0, bx1, fondo = -4.6, 4.6, 0.9
+zb = cara_fuera + fondo
+barra([bx0, PISO_BALCON - 0.06, cara_fuera + fondo / 2], [bx1, PISO_BALCON - 0.06, cara_fuera + fondo / 2], fondo, 0.12, 'viga')
+x = bx0 + 0.3
+while x < bx1:
+    barra([x, PISO_BALCON - 0.3, cara_fuera], [x, PISO_BALCON - 0.3, zb - 0.05], 0.14, 0.22, 'viga')  # canes
+    x += 1.0
+for p0, p1 in (([bx0, 0, zb], [bx1, 0, zb]), ([bx0, 0, cara_fuera], [bx0, 0, zb]), ([bx1, 0, cara_fuera], [bx1, 0, zb])):
+    barra([p0[0], PISO_BALCON + 0.95, p0[2]], [p1[0], PISO_BALCON + 0.95, p1[2]], 0.1, 0.08, 'viga')  # pasamanos
+    barra([p0[0], PISO_BALCON + 0.08, p0[2]], [p1[0], PISO_BALCON + 0.08, p1[2]], 0.08, 0.06, 'viga')
+    L = math.hypot(p1[0] - p0[0], p1[2] - p0[2])
+    n = int(L / 0.16)
+    for i in range(1, n):
+        t = i / n
+        q = [p0[0] + (p1[0] - p0[0]) * t, 0, p0[2] + (p1[2] - p0[2]) * t]
+        barra([q[0], PISO_BALCON + 0.1, q[2]], [q[0], PISO_BALCON + 0.92, q[2]], 0.04, 0.04, 'viga')  # balaustres
+for x in (-1.6, 1.6):
+    maceta(x, PISO_BALCON, zb - 0.25, 1, 0, 0.9, 1)
+
+# Jardineras en el alféizar de afuera de cada ventana
+for m in P['muros']:
+    (x0, z0), (x1, z1) = m['de'], m['a']
+    L = math.hypot(x1 - x0, z1 - z0)
+    u = ((x1 - x0) / L, (z1 - z0) / L)
+    n = (-u[1], u[0])
+    for i, v in enumerate(m['vanos']):
+        if v.get('desde', 0) <= 0:
+            continue
+        cx, cz = x0 + u[0] * v['d'], z0 + u[1] * v['d']
+        h = v['desde'] + 0.5
+        lado = -1 if dentro(cx + n[0], cz + n[1], h) else 1
+        if dentro(cx + n[0] * lado, cz + n[1] * lado, h):
+            continue
+        off = m['grosor'] / 2 + 0.16
+        maceta(cx + n[0] * lado * off, v['desde'], cz + n[1] * lado * off, u[0], u[1], v['ancho'] + 0.1, i)
+
+# Portón: dos hojas de madera abiertas hacia adentro, contra el muro
+pz = vb['z1'] - 0.08
+for sg in (-1, 1):
+    barra([sg * 1.25, 1.5, pz], [sg * 2.45, 1.5, pz], 0.08, 3.0, 'viga')
+
+# Los muros de afuera son de piedra: cada cara de cal o almagre que no da a una sala pasa a 'piedra'
+for f in bm.faces:
+    if f.material_index not in (indice['cal'], indice['almagre']):
+        continue
+    c = f.calc_center_median()
+    if abs(f.normal.z) < 0.5:
+        q = c + f.normal * 0.05
+        if not dentro(q.x, -q.y, q.z):
+            f.material_index = indice['piedra']
+    elif f.normal.z > 0.5 and c.z > 3.0:
+        f.material_index = indice['piedra']
 
 # ---- UV de las texturas, en metros (proyección según hacia dónde mira cada cara) ----
 capa_uv = bm.loops.layers.uv.new('uv')
@@ -279,6 +446,11 @@ for f in bm.faces:
             l[capa_uv].uv = (y, z)
         else:
             l[capa_uv].uv = (x, z)
+# Tejas: u a lo largo del alero, v hacia arriba por el faldón
+for f, e in faldones:
+    sube = f.normal.cross(e).normalized()
+    for l in f.loops:
+        l[capa_uv].uv = (l.vert.co.dot(e), l.vert.co.dot(sube))
 
 me = bpy.data.meshes.new('edificio')
 bm.to_mesh(me)

@@ -512,3 +512,30 @@ Pedido de Wilmer. Cambios:
   - caras en el mismo plano (fin de los pasos, puntas del zócalo, linterna) daban manchas negras
 - Modelo: 3712 caras, 640 KB, más la imagen de luz de 5 MB. Hornear tarda unos 3 minutos con 96 muestras.
 - Falta medir los cuadros por segundo en las Quest 2 (`npm run gafas`, luego `/?edificio`).
+
+## 2026-12-17 · Edificio del museo, etapas 3 y 4: el museo completo
+- El edificio reemplaza la sala rectangular y ya no hace falta `?edificio`. Los lugares de todo están en
+  `src/sala.js`; el visitante empieza en la rotonda.
+- Contenido:
+  - portales de piedra para las cinco puertas
+  - mapa de la ruta en el pedestal y araña colgada encima
+  - letreros sobre los pasos
+  - cuadros en las Galerías de la Memoria, con Bolívar, Manuela Sáenz, Sucre y Mariana en sus nichos
+  - armería con la espada, un cañón, fusiles, sables y tres uniformes; el cráneo en la bóveda
+  - vestíbulo con el bonus, el retrato de Calderón y puertas cerradas (tienda, baños, sala de control)
+- **Manuela Sáenz:** su texto se agregó primero al guion de Claude Docs. Tiene voz nueva `manuela` (Piper,
+  `es_AR-daniela-high`), en `npm run guion-audio` y `scripts/generar-voces-piper.sh`.
+- Exterior:
+  - muros de piedra
+  - tejados de teja
+  - fachada alta con balcón corrido y puertas balconeras
+  - jardineras en las ventanas
+  - gradas, letrero y el guardia (con formas simples hasta que llegue su modelo)
+- El portón está abierto: se puede salir a la plaza y bajar las gradas (`alturaPiso`). El botón "Salir de la visita"
+  está junto al portón (solo en las gafas).
+- Se borró el código de la sala rectangular (paredes, ventanas, techo). La miniatura `museo-sala.jpg` es ahora la
+  rotonda.
+- Probado con Playwright:
+  - capturas de la rotonda, galerías, armería, bóveda, vestíbulo, fachada, gradas y vista aérea
+  - se baja por las gradas y, al volver de un sitio, se aparece al inicio
+  - sin errores

@@ -121,6 +121,20 @@ export const ESTILOS = {
     caminar: 'walk',
     saludo: 'saludo',
   },
+  // Guardia de seguridad del museo, en la entrada. Wilmer pasará su modelo (public/modelos/guardia.glb); mientras
+  // tanto se dibuja con primitivas.
+  guardia: {
+    uniforme: '#2b2f3a',
+    pantalon: '#1c1f26',
+    sombrero: '#14161c',
+    tipo: 'gorra',
+    modelo: 'guardia.glb',
+    escala: 1,
+    giro: 0,
+    quieto: 'idle',
+    hablando: 'talk',
+    caminar: 'walk',
+  },
   manuela: {
     uniforme: '#7a2a3a',
     pantalon: '#7a2a3a',

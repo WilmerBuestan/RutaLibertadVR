@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from 'react'
 import { useGLTF, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
+import { DZ } from '../edificio.js'
 
-// Edificio del museo (etapa 2): materiales coloniales y luz horneada. Se ve con ?edificio.
+// Edificio del museo: materiales coloniales, fachada de piedra, tejados y luz horneada.
 // Modelo y luz: scripts/edificio-museo.py → public/modelos/edificio.glb + edificio-luz.png (ver docs/EDIFICIO.md).
 // La luz ya viene calculada en la imagen (sol, cielo, linterna y lámparas, con sombras y rebotes): el edificio usa
 // MeshBasicMaterial, que no calcula luces, y así las gafas solo pintan. Las luces de abajo son para los personajes.
@@ -18,6 +19,8 @@ const TEXTURAS = {
   barro: TEX('barro'),
   viga: TEX('viga'),
   empedrado: TEX('empedrado'),
+  piedra: TEX('piedra'),
+  tejas: TEX('tejas'),
   madera: `${BASE}texturas/piso-madera-color.jpg`,
 }
 const MATERIALES = {
@@ -31,6 +34,10 @@ const MATERIALES = {
   hierro: { color: '#2a2622' },
   empedrado: { tex: 'empedrado', metros: 2.4, sinLuz: true, color: '#d8d2c8' },
   cielo: { color: '#cfe6ff', sinLuz: true },
+  piedra: { tex: 'piedra', metros: 3 },
+  tejas: { tex: 'tejas', metros: 2.2 },
+  planta: { color: '#5e8a3c' },
+  flor: { color: '#d8434f' },
 }
 // La imagen de luz se guardó a la mitad; MeshBasic divide la luz entre π: 2π la deja como la calculó Blender
 const INTENSIDAD_LUZ = 2 * Math.PI
@@ -84,7 +91,7 @@ export default function Edificio() {
       {/* solo para los personajes: el edificio ya trae su luz */}
       <hemisphereLight args={['#fff4e0', '#7a6a55', 1.4]} />
       <directionalLight position={[10, 20, 8]} intensity={1.0} color="#fff1d8" />
-      <primitive object={modelo.c} />
+      <primitive object={modelo.c} position={[0, 0, DZ]} />
     </group>
   )
 }

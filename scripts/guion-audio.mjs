@@ -6,6 +6,7 @@
 //   audio-fuente/relator.tsv
 //   audio-fuente/sucre.tsv
 //   audio-fuente/mariana.tsv
+//   audio-fuente/manuela.tsv
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { todasLasLocuciones } from '../src/data/locuciones.js'
 
@@ -15,7 +16,7 @@ const todas = todasLasLocuciones()
 const ultima = new Map(todas.map((l) => [l.clave, l]))
 const lista = todas.filter((l) => ultima.get(l.clave) === l)
 const unicas = (voz) => lista.filter((l) => l.voz === voz)
-const nombreVoz = { guia: 'Guía', relator: 'Relator', sucre: 'Sucre', mariana: 'Mariana' }
+const nombreVoz = { guia: 'Guía', relator: 'Relator', sucre: 'Sucre', mariana: 'Mariana', manuela: 'Manuela' }
 
 let md = `# Guion de audio\n\nGenerado con \`npm run guion-audio\` desde \`src/data/sitios.js\`. No lo edites a mano.\n\n`
 md += `Graba cada línea en **MP3** con el nombre de la columna Archivo y déjalo en \`public/audio/\`.\n`
@@ -32,7 +33,7 @@ for (const l of lista) {
 writeFileSync('docs/GUION_AUDIO.md', md)
 
 mkdirSync('audio-fuente', { recursive: true })
-for (const voz of ['guia', 'relator', 'sucre', 'mariana']) {
+for (const voz of ['guia', 'relator', 'sucre', 'mariana', 'manuela']) {
   const tsv = unicas(voz).map((l) => `${l.clave}\t${l.texto}`).join('\n') + '\n'
   writeFileSync(`audio-fuente/${voz}.tsv`, tsv)
 }

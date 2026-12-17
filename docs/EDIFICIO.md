@@ -35,8 +35,8 @@ Decisiones de Wilmer:
 
 ## Etapas
 
-1. **Bloques (hecha):** se ve con `?edificio`, que también muestra el contador de cuadros por segundo. Sirve para
-   medir en las Quest 2 antes de vestirlo. En el computador sin tarjeta de video el contador marca poco y no cuenta;
+1. **Bloques (hecha):** sirvió para medir en las Quest 2 antes de vestirlo. El contador de cuadros por segundo sale
+   con `?fps`. En el computador sin tarjeta de video el contador marca poco y no cuenta;
    lo que vale es lo que marque en las gafas.
 2. **Materiales y luz (hecha):** arcos de medio punto, zócalo almagre, ventanas con reja y alféizar de piedra,
    cielo raso de tablas con vigas, cúpula con nervios y linterna, columnas con basa y capitel, pisos de barro y
@@ -47,6 +47,29 @@ Decisiones de Wilmer:
      Las luces de la escena son solo para los personajes.
    - Si se cambia la planta hay que volver a hornear. La imagen se guarda a la mitad de brillo y la app la
      multiplica (`INTENSIDAD_LUZ` en `Edificio.jsx`).
-3. El contenido en su sitio: portales, galerías, armería y pedestal. Los modelos de armas y uniformes los genera
-   Claude.
-4. La fachada colonial y la calle, con el guardia.
+3. **El contenido en su sitio (hecha).** El edificio ya es el museo: la sala rectangular se quitó. Dónde va cada
+   cosa está en `src/sala.js`. El visitante empieza en la rotonda, al sur del pedestal y mirando al norte; el
+   edificio se corre 4,5 m (`DZ` en `src/edificio.js`).
+   - **Rotonda:** los cinco portales de piedra, de la Puerta 1 (suroeste) a la 5 (sureste) en el sentido del reloj.
+     El pedestal tiene un mapa ilustrativo de la ruta y encima cuelga una araña. La Zona de test y el panel del guía
+     están a su lado. Hay letreros sobre los tres pasos.
+   - **Galerías de la Memoria (oeste):** los cuadros y, en los nichos, Bolívar, Manuela Sáenz, Sucre y Mariana.
+     Manuela habla con el texto del guion; su voz es de Piper (`es_AR-daniela-high`). Todavía no tiene modelo
+     (`public/modelos/manuela.glb`): se dibuja con formas simples.
+   - **Armería (este):** la espada de Bolívar al centro, un cañón, dos armeros con fusiles, sables cruzados y tres
+     maniquíes con uniformes (patriota, Batallón Albión, realista). Son representaciones simples hechas por Claude
+     (`Armeria.jsx`), para cambiarlas por modelos. El cráneo de Sucre está en la bóveda.
+   - **Vestíbulo:** Calderón entra desde aquí. Están la puerta dorada del bonus, el retrato de Calderón y las
+     puertas cerradas de la tienda, los baños y la sala de control. El portón está abierto y da a la plaza.
+4. **Exterior (hecha):** los muros de afuera son de piedra. Esto lo decide solo el script: toda cara que no da a una
+   sala pasa a `piedra`.
+   - Tejados de teja a cuatro aguas en las alas y a dos aguas en el vestíbulo.
+   - Fachada principal de 7,6 m con tres puertas balconeras, un balcón corrido de madera y cornisa.
+   - Jardineras con flores en todas las ventanas.
+   - Gradas de cuatro escalones, plaza empedrada y el letrero del museo.
+   - El guardia espera junto a las gradas. Wilmer pasará su modelo (`public/modelos/guardia.glb`); mientras, se ve
+     con formas simples.
+   - Al bajar las gradas, el visitante baja con ellas (`alturaPiso` en `src/edificio.js`).
+
+Pendiente: modelos de Manuela y del guardia, la calle alrededor de la plaza, y medir los cuadros por segundo en las
+gafas.

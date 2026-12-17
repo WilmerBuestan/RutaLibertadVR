@@ -2,7 +2,7 @@
 // Lo usan la app (src/voz.js) y el script `npm run guion-audio`, que arma la lista para grabar.
 // Voces: 'guia' = Abdón Calderón; 'sucre' = el Mariscal, en su casa; 'relator' = voz en off de puntos, cuadros y llegadas.
 
-import { SITIOS, FRASES, BIENVENIDA, CIERRE, MUSEO_CUADROS, BONUS, SUCRE_MUSEO, MARIANA_MUSEO, ESPADA_BOLIVAR, CRANEO_SUCRE } from './sitios.js'
+import { SITIOS, FRASES, BIENVENIDA, CIERRE, MUSEO_CUADROS, BONUS, SUCRE_MUSEO, MARIANA_MUSEO, MANUELA_MUSEO, ESPADA_BOLIVAR, CRANEO_SUCRE } from './sitios.js'
 
 const L = (clave, voz, texto) => ({ clave, voz, texto })
 
@@ -51,6 +51,7 @@ export function todasLasLocuciones() {
   MUSEO_CUADROS.forEach((c) => lista.push({ grupo: 'Galería del museo', ...loc.item(c) }))
   lista.push({ grupo: 'Galería del museo', ...loc.item(SUCRE_MUSEO) })
   lista.push({ grupo: 'Galería del museo', ...loc.item(MARIANA_MUSEO) })
+  lista.push({ grupo: 'Galería del museo', ...loc.item(MANUELA_MUSEO) })
   lista.push({ grupo: 'Galería del museo', ...loc.item(ESPADA_BOLIVAR) })
   lista.push({ grupo: 'Galería del museo', ...loc.item(CRANEO_SUCRE) })
   ;[...SITIOS, BONUS].forEach((s, n) => {

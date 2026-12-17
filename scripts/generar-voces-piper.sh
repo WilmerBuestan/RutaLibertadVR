@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Genera con Piper (lector de texto libre, sin internet) los MP3 que falten del guía, el relator, Sucre y Mariana.
+# Genera con Piper (lector de texto libre, sin internet) los MP3 que falten del guía, el relator, Sucre, Mariana y Manuela.
 # Antes: npm run guion-audio   (crea audio-fuente/*.tsv)
 #
 # Uso:
@@ -15,13 +15,15 @@ PIPER="${PIPER:-piper}"
 command -v "$PIPER" >/dev/null || { echo "No encuentro '$PIPER'. Ver docs/RECURSOS.md" >&2; exit 1; }
 command -v ffmpeg >/dev/null || { echo "No encuentro 'ffmpeg'." >&2; exit 1; }
 
-declare -A MODELO=([guia]="$1" [sucre]="$1" [relator]="$2" [mariana]="$2")
-declare -A RITMO=([guia]=0.9 [sucre]=0.95 [relator]=0.92 [mariana]=1.0) # más alto = más lento
+# Manuela: otra voz de mujer, para que no suene igual que Mariana
+MANUELA_MODELO="${MANUELA_MODELO:-$(dirname "$2")/es_AR-daniela-high.onnx}"
+declare -A MODELO=([guia]="$1" [sucre]="$1" [relator]="$2" [mariana]="$2" [manuela]="$MANUELA_MODELO")
+declare -A RITMO=([guia]=0.9 [sucre]=0.95 [relator]=0.92 [mariana]=1.0 [manuela]=0.95) # más alto = más lento
 mkdir -p public/audio
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-for voz in guia relator sucre mariana; do
+for voz in guia relator sucre mariana manuela; do
   tsv="audio-fuente/$voz.tsv"
   [ -f "$tsv" ] || { echo "Falta $tsv: corre primero npm run guion-audio" >&2; exit 1; }
   while IFS=$'\t' read -r clave texto; do
