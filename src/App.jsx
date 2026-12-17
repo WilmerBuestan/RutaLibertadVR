@@ -12,17 +12,19 @@ import { getSitio } from './data/sitios.js'
 import { OBSTACULOS_MUSEO } from './components/SalaMobiliario.jsx'
 import { callar, precargar } from './voz.js'
 import { clavesDe, todasLasLocuciones } from './data/locuciones.js'
-import { ALTURA_CAMARA, RADIO_SALA } from './escala.js'
+import { ALTURA_CAMARA } from './escala.js'
+import { MEDIO_X, MEDIO_Z } from './sala.js'
 
 // En las gafas, cada control se ve como tu mano con la manga del uniforme (CuerpoJugador.jsx)
 const xrStore = createXRStore({ foveation: 0, controller: ControlConMano })
 const SIN_OBSTACULOS = []
+const CAJA_MUSEO = { x: MEDIO_X - 0.6, z: MEDIO_Z - 0.6 }
 const CUERPO_EN_PANTALLA = new URLSearchParams(location.search).has('cuerpo')
 
 function Escena() {
   const escena = useStore((s) => s.escena)
   const enVR = useXR((s) => s.session != null)
-  // Hasta dónde puede caminar: la sala mide 7,5 m de radio y el piso del escenario 4,2 m.
+  // Hasta dónde puede caminar: en la sala, hasta 60 cm de las paredes (CAJA_MUSEO); el piso del escenario mide 4,2 m.
   // En una foto sin escenario se camina muy poco (1 m) para que la foto no se deforme (PisoSuave en Panorama.jsx).
   // Audios: primero los de esta escena; después, sin apuro, todos los demás
   useEffect(() => {
@@ -30,14 +32,14 @@ function Escena() {
     const t = setTimeout(() => precargar([...clavesDe(escena), ...todasLasLocuciones().map((l) => l.clave)]), 8000)
     return () => clearTimeout(t)
   }, [escena])
-  const radio = escena === 'museo' ? RADIO_SALA - 1.0 : getSitio(escena)?.escenario ? 3.6 : 1.0
+  const radio = escena === 'museo' ? 99 : getSitio(escena)?.escenario ? 3.6 : 1.0
   return (
     <>
       {escena === 'museo' ? <Museo /> : <Panorama key={escena} sitioId={escena} />}
       <Fade />
       {/* Tu cuerpo de soldado patriota: en las gafas siempre; en el computador con ?cuerpo, para probarlo */}
       {(enVR || CUERPO_EN_PANTALLA) && <Cuerpo />}
-      <Jugador radio={radio} escena={escena} obstaculos={escena === 'museo' ? OBSTACULOS_MUSEO : SIN_OBSTACULOS} />
+      <Jugador radio={radio} caja={escena === 'museo' ? CAJA_MUSEO : null} escena={escena} obstaculos={escena === 'museo' ? OBSTACULOS_MUSEO : SIN_OBSTACULOS} />
       {!enVR && (
         <OrbitControls makeDefault enableZoom={false} enablePan={false} rotateSpeed={-0.35} target={[0, ALTURA_CAMARA, -0.01]} />
       )}
@@ -50,6 +52,8 @@ export default function App() {
   const escena = useStore((s) => s.escena)
   const vozActiva = useStore((s) => s.vozActiva)
   const alternarVoz = useStore((s) => s.alternarVoz)
+  const musicaActiva = useStore((s) => s.musicaActiva)
+  const alternarMusica = useStore((s) => s.alternarMusica)
 
   useEffect(() => {
     if (navigator.xr?.isSessionSupported) {
@@ -122,6 +126,21 @@ export default function App() {
           }}
         >
           {vozActiva ? 'Voz: sí' : 'Voz: no'}
+        </button>
+        <button
+          onClick={alternarMusica}
+          style={{
+            pointerEvents: 'auto',
+            padding: '10px 14px',
+            borderRadius: 8,
+            border: 'none',
+            background: '#2f5a45',
+            color: '#F4F0E6',
+            fontWeight: 700,
+            cursor: 'pointer',
+          }}
+        >
+          {musicaActiva ? 'Música: sí' : 'Música: no'}
         </button>
         <span style={{ textShadow: '0 1px 3px #000' }}>
           {escena === 'museo'

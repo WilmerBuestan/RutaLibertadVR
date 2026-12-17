@@ -13,11 +13,9 @@ import Avatar from './Avatar.jsx'
 import SalaMobiliario from './SalaMobiliario.jsx'
 import ZonaTest, { AZ_ZONA, R_ZONA } from './ZonaTest.jsx'
 import { Panel } from './ui3d.jsx'
-import { RADIO_SALA, TECHO } from '../escala.js'
-import { AZ_SALIDA } from './SalaMobiliario.jsx'
+import { TECHO } from '../escala.js'
+import { MEDIO_Z, PUERTAS, PUERTA_BONUS, PUERTA_SALIDA, enPared, pisoEnPared } from '../sala.js'
 
-const RADIO = RADIO_SALA
-const ANGULOS = [-64, -32, 0, 32, 64] // grados desde el frente (-Z)
 
 // Vista de adentro por la puerta: public/cuadros/puerta-<sitio>.jpg (scripts/puertas-museo.py). Si falta, null.
 function useVistaPuerta(id) {
@@ -108,11 +106,10 @@ function usePiezaPuerta(nombre, tinte, brillo) {
  * principal del lugar, como si al cruzarla llegaras allá. Cerrada (bloqueada o sin vista), la hoja en el vano.
  */
 // bisagra: -1 a la izquierda, 1 a la derecha (del lado contrario a donde espera el guía, para que no lo atraviese)
-function PuertaMuseo({ az, id, numero, titulo, estado, disponible, dorada = false, bisagra = -1, onClick }) {
+function PuertaMuseo({ lugar, id, numero, titulo, estado, disponible, dorada = false, bisagra = -1, onClick }) {
   const [hover, setHover] = useState(false)
   const vista = useVistaPuerta(id)
   const sombra = useMemo(texturaSombraVano, [])
-  const a = THREE.MathUtils.degToRad(az)
   const abierta = disponible && !!vista
   // madera natural; apagada si está bloqueada; dorada la del bonus; un brillo cálido al pasar el mouse
   const tinte = !disponible ? '#7a7570' : dorada ? '#f2cf7a' : '#ffffff'
@@ -140,7 +137,7 @@ function PuertaMuseo({ az, id, numero, titulo, estado, disponible, dorada = fals
   // la manija del modelo está a la izquierda (gira desde la derecha): con la bisagra a la izquierda, se refleja
   const espejo = bisagra === -PM.manija ? 1 : -1
   return (
-    <group position={[Math.sin(a) * (RADIO - 0.03), 0, -Math.cos(a) * (RADIO - 0.03)]} rotation={[0, -a, 0]}>
+    <group {...enPared(lugar.pared, lugar.s, 0.03)}>
       <primitive object={marco} scale={[ESC_PUERTA, ESC_PUERTA, ESC_PUERTA * FONDO]} />
       {abierta && (
         <>
@@ -196,7 +193,7 @@ function Puerta({ sitio, idx }) {
   const bloqueada = !abierta || !!quiz
   return (
     <PuertaMuseo
-      az={ANGULOS[idx]}
+      lugar={PUERTAS[idx]}
       id={sitio.id}
       numero={String(idx + 1)}
       titulo={sitio.nombre}
@@ -212,13 +209,12 @@ function Puerta({ sitio, idx }) {
 }
 
 // Puerta dorada del paseo bonus, a la izquierda entre las columnas. Se abre con el pasaporte completo.
-const ANGULO_BONUS = -89
 function PuertaBonus() {
   const ir = useStore((s) => s.ir)
   const abierta = useStore((s) => s.medallas.length === SITIOS.length)
   return (
     <PuertaMuseo
-      az={ANGULO_BONUS}
+      lugar={PUERTA_BONUS}
       id={BONUS.id}
       numero="Bonus"
       titulo={BONUS.nombre}
@@ -237,7 +233,7 @@ function PuertaSalida() {
   return (
     <group>
       <PuertaMuseo
-        az={AZ_SALIDA}
+        lugar={PUERTA_SALIDA}
         id="salida"
         numero="Salir"
         titulo=""
@@ -245,14 +241,7 @@ function PuertaSalida() {
         estado={{ texto: session ? 'Salir de la visita' : 'Salida' }}
         onClick={() => session?.end()}
       />
-      <group
-        position={[
-          Math.sin((AZ_SALIDA * Math.PI) / 180) * (RADIO - 0.06),
-          2.95,
-          -Math.cos((AZ_SALIDA * Math.PI) / 180) * (RADIO - 0.06)
-        ]}
-        rotation={[0, (-AZ_SALIDA * Math.PI) / 180, 0]}
-      >
+      <group {...enPared(PUERTA_SALIDA.pared, PUERTA_SALIDA.s, 0.06, 2.95)}>
         <mesh>
           <boxGeometry args={[0.62, 0.22, 0.04]} />
           <meshBasicMaterial color="#1d8a4a" toneMapped={false} />
@@ -363,8 +352,10 @@ const piso = (az, r) => {
   const a = THREE.MathUtils.degToRad(az)
   return [r * Math.sin(a), -r * Math.cos(a)]
 }
+// Junto a una puerta: al lado (lado = -1 izquierda, 1 derecha) y un metro antes de la pared
+const juntoA = (p, lado) => pisoEnPared(p.pared, p.s + lado * 1.0, 1.1)
 const LUGAR_GUIA = [1.71, -1.54] // junto al panel del guía, a la derecha
-const ENTRADA_GUIA = piso(40, RADIO - 1.1) // sale de junto a la puerta 4
+const ENTRADA_GUIA = pisoEnPared(PUERTA_SALIDA.pared, PUERTA_SALIDA.s, 1.0) // entra por la puerta de la calle
 // a la derecha del pedestal de la Zona de test (a la izquierda está el atril del pasaporte, y lo atravesaba)
 const JUNTO_ZONA = piso(AZ_ZONA + 19, R_ZONA + 0.35)
 
@@ -399,9 +390,9 @@ function Guia() {
       quiz
         ? JUNTO_ZONA
         : puerta >= 0
-          ? piso(ANGULOS[puerta] + (puerta === 0 ? -8 : 8), RADIO - 1.1)
+          ? juntoA(PUERTAS[puerta], puerta === 0 ? -1 : 1)
           : alBonus
-            ? piso(ANGULO_BONUS + 9, RADIO - 1.1)
+            ? juntoA(PUERTA_BONUS, 1)
             : LUGAR_GUIA,
     [puerta, alBonus, quiz]
   )
@@ -427,18 +418,20 @@ export default function Museo() {
       {/* Luz suave: cielo cálido y rebote del piso, y la lámpara del centro sin sombras duras */}
       <hemisphereLight args={['#fff4e0', '#8a6a4a', 1.05]} />
       <ambientLight intensity={0.35} />
-      <pointLight position={[0, TECHO - 0.6, 0]} intensity={30} distance={18} decay={1.6} color="#ffe6c4" />
+      {/* dos lámparas: la sala es larga */}
+      <pointLight position={[0, TECHO - 0.7, -3.5]} intensity={22} distance={16} decay={1.6} color="#ffe6c4" />
+      <pointLight position={[0, TECHO - 0.7, 3.5]} intensity={22} distance={16} decay={1.6} color="#ffe6c4" />
       <SalaMobiliario />
-      {/* Alfombra, con ribete dorado */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, -1.5]}>
-        <circleGeometry args={[2.4, 72]} />
-        <meshStandardMaterial color="#8c4a3e" roughness={0.95} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, -1.5]}>
-        <ringGeometry args={[2.18, 2.26, 96]} />
+      {/* Alfombra larga, con ribete dorado */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, -1.8]}>
+        <planeGeometry args={[4.2, 7.2]} />
         <meshStandardMaterial color="#c9a45a" roughness={0.8} />
       </mesh>
-      <Text font={FONT_BOLD} fontSize={0.3} position={[0, 3.55, -RADIO + 0.2]} color="#5a3f28" anchorX="center" anchorY="middle">
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, -1.8]}>
+        <planeGeometry args={[4.0, 7.0]} />
+        <meshStandardMaterial color="#8c4a3e" roughness={0.95} />
+      </mesh>
+      <Text font={FONT_BOLD} fontSize={0.3} position={[0, 3.65, -MEDIO_Z + 0.2]} color="#5a3f28" anchorX="center" anchorY="middle">
         Sala de la Libertad
       </Text>
 

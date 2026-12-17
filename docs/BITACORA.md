@@ -451,3 +451,27 @@ Wilmer probó la app en las gafas de la universidad. Arreglos:
   - Se movieron los personajes, el guía, la Zona de test, la espada y el cráneo.
 - Probado con Playwright: capturas de la sala, ventanas, claraboya, salida y brazos; un solo audio a la vez; sin errores.
   Falta probarlo en las gafas.
+
+## 2026-12-17 · Sala colonial, música de fondo y fotos completadas con IA
+Pedido de Wilmer. Cambios:
+- **Sala colonial rectangular:** mide 12 × 16 m y el techo está a 4,6 m. Sus medidas están en `src/escala.js` y la
+  planta en `src/sala.js`, que ubica cada cosa con `enPared(pared, s, dentro, y)`.
+  - Paredes de adobe encaladas, con un zócalo rojo almagre y pasamanos de madera.
+  - Techo de tablas con vigas cada 1,1 m.
+  - Cuatro ventanas hondas (55 cm de pared) con arco, cuadrícula de madera y postigos abiertos.
+  - Al frente, las 5 puertas. A la izquierda, la puerta bonus. A la derecha, la salida y el cráneo.
+  - Al fondo, la galería: 5 cuadros en la pared de atrás y 2 en cada lado.
+  - Columnas en las esquinas, lámparas en dos filas y una alfombra larga.
+  - El límite para caminar ahora es rectangular (`caja` en `Jugador.jsx`).
+  - Ya no hay claraboya: no es colonial.
+- **Música de fondo** (`src/musica.js`):
+  - Wilmer pone los MP3 en `public/musica/`: `museo.mp3`, `<sitio>.mp3` o `fondo.mp3` (ver su `LEEME.md`).
+  - Suena bajita y en bucle, y baja más cuando alguien habla.
+  - Botón "Música: sí / no" en la pantalla y en el pasaporte.
+  - La carpeta está montada en Docker. Las pistas no se suben a git porque el repositorio es público.
+- **Fotos 360° completadas con IA:** `scripts/completar-360.py` corta cada foto en las 6 caras de un cubo (lo que
+  falta queda transparente) y las vuelve a unir en `<foto>-completa.jpg`.
+  - La app usa ese archivo como fondo (techo y piso) en vez del relleno borroso; la foto real sigue encima.
+  - Las caras de las 10 fotos ya están preparadas en `recursos-fuente/completar-360/`.
+  - Pasos en `docs/COMPLETAR_360_CON_IA.md`.
+- Probado con Playwright: capturas de la sala desde los cuatro lados y de la foto completada; sin errores.

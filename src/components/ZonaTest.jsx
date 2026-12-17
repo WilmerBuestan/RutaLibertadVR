@@ -266,6 +266,8 @@ function Pasaporte() {
   const reiniciar = useStore((s) => s.reiniciar)
   const vozActiva = useStore((s) => s.vozActiva)
   const alternarVoz = useStore((s) => s.alternarVoz)
+  const musicaActiva = useStore((s) => s.musicaActiva)
+  const alternarMusica = useStore((s) => s.alternarMusica)
   return (
     <group>
       <Panel ancho={0.9} alto={1.12} radio={0.06} />
@@ -292,17 +294,25 @@ function Pasaporte() {
       <Text renderOrder={2} font={FONT} fontSize={0.04} position={[0, -0.36, 0.005]} color="#F4F0E6" anchorX="center">
         {`${medallas.length} de ${SITIOS.length} insignias`}
       </Text>
-      <Boton3D texto="Reiniciar" ancho={0.36} alto={0.1} size={0.036} color="#5a4a30" colorHover="#8a7348" position={[-0.2, -0.47, 0.006]} onClick={reiniciar} />
+      <Boton3D texto="Reiniciar" ancho={0.26} alto={0.1} size={0.032} color="#5a4a30" colorHover="#8a7348" position={[-0.28, -0.47, 0.006]} onClick={reiniciar} />
       <Boton3D
         texto={vozActiva ? 'Voz: sí' : 'Voz: no'}
-        ancho={0.36}
+        ancho={0.26}
         alto={0.1}
-        size={0.036}
-        position={[0.2, -0.47, 0.006]}
+        size={0.032}
+        position={[0, -0.47, 0.006]}
         onClick={() => {
           if (vozActiva) callar()
           alternarVoz()
         }}
+      />
+      <Boton3D
+        texto={musicaActiva ? 'Música: sí' : 'Música: no'}
+        ancho={0.26}
+        alto={0.1}
+        size={0.032}
+        position={[0.28, -0.47, 0.006]}
+        onClick={alternarMusica}
       />
     </group>
   )

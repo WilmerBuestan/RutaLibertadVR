@@ -11,6 +11,7 @@ export const useStore = create(
       bienvenidaVista: false,
       cierreVisto: false,
       vozActiva: true, // voces del guía y del relator
+      musicaActiva: true, // música de fondo (src/musica.js)
 
       // ---- Volátil ----
       escena: 'museo', // 'museo' | id de sitio
@@ -36,6 +37,7 @@ export const useStore = create(
       asistenteLlego: () => set({ guiaLlego: true }),
 
       alternarVoz: () => set((s) => ({ vozActiva: !s.vozActiva })),
+      alternarMusica: () => set((s) => ({ musicaActiva: !s.musicaActiva })),
       abrirInfoMuseo: (id) => set({ infoMuseo: id }),
       cerrarInfoMuseo: () => set({ infoMuseo: null }),
       tomarEspada: (donde) => set({ espada: donde }),
@@ -147,6 +149,7 @@ export const useStore = create(
         bienvenidaVista: s.bienvenidaVista,
         cierreVisto: s.cierreVisto,
         vozActiva: s.vozActiva,
+        musicaActiva: s.musicaActiva,
       }),
     }
   )

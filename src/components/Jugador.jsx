@@ -39,7 +39,13 @@ function salirDeObstaculos(px, pz, obstaculos) {
   return corr
 }
 
-function limitar(v, radio) {
+// caja: { x, z } medio ancho y medio largo, para una sala rectangular (la Sala de la Libertad)
+function limitar(v, radio, caja) {
+  if (caja) {
+    v.x = THREE.MathUtils.clamp(v.x, -caja.x, caja.x)
+    v.z = THREE.MathUtils.clamp(v.z, -caja.z, caja.z)
+    return
+  }
   const d = Math.hypot(v.x, v.z)
   if (d > radio) {
     v.x *= radio / d
@@ -47,7 +53,7 @@ function limitar(v, radio) {
   }
 }
 
-export default function Jugador({ radio = 0, escena, obstaculos = [] }) {
+export default function Jugador({ radio = 0, caja = null, escena, obstaculos = [] }) {
   const origen = useRef()
   const camera = useThree((s) => s.camera)
   const scene = useThree((s) => s.scene)
@@ -96,7 +102,7 @@ export default function Jugador({ radio = 0, escena, obstaculos = [] }) {
         controls.update()
       }
     }
-    if (origen.current) limitar(origen.current.position, radio)
+    if (origen.current) limitar(origen.current.position, radio, caja)
     if (enVR && origen.current && obstaculos.length) {
       // en las gafas: la cabeza manda (puede estar lejos del origen si caminas en tu cuarto)
       camera.getWorldPosition(tmp)
@@ -127,7 +133,7 @@ export default function Jugador({ radio = 0, escena, obstaculos = [] }) {
     tmp.multiplyScalar(f).addScaledVector(der, l).normalize().multiplyScalar(VELOCIDAD * Math.min(dt, 0.1))
     const antes = camera.position.clone()
     camera.position.add(tmp)
-    limitar(camera.position, radio)
+    limitar(camera.position, radio, caja)
     controls.target.add(camera.position.clone().sub(antes))
     controls.update()
     empujar()

@@ -15,49 +15,56 @@ import { Panel } from './ui3d.jsx'
 import { usePisoMadera } from './pisoMadera.js'
 import { SucreMuseo, MarianaMuseo, BolivarMuseo } from './Anfitrion.jsx'
 import { AZ_ZONA, R_ZONA } from './ZonaTest.jsx'
-import { RADIO_SALA, TECHO } from '../escala.js'
+import { ANCHO_SALA, LARGO_SALA, TECHO } from '../escala.js'
+import { MEDIO_X, MEDIO_Z, GROSOR_PARED, NOMBRES_PAREDES, VENTANAS, VITRINA_CRANEO, enPared, largoPared, lugarCuadro, matrizEnPared } from '../sala.js'
 import EspadaBolivar, { Ficha, AZ_ESPADA, R_ESPADA } from './EspadaBolivar.jsx'
 
-// Mobiliario de la Sala de la Libertad: zócalo, cornisa, columnas, lámpara, galería de cuadros,
-// bancas y vitrinas. Sin luces extra (rendimiento en las gafas).
+// Mobiliario de la Sala de la Libertad (salón colonial rectangular, src/sala.js): paredes encaladas con zócalo
+// pintado, vigas de madera, ventanas hondas con postigos, columnas, lámparas, galería de cuadros, bancas y vitrinas.
+// Sin luces extra (rendimiento en las gafas).
 // Para cambiar los cuadros: MUSEO_CUADROS en src/data/sitios.js y las imágenes en public/cuadros/.
 
-export { RADIO_SALA }
 const rad = THREE.MathUtils.degToRad
-// Posición sobre el piso a az grados (0 = al frente, positivo a la derecha) y r metros
-const polar = (az, r, y = 0) => [r * Math.sin(rad(az)), y, -r * Math.cos(rad(az))]
+// Giro para mirar al centro desde az grados (0 = al frente, positivo a la derecha)
 const haciaCentro = (az) => [0, -rad(az), 0]
 
-// Dónde va el mobiliario (az en grados, r en metros). Lo usan el dibujo y las colisiones.
-// Entre las puertas del frente hay ventanas (VENTANAS); las columnas quedan a los lados de la puerta bonus y de la salida
-const COLUMNAS = [-80, 80, 98, -98]
-export const VENTANAS = [-48, -16, 16, 48]
-export const AZ_SALIDA = 89
-const BANCAS = [
-  { az: 155, r: RADIO_SALA - 2.4 },
-  { az: 205, r: RADIO_SALA - 2.4 },
+// Dónde va el mobiliario (la planta está en src/sala.js). Lo usan el dibujo y las colisiones.
+// Columnas en las cuatro esquinas
+const COLUMNAS = [
+  [MEDIO_X - 0.34, -(MEDIO_Z - 0.34)],
+  [-(MEDIO_X - 0.34), -(MEDIO_Z - 0.34)],
+  [MEDIO_X - 0.34, MEDIO_Z - 0.34],
+  [-(MEDIO_X - 0.34), MEDIO_Z - 0.34],
 ]
-// Vitrina del cráneo de Sucre; la espada de Bolívar va en la suya, en el centro de la galería (EspadaBolivar.jsx)
-const VITRINAS = [{ az: 93, r: RADIO_SALA - 1.5 }]
+// Bancas: dos frente a la galería y una junto a las ventanas de la izquierda
+const BANCAS = [
+  { position: [2.4, 0, 4.9], rotation: [0, 0, 0] },
+  { position: [-2.4, 0, 4.9], rotation: [0, 0, 0] },
+  enPared('izquierda', 1.2, 1.1),
+].map((b, i) => ({ ...b, id: i }))
 const FICHA_LADO = 1.15 // m: atril de la ficha, a la izquierda de la vitrina
 
 // Colisiones de la sala: círculos en el piso { x, z, r } que el visitante no puede atravesar (Jugador.jsx).
 // El radio ya incluye el cuerpo del visitante (unos 25 cm). Los personajes no van aquí: ellos se hacen a un lado.
+// Las paredes las pone el límite de la sala (App.jsx).
 const CUERPO = 0.25
 export const OBSTACULOS_MUSEO = (() => {
   const o = []
+  const en = (position, rotation, radio, lado = 0) => {
+    // lado: corrimiento a lo largo del objeto (su X local), en metros
+    const g = rotation[1]
+    o.push({ x: position[0] + lado * Math.cos(g), z: position[2] - lado * Math.sin(g), r: radio + CUERPO })
+  }
+  COLUMNAS.forEach(([x, z]) => o.push({ x, z, r: 0.24 + CUERPO }))
+  BANCAS.forEach((b) => [-0.5, 0, 0.5].forEach((l) => en(b.position, b.rotation, 0.24, l)))
+  const v = enPared(VITRINA_CRANEO.pared, VITRINA_CRANEO.s, VITRINA_CRANEO.dentro)
+  en(v.position, v.rotation, 0.55)
+  en(v.position, v.rotation, 0.25, -FICHA_LADO)
+  // Vitrina de la espada: 1,5 m de ancho con sus cordones; se puede llegar hasta casi tocar el vidrio
   const circulo = (az, r, radio, lado = 0) => {
-    // lado: corrimiento a lo largo de la pared (tangente), en metros
     const a = rad(az)
     o.push({ x: r * Math.sin(a) + lado * Math.cos(a), z: -r * Math.cos(a) + lado * Math.sin(a), r: radio + CUERPO })
   }
-  COLUMNAS.forEach((az) => circulo(az, RADIO_SALA - 0.34, 0.24))
-  BANCAS.forEach(({ az, r }) => [-0.5, 0, 0.5].forEach((l) => circulo(az, r, 0.24, l)))
-  VITRINAS.forEach(({ az, r }) => {
-    circulo(az, r, 0.55)
-    circulo(az, r, 0.25, -FICHA_LADO)
-  })
-  // Vitrina de la espada: 1,5 m de ancho con sus cordones; se puede llegar hasta casi tocar el vidrio
   ;[-0.45, 0, 0.45].forEach((l) => circulo(AZ_ESPADA, R_ESPADA, 0.42, l))
   circulo(AZ_ESPADA, R_ESPADA, 0.25, 1.25) // atril de la ficha, a su derecha
   // Zona de test: pedestal y atril del pasaporte (a la izquierda del pedestal, ver ZonaTest.jsx)
@@ -68,16 +75,20 @@ export const OBSTACULOS_MUSEO = (() => {
   return o
 })()
 
-const CREMA = '#e9dfc9'
+const CREMA = '#efe6d2'
 const MADERA = '#4a3320'
 const MADERA_CLARA = '#6e4a2b'
+const MADERA_VIGA = '#4f3420'
+const ALMAGRE = '#8e4433' // rojo tierra de los zócalos coloniales
+const ALMAGRE_OSCURO = '#6e3327'
+const MATERIAL_HUECO = new THREE.MeshStandardMaterial({ color: '#e9e0cc', roughness: 0.95, side: THREE.DoubleSide })
 
-// Pared pintada, lisa, con un grano muy leve de yeso (antes papel tapiz con rombos: con las molduras se veía cargado)
+// Pared de adobe encalada: blanco cálido con un grano leve de cal. La textura se repite cada 2 m (UV en metros).
 function texturaPared() {
   const c = document.createElement('canvas')
   c.width = c.height = 256
   const g = c.getContext('2d')
-  g.fillStyle = '#d9cbb0'
+  g.fillStyle = '#ece3cf'
   g.fillRect(0, 0, 256, 256)
   for (let k = 0; k < 2600; k++) {
     const v = Math.sin(k * 12.9898) * 43758.5453
@@ -87,21 +98,19 @@ function texturaPared() {
   }
   const t = new THREE.CanvasTexture(c)
   t.wrapS = t.wrapT = THREE.RepeatWrapping
-  t.repeat.set(24, 3)
+  t.repeat.set(0.5, 0.5)
   t.colorSpace = THREE.SRGBColorSpace
   return t
 }
 
 // ---- Molduras de pared (modelo de Wilmer, scripts/molduras-pared.py) ----
-// Detrás de cada cuadro de la galería, un panel alto con moldura y filete, y uno bajo sobre el zócalo de madera.
-// Los paneles se agrandan moviendo los lados (el perfil de la moldura no se estira) y se curvan para seguir la pared.
+// Detrás de cada cuadro de la galería, un panel alto con moldura y filete, y uno bajo sobre el zócalo.
+// Los paneles se agrandan moviendo los lados (el perfil de la moldura no se estira).
 const MOLDURA = { ancho: 1.6242, alto: 1.2242 } // medidas del modelo
 const FILETE = { ancho: 1.4038, alto: 1.0038 }
 const SEP_FILETE = (MOLDURA.ancho - FILETE.ancho) / 2 // entre la moldura y el filete
 const PANEL_ALTO = { y: 1.97, ancho: 1.7, alto: 1.95 } // enmarca el cuadro, su lámpara y su placa
 const PANEL_BAJO = { y: 0.46, ancho: 1.7, alto: 0.66 } // bajo el pasamanos del zócalo (0,92 m)
-// dónde van: detrás de cada cuadro, y uno más angosto entre las columnas de la derecha (frente a la puerta bonus)
-const PANELES = MUSEO_CUADROS.map((c) => ({ az: c.az, ancho: 1.7 }))
 
 // Copia de la geometría con otro tamaño: los vértices de cada lado se corren, sin estirar el perfil
 function redimensionar(geo, base, ancho, alto) {
@@ -116,95 +125,135 @@ function redimensionar(geo, base, ancho, alto) {
   return g
 }
 
-// Curva un panel plano (pared en z = 0, centrado en x = 0) sobre la pared redonda de radio R, en az 0
-function curvar(geo, R, y0) {
-  const g = geo.clone()
-  const p = g.attributes.position
-  const n = g.attributes.normal
-  for (let i = 0; i < p.count; i++) {
-    const th = p.getX(i) / R
-    const r = R - p.getZ(i)
-    const s = Math.sin(th)
-    const c = Math.cos(th)
-    p.setXYZ(i, r * s, p.getY(i) + y0, -r * c)
-    if (n) {
-      const nx = n.getX(i)
-      const nz = n.getZ(i)
-      n.setXYZ(i, nx * c - nz * s, n.getY(i), nx * s + nz * c)
-    }
-  }
-  return g
-}
-
 function Molduras() {
   const { scene } = useGLTF(`${import.meta.env.BASE_URL}modelos/molduras-pared.glb`)
   const [alta, baja] = useMemo(() => {
     const geo = (n) => scene.getObjectByName(n).geometry
-    const fila = ({ y, alto }, R) =>
+    const fila = ({ y, ancho, alto }, dentro) =>
       mergeGeometries(
-        PANELES.flatMap(({ az, ancho }) => {
-          const giro = new THREE.Matrix4().makeRotationY(-rad(az))
-          const anchoPanel = Math.min(ancho, PANEL_ALTO.ancho)
+        MUSEO_CUADROS.flatMap((c, i) => {
+          const { pared, s } = lugarCuadro(i)
+          const m = matrizEnPared(pared, s, dentro, y)
           return [
-            redimensionar(geo('moldura'), MOLDURA, anchoPanel, alto),
-            redimensionar(geo('filete'), FILETE, anchoPanel - 2 * SEP_FILETE, alto - 2 * SEP_FILETE),
-          ].map((g) => curvar(g, R, y).applyMatrix4(giro))
+            redimensionar(geo('moldura'), MOLDURA, ancho, alto),
+            redimensionar(geo('filete'), FILETE, ancho - 2 * SEP_FILETE, alto - 2 * SEP_FILETE),
+          ].map((g) => g.applyMatrix4(m))
         })
       )
-    // la pared está a 6 m; el zócalo de madera, 3 cm más adentro
-    return [fila(PANEL_ALTO, RADIO_SALA - 0.002), fila(PANEL_BAJO, RADIO_SALA - 0.032)]
+    // el panel bajo va sobre el zócalo, que sale 2 cm de la pared
+    return [fila(PANEL_ALTO, 0.002), fila(PANEL_BAJO, 0.022)]
   }, [scene])
   useEffect(() => () => [alta, baja].forEach((g) => g.dispose()), [alta, baja])
   return (
     <group>
       <mesh geometry={alta} raycast={() => null}>
-        <meshStandardMaterial color="#f1e8d6" roughness={0.6} />
+        <meshStandardMaterial color="#f4ecdc" roughness={0.6} />
       </mesh>
       <mesh geometry={baja} raycast={() => null}>
-        <meshStandardMaterial color={MADERA} roughness={0.6} />
+        <meshStandardMaterial color={ALMAGRE_OSCURO} roughness={0.7} />
       </mesh>
+    </group>
+  )
+}
+
+// Pared de adobe encalada, con los huecos de sus ventanas
+function Pared({ pared, textura }) {
+  const geo = useMemo(() => {
+    const L = largoPared(pared)
+    const f = new THREE.Shape()
+    f.moveTo(-L / 2, 0)
+    f.lineTo(L / 2, 0)
+    f.lineTo(L / 2, TECHO)
+    f.lineTo(-L / 2, TECHO)
+    f.lineTo(-L / 2, 0)
+    VENTANAS.filter((v) => v.pared === pared).forEach((v) => {
+      const h = formaVentana(VENTANA.ancho, VENTANA.alto)
+      const p = new THREE.Path(h.getPoints(24).map((q) => new THREE.Vector2(q.x + v.s, q.y + VENTANA.abajo)))
+      f.holes.push(p)
+    })
+    return new THREE.ShapeGeometry(f, 24) // UV en metros: la textura se repite por metro
+  }, [pared])
+  useEffect(() => () => geo.dispose(), [geo])
+  const L = largoPared(pared)
+  const { position, rotation } = enPared(pared, 0)
+  return (
+    <group position={position} rotation={rotation}>
+      <mesh geometry={geo}>
+        <meshStandardMaterial map={textura} roughness={0.95} />
+      </mesh>
+      {/* Zócalo pintado de almagre, con su filete, y el pasamanos de madera */}
+      <mesh position={[0, 0.45, 0.02]} raycast={() => null}>
+        <planeGeometry args={[L, 0.9]} />
+        <meshStandardMaterial color={ALMAGRE} roughness={0.9} />
+      </mesh>
+      <mesh position={[0, 0.88, 0.022]} raycast={() => null}>
+        <planeGeometry args={[L, 0.025]} />
+        <meshStandardMaterial color="#c9a45a" roughness={0.7} />
+      </mesh>
+      <mesh position={[0, 0.92, 0.03]} raycast={() => null}>
+        <boxGeometry args={[L, 0.05, 0.05]} />
+        <meshStandardMaterial color={MADERA} roughness={0.7} />
+      </mesh>
+      {/* Cornisa de yeso y, encima, la solera de madera donde se apoyan las vigas */}
+      <mesh position={[0, TECHO - 0.32, 0.05]} raycast={() => null}>
+        <boxGeometry args={[L, 0.12, 0.1]} />
+        <meshStandardMaterial color={CREMA} roughness={0.8} />
+      </mesh>
+      <mesh position={[0, TECHO - 0.13, 0.1]} raycast={() => null}>
+        <boxGeometry args={[L, 0.26, 0.2]} />
+        <meshStandardMaterial color={MADERA_VIGA} roughness={0.8} />
+      </mesh>
+    </group>
+  )
+}
+
+// Techo de tablas con vigas de madera a lo ancho de la sala, cada 1,1 m
+const VIGAS = Array.from({ length: Math.floor(LARGO_SALA / 1.1) }, (_, i) => -MEDIO_Z + 0.55 + i * 1.1 + ((LARGO_SALA % 1.1) / 2))
+function Techo() {
+  const vigas = useRef()
+  useEffect(() => {
+    const m = new THREE.Matrix4()
+    VIGAS.forEach((z, i) => vigas.current.setMatrixAt(i, m.makeTranslation(0, TECHO - 0.12, z)))
+    vigas.current.instanceMatrix.needsUpdate = true
+  }, [])
+  return (
+    <group>
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, TECHO, 0]} raycast={() => null}>
+        <planeGeometry args={[ANCHO_SALA, LARGO_SALA]} />
+        <meshStandardMaterial color="#8a6442" roughness={0.9} />
+      </mesh>
+      <instancedMesh ref={vigas} args={[null, null, VIGAS.length]} raycast={() => null}>
+        <boxGeometry args={[ANCHO_SALA, 0.24, 0.18]} />
+        <meshStandardMaterial color={MADERA_VIGA} roughness={0.8} />
+      </instancedMesh>
     </group>
   )
 }
 
 export function ParedesYPiso() {
   const pared = useMemo(texturaPared, [])
-  const piso = usePisoMadera(RADIO_SALA * 2)
+  const piso = usePisoMadera(LARGO_SALA)
+  // el piso es rectangular: la textura se repite igual a lo ancho y a lo largo (no se estira)
+  const geoPiso = useMemo(() => {
+    const g = new THREE.PlaneGeometry(ANCHO_SALA, LARGO_SALA)
+    const uv = g.attributes.uv
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (ANCHO_SALA / LARGO_SALA))
+    return g
+  }, [])
+  useEffect(() => () => geoPiso.dispose(), [geoPiso])
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[RADIO_SALA, 64]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} geometry={geoPiso}>
         {/* Piso de madera de verdad (pisoMadera.js); un poco más claro para que la sala no se vea oscura */}
         <meshStandardMaterial {...piso} color="#f2e6d8" normalScale={[0.6, 0.6]} />
       </mesh>
-      {/* Pared con papel tapiz */}
-      <mesh position={[0, TECHO / 2, 0]}>
-        <cylinderGeometry args={[RADIO_SALA, RADIO_SALA, TECHO, 96, 1, true]} />
-        <meshStandardMaterial map={pared} side={THREE.BackSide} roughness={0.95} />
-      </mesh>
+      {NOMBRES_PAREDES.map((p) => (
+        <Pared key={p} pared={p} textura={pared} />
+      ))}
       <Molduras />
-      {/* Zócalo de madera y moldura */}
-      <mesh position={[0, 0.45, 0]}>
-        <cylinderGeometry args={[RADIO_SALA - 0.03, RADIO_SALA - 0.03, 0.9, 64, 1, true]} />
-        <meshStandardMaterial color={MADERA_CLARA} side={THREE.BackSide} />
-      </mesh>
-      <mesh position={[0, 0.92, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[RADIO_SALA - 0.04, 0.03, 6, 96]} />
-        <meshStandardMaterial color={MADERA} />
-      </mesh>
-      {/* Cornisa */}
-      <mesh position={[0, TECHO - 0.15, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[RADIO_SALA - 0.06, 0.09, 6, 96]} />
-        <meshStandardMaterial color={CREMA} />
-      </mesh>
-      {/* Techo, con una claraboya al centro */}
-      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, TECHO, 0]}>
-        <ringGeometry args={[CLARABOYA + 0.12, RADIO_SALA, 96]} />
-        <meshStandardMaterial color="#e6dcc8" side={THREE.DoubleSide} />
-      </mesh>
-      <Claraboya />
-      {VENTANAS.map((az) => (
-        <Ventana key={az} az={az} />
+      <Techo />
+      {VENTANAS.map((v) => (
+        <Ventana key={v.pared + v.s} {...v} />
       ))}
     </group>
   )
@@ -212,12 +261,10 @@ export function ParedesYPiso() {
 
 // ---- Columnas, luces y mesa de exhibición (modelos de Wilmer, scripts/museo-columna-luces.py) ----
 // Las copias de cada modelo van unidas en una sola malla por material, para no recargar las gafas.
-const R_COLUMNA = RADIO_SALA - 0.34
 const MODELOS = `${import.meta.env.BASE_URL}modelos/`
-// Plafones del techo: un anillo de seis alrededor de la claraboya
-const PLAFONES = [30, 90, 150, 210, 270, 330].map((az) => [az, 4.2])
-// Focos de riel: uno por cuadro, a 1,5 m de la pared, apuntando al cuadro
-const R_FOCO = RADIO_SALA - 1.5
+// Lámparas: dos filas de tres, colgadas bajo las vigas
+const ALTO_LAMPARA = TECHO - 0.24
+const LAMPARAS = [-2.8, 2.8].flatMap((x) => [-4.4, 0, 4.4].map((z) => [x, z]))
 
 const MATERIAL_LUZ = new THREE.MeshBasicMaterial({ color: '#fff3d6', toneMapped: false })
 
@@ -239,12 +286,15 @@ function Copias({ archivo, matrices }) {
   return mallas.map((m, i) => <mesh key={i} geometry={m.geometry} material={m.material} raycast={() => null} />)
 }
 
-const enPolar = (az, r, y) => new THREE.Matrix4().makeRotationY(-rad(az)).setPosition(...polar(az, r, y))
-const M_COLUMNAS = COLUMNAS.map((az) => enPolar(az, R_COLUMNA, 0))
-const M_PLAFONES = PLAFONES.map(([az, r]) => enPolar(az, r, TECHO))
-// el foco del modelo apunta a +X, a lo largo del riel: un cuarto de vuelta, y apunta a la pared
+const M_COLUMNAS = COLUMNAS.map(([x, z]) => new THREE.Matrix4().makeRotationY(Math.atan2(-x, -z)).setPosition(x, 0, z))
+const M_PLAFONES = LAMPARAS.map(([x, z]) => new THREE.Matrix4().makeTranslation(x, ALTO_LAMPARA, z))
+// Focos de riel: uno por cuadro, a 1,5 m de la pared, apuntando al cuadro.
+// El foco del modelo apunta a +X, a lo largo del riel: un cuarto de vuelta, y apunta a la pared
 const CUARTO = new THREE.Matrix4().makeRotationY(Math.PI / 2)
-const M_FOCOS = MUSEO_CUADROS.map((c) => enPolar(c.az, R_FOCO, TECHO).multiply(CUARTO))
+const M_FOCOS = MUSEO_CUADROS.map((c, i) => {
+  const { pared, s } = lugarCuadro(i)
+  return matrizEnPared(pared, s, 1.5, ALTO_LAMPARA).multiply(CUARTO)
+})
 
 function ColumnasYLuces() {
   return (
@@ -256,9 +306,9 @@ function ColumnasYLuces() {
   )
 }
 
-function Banca({ az, r }) {
+function Banca({ position, rotation }) {
   return (
-    <group position={polar(az, r)} rotation={haciaCentro(az + 180)}>
+    <group position={position} rotation={rotation}>
       <mesh position={[0, 0.45, 0]}>
         <boxGeometry args={[1.5, 0.07, 0.42]} />
         <meshStandardMaterial color={MADERA_CLARA} />
@@ -278,9 +328,9 @@ const IDENTIDAD = [new THREE.Matrix4()]
 const MESA = { tapa: 0.995, abajo: 0.757, arriba: 1.675, ancho: 0.868, frente: 0.48 }
 
 // Vitrina: la mesa de exhibición, vidrio y un objeto dentro (réplica, sin afirmar que sea pieza original). Al tocarla, habla.
-function Vitrina({ az, r, titulo, onClick, ficha, children }) {
+function Vitrina({ pared, s, dentro, titulo, onClick, ficha, children }) {
   return (
-    <group position={polar(az, r)} rotation={haciaCentro(az)}>
+    <group {...enPared(pared, s, dentro)}>
       {ficha && <Ficha it={ficha} position={[-FICHA_LADO, 1.0, 0.15]} rotation={[0, 0.35, 0]} />}
       <group
         onClick={(e) => {
@@ -304,19 +354,18 @@ function Vitrina({ az, r, titulo, onClick, ficha, children }) {
   )
 }
 
-// ---- Ventanas y claraboya: luz de día, para que la sala no parezca cerrada ----
-// Ventanas altas con arco, de madera blanca, entre las puertas del frente. Por el vidrio se ve Quito (un trozo de la
-// foto de la Cima de la Libertad en cada ventana). Son planos: no abren la pared.
-const VENTANA = { ancho: 1.15, abajo: 1.05, alto: 2.75 } // alto del rectángulo; encima va el arco
-const CLARABOYA = 1.5
-function formaVentana(ancho, alto, margen = 0) {
-  const w = ancho / 2 - margen
+// ---- Ventanas: luz de día, para que la sala no parezca cerrada ----
+// Ventanas altas con arco, hondas como en las paredes de adobe, con marco y cuadrícula de madera y postigos abiertos.
+// Por el vidrio se ve Quito: un trozo de la foto de la Cima de la Libertad en cada ventana (src/sala.js, vista).
+const VENTANA = { ancho: 1.15, abajo: 1.05, alto: 2.6 } // alto del rectángulo; encima va el arco
+function formaVentana(ancho, alto) {
+  const w = ancho / 2
   const s = new THREE.Shape()
-  s.moveTo(-w, margen)
-  s.lineTo(w, margen)
+  s.moveTo(-w, 0)
+  s.lineTo(w, 0)
   s.lineTo(w, alto)
   s.absarc(0, alto, w, 0, Math.PI, false)
-  s.lineTo(-w, margen)
+  s.lineTo(-w, 0)
   return s
 }
 function useVistaQuito() {
@@ -332,30 +381,31 @@ function useVistaQuito() {
   }, [])
   return tex
 }
-const MADERA_BLANCA = '#efe8da'
-// dónde empieza (a lo ancho, 0..1) el trozo de foto de cada ventana: entre los letreros de los volcanes
-const RECORTE_VENTANA = [0.11, 0.31, 0.56, 0.85]
-function Ventana({ az }) {
+const MADERA_VENTANA = '#5b3b22'
+const OCULTO = new THREE.MeshBasicMaterial({ visible: false })
+function Ventana({ pared, s, vista: recorte }) {
   const vista = useVistaQuito()
   const { ancho, abajo, alto } = VENTANA
-  const [vidrio, marco] = useMemo(() => {
-    const v = new THREE.ShapeGeometry(formaVentana(ancho - 0.16, alto - 0.08, 0), 24)
-    const m = formaVentana(ancho, alto, 0)
-    m.holes.push(formaVentana(ancho - 0.16, alto - 0.08, 0))
+  const [vidrio, marco, hondo] = useMemo(() => {
+    const v = new THREE.ShapeGeometry(formaVentana(ancho - 0.16, alto - 0.08), 24)
+    const m = formaVentana(ancho, alto)
+    m.holes.push(formaVentana(ancho - 0.16, alto - 0.08))
     const mg = new THREE.ExtrudeGeometry(m, { depth: 0.08, bevelEnabled: false, curveSegments: 24 })
-    return [v, mg]
+    // el hueco en el adobe: solo los lados de la forma extruida (las tapas no se dibujan)
+    const h = new THREE.ExtrudeGeometry(formaVentana(ancho, alto), { depth: GROSOR_PARED, bevelEnabled: false, curveSegments: 24 })
+    return [v, mg, h]
   }, [ancho, alto])
-  // la foto (plana, con los nombres de los volcanes arriba) se reparte entre las cuatro ventanas, de izquierda a
-  // derecha; cada una muestra la ciudad y el horizonte, sin los letreros
+  // la foto (plana, con los nombres de los volcanes arriba) se reparte entre las ventanas; cada una muestra la ciudad
+  // y el horizonte, sin los letreros
   const mapa = useMemo(() => {
     if (!vista) return null
     const t = vista.clone()
     t.repeat.set(0.12, 0.44)
-    t.offset.set(RECORTE_VENTANA[VENTANAS.indexOf(az)] ?? 0.3, 0.3)
+    t.offset.set(recorte, 0.3)
     t.needsUpdate = true
     return t
-  }, [vista, az])
-  useEffect(() => () => [vidrio, marco].forEach((g) => g.dispose()), [vidrio, marco])
+  }, [vista, recorte])
+  useEffect(() => () => [vidrio, marco, hondo].forEach((g) => g.dispose()), [vidrio, marco, hondo])
   // las UV de ShapeGeometry van en metros: se pasan a 0..1
   useMemo(() => {
     const p = vidrio.attributes.position
@@ -366,73 +416,51 @@ function Ventana({ az }) {
     uv.needsUpdate = true
   }, [vidrio, ancho, alto])
   const barras = (alto - 0.08 + (ancho - 0.16) / 2) / 2
+  const fondo = -GROSOR_PARED + 0.12 // el vidrio va hacia afuera, en el fondo del hueco
+  const hoja = { ancho: ancho / 2, alto: alto * 0.92 }
   return (
-    <group position={polar(az, RADIO_SALA - 0.03, abajo)} rotation={haciaCentro(az)}>
-      <mesh geometry={vidrio} position={[0, 0.04, 0.005]} raycast={() => null}>
-        {/* con key: el material se rehace al llegar la foto (si no, se queda sin textura, en blanco) */}
-        <meshBasicMaterial key={mapa ? 'foto' : 'cielo'} map={mapa} color={mapa ? '#ffffff' : '#bcd6e6'} toneMapped={false} />
-      </mesh>
-      <mesh geometry={marco} raycast={() => null}>
-        <meshStandardMaterial color={MADERA_BLANCA} roughness={0.55} />
-      </mesh>
-      {/* Parteluz y travesaños */}
-      <mesh position={[0, barras + 0.04, 0.05]} raycast={() => null}>
-        <boxGeometry args={[0.045, barras * 2, 0.04]} />
-        <meshStandardMaterial color={MADERA_BLANCA} roughness={0.55} />
-      </mesh>
-      {[0.33, 0.66].map((k) => (
-        <mesh key={k} position={[0, 0.04 + (alto - 0.08) * k, 0.05]} raycast={() => null}>
-          <boxGeometry args={[ancho - 0.16, 0.04, 0.04]} />
-          <meshStandardMaterial color={MADERA_BLANCA} roughness={0.55} />
+    <group {...enPared(pared, s, 0, abajo)}>
+      <mesh geometry={hondo} position={[0, 0, -GROSOR_PARED]} material={[OCULTO, MATERIAL_HUECO]} raycast={() => null} />
+      <group position={[0, 0, fondo]}>
+        <mesh geometry={vidrio} position={[0, 0.04, 0.005]} raycast={() => null}>
+          {/* con key: el material se rehace al llegar la foto (si no, se queda sin textura, en blanco) */}
+          <meshBasicMaterial key={mapa ? 'foto' : 'cielo'} map={mapa} color={mapa ? '#ffffff' : '#bcd6e6'} toneMapped={false} />
         </mesh>
+        <mesh geometry={marco} raycast={() => null}>
+          <meshStandardMaterial color={MADERA_VENTANA} roughness={0.7} />
+        </mesh>
+        {/* Cuadrícula de madera */}
+        <mesh position={[0, barras + 0.04, 0.05]} raycast={() => null}>
+          <boxGeometry args={[0.04, barras * 2, 0.04]} />
+          <meshStandardMaterial color={MADERA_VENTANA} roughness={0.7} />
+        </mesh>
+        {[0.25, 0.5, 0.75].map((k) => (
+          <mesh key={k} position={[0, 0.04 + (alto - 0.08) * k, 0.05]} raycast={() => null}>
+            <boxGeometry args={[ancho - 0.16, 0.035, 0.04]} />
+            <meshStandardMaterial color={MADERA_VENTANA} roughness={0.7} />
+          </mesh>
+        ))}
+      </group>
+      {/* Postigos de madera, abiertos contra los lados del hueco */}
+      {[-1, 1].map((lado) => (
+        <group key={lado} position={[(lado * ancho) / 2, 0.05, -0.02]} rotation={[0, lado * 1.45, 0]}>
+          <mesh position={[(-lado * hoja.ancho) / 2, hoja.alto / 2, 0]} raycast={() => null}>
+            <boxGeometry args={[hoja.ancho, hoja.alto, 0.04]} />
+            <meshStandardMaterial color={MADERA} roughness={0.75} />
+          </mesh>
+          {[0.27, 0.73].map((k) => (
+            <mesh key={k} position={[(-lado * hoja.ancho) / 2, hoja.alto * k, 0.025]} raycast={() => null}>
+              <boxGeometry args={[hoja.ancho - 0.12, hoja.alto * 0.38, 0.015]} />
+              <meshStandardMaterial color={MADERA_CLARA} roughness={0.75} />
+            </mesh>
+          ))}
+        </group>
       ))}
       {/* Alféizar */}
-      <mesh position={[0, -0.03, 0.08]} raycast={() => null}>
-        <boxGeometry args={[ancho + 0.14, 0.06, 0.2]} />
-        <meshStandardMaterial color={MADERA_BLANCA} roughness={0.55} />
+      <mesh position={[0, -0.03, 0.04]} raycast={() => null}>
+        <boxGeometry args={[ancho + 0.2, 0.06, 0.16]} />
+        <meshStandardMaterial color={MADERA} roughness={0.7} />
       </mesh>
-    </group>
-  )
-}
-
-// Claraboya: un óvalo de cielo en el centro del techo, con un marco de madera y travesaños en cruz
-function Claraboya() {
-  const cielo = useMemo(() => {
-    const c = document.createElement('canvas')
-    c.width = c.height = 256
-    const g = c.getContext('2d')
-    const r = g.createRadialGradient(128, 128, 10, 128, 128, 128)
-    r.addColorStop(0, '#f4f8fb')
-    r.addColorStop(0.6, '#bfd9ee')
-    r.addColorStop(1, '#9cc3e3')
-    g.fillStyle = r
-    g.fillRect(0, 0, 256, 256)
-    const t = new THREE.CanvasTexture(c)
-    t.colorSpace = THREE.SRGBColorSpace
-    return t
-  }, [])
-  useEffect(() => () => cielo.dispose(), [cielo])
-  return (
-    <group position={[0, TECHO, 0]} rotation={[Math.PI / 2, 0, 0]}>
-      <mesh position={[0, 0, -0.3]} raycast={() => null}>
-        <circleGeometry args={[CLARABOYA, 64]} />
-        <meshBasicMaterial map={cielo} toneMapped={false} side={THREE.DoubleSide} />
-      </mesh>
-      {/* Pozo de la claraboya y su marco */}
-      <mesh position={[0, 0, -0.15]} rotation={[Math.PI / 2, 0, 0]} raycast={() => null}>
-        <cylinderGeometry args={[CLARABOYA, CLARABOYA, 0.3, 64, 1, true]} />
-        <meshStandardMaterial color="#e6dcc8" side={THREE.BackSide} />
-      </mesh>
-      <mesh raycast={() => null}>
-        <torusGeometry args={[CLARABOYA + 0.04, 0.08, 8, 96]} />
-        <meshStandardMaterial color={MADERA_BLANCA} roughness={0.5} />
-      </mesh>
-      {[0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4].map((a) => (
-        <mesh key={a} position={[0, 0, -0.27]} rotation={[0, 0, a]} raycast={() => null}>
-          <boxGeometry args={[CLARABOYA * 2, 0.05, 0.05]} />
-          <meshStandardMaterial color={MADERA_BLANCA} roughness={0.5} />
-        </mesh>
-      ))}
     </group>
   )
 }
@@ -466,11 +494,12 @@ function Craneo() {
   )
 }
 
-function CuadroGaleria({ c }) {
+function CuadroGaleria({ c, i }) {
   const abrir = useStore((s) => s.abrirInfoMuseo)
   const [hover, setHover] = useState(false)
+  const { pared, s } = lugarCuadro(i)
   return (
-    <group position={polar(c.az, RADIO_SALA - 0.07, 1.85)} rotation={haciaCentro(c.az)}>
+    <group {...enPared(pared, s, 0.07, 1.85)}>
       <group
         scale={hover ? 1.03 : 1}
         onPointerOver={(e) => {
@@ -503,14 +532,16 @@ const LETRA_FICHA = 0.042
 function PanelCuadro() {
   const id = useStore((s) => s.infoMuseo)
   const cerrar = useStore((s) => s.cerrarInfoMuseo)
-  const c = MUSEO_CUADROS.find((x) => x.id === id)
+  const i = MUSEO_CUADROS.findIndex((x) => x.id === id)
+  const c = MUSEO_CUADROS[i]
   if (!c) return null
+  const { pared, s } = lugarCuadro(i)
   // alto según el largo del texto (unos 44 caracteres por línea con esta letra)
   const lineas = Math.ceil((c.texto?.length ?? 0) / 44) + 1
   const alto = 0.28 + lineas * LETRA_FICHA * 1.3 + 0.14
   const izq = -ANCHO_FICHA / 2 + 0.06
   return (
-    <group position={polar(c.az, RADIO_SALA - 1.0, 1.3)} rotation={haciaCentro(c.az)}>
+    <group {...enPared(pared, s, 1.0, 1.3)}>
       <group rotation={[-0.45, 0, 0]}>
         <group position={[0, -alto / 2, 0]}>
           <Panel ancho={ANCHO_FICHA} alto={alto} radio={0.05} position={[0, 0, -0.01]} />
@@ -544,46 +575,45 @@ function PanelCuadro() {
 }
 
 export default function SalaMobiliario() {
+  const titulo = enPared('atras', 0, 0.06, 3.65)
   return (
     <group>
       <ParedesYPiso />
-      {/* Columnas entre puertas y a los lados de la galería, y luces del techo */}
+      {/* Columnas en las esquinas, lámparas y focos de los cuadros */}
       <ColumnasYLuces />
 
-      {MUSEO_CUADROS.map((c) => (
-        <CuadroGaleria key={c.id} c={c} />
+      {MUSEO_CUADROS.map((c, i) => (
+        <CuadroGaleria key={c.id} c={c} i={i} />
       ))}
       <PanelCuadro />
-      <mesh position={polar(180, RADIO_SALA - 0.2, 3.5)} rotation={haciaCentro(180)}>
-        <planeGeometry args={[3.2, 0.3]} />
-        <meshBasicMaterial color="#3a2a1c" />
-      </mesh>
-      <Text font={FONT_BOLD} fontSize={0.17} position={polar(180, RADIO_SALA - 0.21, 3.5)} rotation={haciaCentro(180)} color="#E8B84A" anchorX="center" anchorY="middle">
-        Galería de la Independencia
-      </Text>
+      <group {...titulo}>
+        <mesh>
+          <planeGeometry args={[3.2, 0.3]} />
+          <meshBasicMaterial color="#3a2a1c" />
+        </mesh>
+        <Text font={FONT_BOLD} fontSize={0.17} position={[0, 0, 0.01]} color="#E8B84A" anchorX="center" anchorY="middle">
+          Galería de la Independencia
+        </Text>
+      </group>
 
-      {/* Sucre de pie a un lado de su retrato (az 161,5): cuando te acercas, te saluda */}
-      <SucreMuseo position={polar(171, RADIO_SALA - 1.1)} rotation={haciaCentro(171)} dice={loc.item(SUCRE_MUSEO)} />
-
-      {/* Bolívar a un lado de su retrato (az 124,5), hacia su carta a Sucre: cuenta lo de su cuadro */}
+      {/* Los personajes van a la derecha de su cuadro: Sucre entre su retrato y su carta, Bolívar en la esquina entre
+          su retrato y su carta, Mariana a la derecha del suyo. Cuando te acercas, te saludan o te cuentan. */}
+      <SucreMuseo {...enPared('atras', -1.1, 1.1)} dice={loc.item(SUCRE_MUSEO)} />
       <BolivarMuseo
-        position={polar(133.5, RADIO_SALA - 1.1)}
-        rotation={haciaCentro(133.5)}
+        position={[MEDIO_X - 1.2, 0, MEDIO_Z - 1.2]}
+        rotation={haciaCentro(135)}
         dice={loc.item(MUSEO_CUADROS.find((x) => x.id === 'museo-bolivar'))}
       />
-
-      {/* Mariana Carcelén a la derecha de su retrato (az 198,5), mirando desde el centro. Todos los personajes de la
-          galería van a la derecha de su cuadro: Sucre (161,5 → 171), Bolívar (124,5 → 133,5), Mariana (→ 208) */}
-      <MarianaMuseo position={polar(208, RADIO_SALA - 1.1)} rotation={haciaCentro(208)} />
+      <MarianaMuseo {...enPared('atras', 3.3, 1.1)} />
 
       {BANCAS.map((b) => (
-        <Banca key={b.az} {...b} />
+        <Banca key={b.id} {...b} />
       ))}
 
-      <Vitrina {...VITRINAS[0]} titulo="El cráneo de Sucre (representación)" ficha={CRANEO_SUCRE} onClick={() => alternar(loc.item(CRANEO_SUCRE))}>
+      <Vitrina {...VITRINA_CRANEO} titulo="El cráneo de Sucre (representación)" ficha={CRANEO_SUCRE} onClick={() => alternar(loc.item(CRANEO_SUCRE))}>
         <Craneo />
       </Vitrina>
-      {/* La espada de Bolívar, al fondo entre las bancas y de frente al centro: se puede tomar con la mano */}
+      {/* La espada de Bolívar, delante de la galería y de frente al centro: se puede tomar con la mano */}
       <EspadaBolivar />
     </group>
   )

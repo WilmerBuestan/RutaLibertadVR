@@ -125,6 +125,15 @@ function useTextura(sitio, archivo, cilindrica, horizonte) {
           t.anisotropy = 4
           const { width, height } = t.image
           fondo = fondoDifuso(t.image, GRADOS, 2 * Math.PI * (height / width), horizonte)
+          // Si hay una versión completada con IA (scripts/completar-360.py), el techo y el piso salen de ahí en vez
+          // del relleno borroso. La foto real sigue encima, igual.
+          new THREE.TextureLoader().load(url.replace(/\.jpg$/, '-completa.jpg'), (c) => {
+            if (!vivo) return c.dispose()
+            c.colorSpace = THREE.SRGBColorSpace
+            fondo?.dispose()
+            fondo = c
+            setEstado((e) => (e.tex === t ? { ...e, fondo: c, completa: true } : e))
+          })
         } else {
           // Si el horizonte de la foto no está a media altura, se corre para que quede al nivel de los ojos
           t.offset.y = 0.5 - (sitio.horizonte ?? 0.5)
@@ -604,7 +613,7 @@ export default function Panorama({ sitioId }) {
   const enInicio = !rec || sala.id === rec.inicio
   const archivo = sala ? sala.foto : sitio.panorama
   const horizonte = sala?.cilindrica ? (sala.horizonte ?? HORIZONTE_CILINDRICA) : 0.5
-  const { tex, real, fondo } = useTextura(sitio, archivo, !!sala?.cilindrica, horizonte)
+  const { tex, real, fondo, completa } = useTextura(sitio, archivo, !!sala?.cilindrica, horizonte)
   const lista = hotspotsDeSala(sitio, sala?.id)
   const geo = useMemo(() => {
     const g = new THREE.SphereGeometry(40, 64, 40)
@@ -706,7 +715,8 @@ export default function Panorama({ sitioId }) {
         <Escenario sitio={sitio} />
       ) : hueco ? (
         <>
-          <PisoMadera rHueco={hueco.r} rFin={hueco.rFin} />
+          {/* con la foto completada con IA, el piso ya está en la foto */}
+          {!completa && <PisoMadera rHueco={hueco.r} rFin={hueco.rFin} />}
           <Cordon />
         </>
       ) : (

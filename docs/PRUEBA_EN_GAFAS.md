@@ -36,7 +36,7 @@ Con la Quest conectada por Link, abre `http://localhost:8080` en Chrome o Edge d
 - Rayo del control (o la mano con hand tracking) apuntando a una puerta o punto + gatillo / pellizco.
 - **Joystick izquierdo**: caminar (en la sala y en el mirador; en las demás fotos 360° no se camina).
 - **Joystick derecho**: girar a saltos de 30°. Se puede usar sentado.
-- **Voz: sí / no** en el Pasaporte; **Escuchar** en el panel del guía. Tocar un cuadro o un punto de una foto ya lo lee.
+- **Voz: sí / no** y **Música: sí / no** en el Pasaporte; **Escuchar** en el panel del guía. Tocar un cuadro o un punto de una foto ya lo lee.
 - **Espada:** acerca la mano y aprieta el botón lateral; al soltarlo vuelve a su vitrina.
 - **Salir:** la puerta verde "Salida" de la sala termina la visita en las gafas.
 - Revisar en las gafas: si caminar marea a alguien (se puede bajar `VELOCIDAD` en `src/components/Jugador.jsx`).
