@@ -29,6 +29,7 @@ const el = new THREE.Vector3()
 function PersonajeGaleria({ estilo, voz, dice, alto = 2.0, casa, paseo = [], demora = 0 }) {
   const mover = useRef()
   const cerca = useRef(false)
+  const enSitio = useRef(false) // mientras carga está en el (0, 0), donde también empieza la cámara: no es que lo visites
   const [boton, setBoton] = useState(false)
   const [saludos, setSaludos] = useState(0)
   const [parado, setParado] = useState(null) // [x, z] donde se detuvo al verte, o null
@@ -51,7 +52,7 @@ function PersonajeGaleria({ estilo, voz, dice, alto = 2.0, casa, paseo = [], dem
   }, [quieto, paso, hablando, parado, demora])
 
   useFrame((s) => {
-    if (!mover.current) return
+    if (!mover.current || !enSitio.current) return
     const cam = s.gl.xr.isPresenting ? s.gl.xr.getCamera() : s.camera
     cam.getWorldPosition(yo)
     mover.current.getWorldPosition(el)
@@ -76,7 +77,10 @@ function PersonajeGaleria({ estilo, voz, dice, alto = 2.0, casa, paseo = [], dem
       moverRef={mover}
       irA={parado ?? puntos[paso % puntos.length]}
       velocidad={0.6}
-      onLlegada={() => setQuieto(true)}
+      onLlegada={() => {
+        enSitio.current = true
+        setQuieto(true)
+      }}
       saludar={saludos}
       onClick={() => alternar(dice)}
     >

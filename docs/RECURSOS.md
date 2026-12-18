@@ -93,13 +93,15 @@ Deja lo que bajes de Mixamo en `recursos-fuente/modelos/sucreT/` y júntalo igua
 como original y salida `public/modelos/sucre.glb`.
 
 **Mariana Carcelén** (ya hecha): `public/modelos/mariana.glb`. Su vestido largo se deformaba con las piernas, así que
-se junta con `--falda` (la falda y los zapatos los mueve la cadera) y sin animación de caminar:
+se junta con `--falda` (la falda la mueve la cadera y el ruedo sigue un poco a los muslos; los zapatos dan pasos cortos
+que siempre tocan el piso) y `--suave` (menos braceo y menos vaivén al caminar). Camina con el `Walking` de Calderón:
 
 ```bash
 blender -b --factory-startup -P scripts/juntar-mixamo.py -- public/modelos/mariana.glb \
   recursos-fuente/modelos/mariana-original.glb \
   "recursos-fuente/modelos/marianacarcelen/mariana carcelen.fbx:idle" \
-  recursos-fuente/modelos/calderonT/Talking.fbx:talk --falda
+  recursos-fuente/modelos/calderonT/Talking.fbx:talk \
+  recursos-fuente/modelos/calderonT/Walking.fbx:walk --falda --suave
 ```
 
 **Simón Bolívar** (ya hecho): `public/modelos/bolivar.glb`. Su animación de parado es la de su FBX de Mixamo; caminar,

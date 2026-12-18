@@ -748,3 +748,13 @@ Pedido de Wilmer. Cambios:
   Se ajusta con `ACLARAR` y `LUZ_PERSONA`. También vale para las figuras simples (Manuela y el guardia), y los
   paseantes de la plaza se aclararon en `Paseantes.jsx`.
 - Un modelo nuevo de personaje no necesita nada especial: `Avatar.jsx` lo aclara al cargarlo.
+
+## 2026-12-18 · Mariana camina de verdad
+- Se movía raro porque su modelo no tenía animación de caminar: desde que pasea por las Galerías, cruzaba la sala en
+  pose quieta, deslizándose con un balanceo rápido hecho por código.
+- `juntar-mixamo.py`: ahora usa el "Walking" de Calderón con `--falda --suave`. La falda se mece con los muslos, los
+  zapatos dan pasos cortos, el más bajo siempre toca el piso y el avance es el de esos pasos, para que no patinen.
+- Nuevo `paso` en `ESTILOS` (Avatar.jsx): ritmo al caminar de cada personaje. Mariana usa 0,85.
+- Los cuatro personajes de las Galerías aparecían en el centro del museo y cruzaban las paredes hasta su sala: mientras
+  cargaban estaban en el (0, 0), donde también empieza la cámara, y creían tener al visitante al lado. Ahora no
+  reaccionan hasta estar en su nicho (`enSitio` en `PersonajeGaleria`, Anfitrion.jsx).

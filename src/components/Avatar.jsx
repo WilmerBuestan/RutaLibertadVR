@@ -96,11 +96,13 @@ export const ESTILOS = {
     sombrero: '#1a1210',
     tipo: 'pelo',
     // Mariana Carcelén: modelo hecho con IA, con esqueleto de Mixamo; 1,75 m × 0,914 = 1,60 m. Su "idle" es el de
-    // Mixamo y "talk" el de Calderón (mismo esqueleto). Sin caminar: con el vestido largo las piernas lo atraviesan;
-    // al hacerse a un lado se desliza con balanceo. La falda la mueve solo la cadera (juntar-mixamo.py --falda).
+    // Mixamo; "talk" y "walk" son los de Calderón (mismo esqueleto). Con el vestido largo camina con pasos cortos y
+    // la falda se mece con los muslos (juntar-mixamo.py --falda --suave).
     modelo: 'mariana.glb',
     escala: 0.914,
-    brazos: { abrir: 14, adelante: 18 }, // que las manos no se metan en la falda
+    // que las manos no se metan en la falda (andando: lo que se adelantan al caminar)
+    brazos: { abrir: 14, adelante: 18, andando: 4 },
+    paso: 0.85, // camina sin prisa: ritmo de los pasos (y del avance, así los pies no patinan)
     giro: 0,
     quieto: 'idle',
     hablando: 'talk',
@@ -436,8 +438,12 @@ function Modelo({ e, hablando, caminando, bucle, saludando, sentado, ritmo = 1, 
     })
     return h.izq && h.der ? h : null
   }, [copia, e.brazos])
-  useFrame(() => {
+  const haciaAdelante = useRef(e.brazos?.adelante ?? 0)
+  useFrame((_, dt) => {
     if (!huesosBrazo || !raiz.current) return
+    // al caminar el braceo ya lleva las manos adelante: se cambia poco a poco para que no salte
+    const meta = caminando ? (e.brazos.andando ?? e.brazos.adelante) : e.brazos.adelante
+    haciaAdelante.current += (meta - haciaAdelante.current) * Math.min(1, dt * 5)
     raiz.current.getWorldQuaternion(qRaiz)
     adelante.set(0, 0, 1).applyQuaternion(qRaiz) // hacia donde mira el personaje
     costado.set(1, 0, 0).applyQuaternion(qRaiz)
@@ -445,7 +451,7 @@ function Modelo({ e, hablando, caminando, bucle, saludando, sentado, ritmo = 1, 
       const s = lado === 'izq' ? 1 : -1
       // giro en el mundo: abrir (alrededor del eje de adelante) y adelantar (alrededor del eje del costado)
       qGiro.setFromAxisAngle(adelante, THREE.MathUtils.degToRad(e.brazos.abrir * s))
-      qTmp.setFromAxisAngle(costado, THREE.MathUtils.degToRad(-e.brazos.adelante))
+      qTmp.setFromAxisAngle(costado, THREE.MathUtils.degToRad(-haciaAdelante.current))
       qGiro.premultiply(qTmp)
       // pasarlo al espacio del padre del hueso: q = padre⁻¹ · giro · padre · q
       hueso.parent.getWorldQuaternion(qPadreH)
@@ -630,7 +636,7 @@ export default function Avatar({
   const yaSaludo = useRef(false)
   const posicionado = useRef(false)
   const desvio = useRef(null) // [x, z] a donde se hizo a un lado (con apartarse), o null
-  const ritmo = hablando ? RITMO_HABLANDO : 1
+  const ritmo = (hablando ? RITMO_HABLANDO : 1) * (e.paso ?? 1)
   useEffect(() => {
     if (saludar > 0) setSaludando(true)
   }, [saludar])
