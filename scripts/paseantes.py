@@ -23,6 +23,9 @@ bpy.ops.import_scene.gltf(filepath=entrada)
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 pistas = {t.name: t for t in arm.animation_data.nla_tracks}
 arm.animation_data.action = None
+# si todas las pistas están apagadas cuando Blender arma la escena, no anima el esqueleto aunque se prendan después: el
+# primer tipo salía quieto (los hombres se deslizaban sin mover las piernas)
+pistas['walk'].mute = False
 obj = {o.name: o for o in bpy.data.objects if o.type == 'MESH'}
 
 def aligerar(o, caras):
@@ -105,6 +108,8 @@ for tipo, (base, manto, caras) in {'hombre': ('hombre', 'poncho', (2300, 420)), 
     pos, nor = np.array(pos), np.array(nor)
     print('TIPO', tipo, 'vértices', len(V), 'caras', len(idx) // 3, 'alto', round(float(pos[..., 1].max()), 2), 'piso', round(float(pos[..., 1].min()), 3),
           'partes', np.bincount([c[4] for c in V]).tolist())
+    camina = float(np.ptp(pos[:CUADROS['walk']], axis=0)[:, 2].max())
+    assert camina > .5, f'{tipo}: las piernas no se mueven ({camina:.2f} m)'
     uno = np.ones((*pos.shape[:2], 1))
     tipos[tipo] = {'vertices': len(V), 'indices': len(idx)}
     agregar(np.concatenate([pos, uno], -1).astype('<f2'))

@@ -1,12 +1,12 @@
-# Carreta de dos ruedas tirada por un caballo, con su carretero (de relleno hasta que Wilmer pase modelos).
+# Carreta de dos ruedas tirada por un caballo, con el banco del carretero (que va aparte: scripts/cochero.py).
 # Piezas con nombre para que la app las mueva (Carretas.jsx): 'rueda-izq' y 'rueda-der' giran en su eje;
 # 'pata-1'..'pata-4' se balancean desde la cadera; 'caballo' es el resto del caballo de relleno (con
-# 'pata-*' se esconde si hay caballo animado); 'cuerpo' es la carreta y el carretero. Mira hacia +z (adelante).
+# 'pata-*' se esconde si hay caballo animado); 'cuerpo' es la carga y el banco. Mira hacia +z (adelante).
 #
 #   blender -b --factory-startup -P scripts/carreta.py -- public/modelos/carreta.glb [modelo.glb]
 # Con modelo.glb (la «Wooden cart» de amanmelle, recursos-fuente/modelos/plaza grande/wooden_cart.glb) la caja y las
 # ruedas son las del modelo: se separan las caras de cada rueda (las que están en los extremos del eje) para que giren,
-# y se escala para que la rueda mida R. El carretero, los costales y el caballo de relleno se agregan igual.
+# y se escala para que la rueda mida R. El banco, los costales y el caballo de relleno se agregan igual.
 import bpy, bmesh, math, sys
 from mathutils import Vector
 
@@ -16,7 +16,7 @@ modelo = args[1] if len(args) > 1 else None
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 COLORES = {
-    'madera': (0.36, 0.22, 0.12), 'madera-clara': (0.55, 0.38, 0.22), 'hierro': (0.08, 0.08, 0.08),
+    'banco': (0.13, 0.075, 0.04), 'madera': (0.36, 0.22, 0.12), 'madera-clara': (0.55, 0.38, 0.22), 'hierro': (0.08, 0.08, 0.08),
     'caballo': (0.33, 0.2, 0.11), 'crin': (0.08, 0.06, 0.05), 'poncho': (0.55, 0.12, 0.1), 'piel': (0.62, 0.43, 0.3),
     'sombrero': (0.1, 0.08, 0.07), 'pantalon': (0.25, 0.22, 0.18), 'carga': (0.7, 0.6, 0.38),
 }
@@ -170,15 +170,10 @@ else:
 # carga: costales
 for i, (x, z) in enumerate([(-0.3, -0.7), (0.3, -0.6), (0, -0.05), (-0.25, 0.4), (0.3, 0.45)]):
     cuerpo.bola((x, R - BAJA + 0.55 + (i % 2) * 0.12, z), (0.3, 0.22, 0.38), 'carga')
-# carretero sentado adelante, con poncho y sombrero
-cuerpo.caja((0, R - BAJA + 0.55, 0.75), (0.4, 0.12, 0.4), 'madera')
-cuerpo.bola((0, R - BAJA + 1.0, 0.75), (0.3, 0.38, 0.22), 'poncho')
-cuerpo.bola((0, R - BAJA + 1.5, 0.78), (0.12, 0.14, 0.12), 'piel')
-cuerpo.cilindro_y((0, R - BAJA + 1.62, 0.78), 0.22, 0.03, 'sombrero')  # ala
-cuerpo.bola((0, R - BAJA + 1.68, 0.78), (0.11, 0.1, 0.11), 'sombrero')
-for sx in (-1, 1):
-    cuerpo.caja((sx * 0.13, R - BAJA + 0.55, 1.05), (0.13, 0.13, 0.5), 'pantalon')
-    cuerpo.caja((sx * 0.13, R - BAJA + 0.3, 1.3), (0.12, 0.5, 0.12), 'pantalon')
+# banco del carretero, apoyado en el piso de la caja (0,77 m); el carretero es public/modelos/cochero.glb (scripts/cochero.py)
+# el banco es alto para que el carretero vea (y se vea) por encima de las tablas, con su apoyo para los pies
+cuerpo.caja((0, 1.19, 0.56), (0.9, 0.84, 0.34), 'banco')
+cuerpo.caja((0, 0.96, 1.02), (0.9, 0.38, 0.36), 'banco')
 cuerpo.crear()
 # caballo de relleno (la app lo esconde cuando carga el caballo animado, public/modelos/caballo.glb)
 CZ = 3.2  # centro del caballo

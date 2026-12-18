@@ -24,7 +24,7 @@ const TELAS = {
   vino: ['#5a3350', [[0.03, 0.06, '#9a7a92'], [0.1, 0.11, '#9a7a92']]],
 }
 const tejidas = new Map()
-function tela(nombre) {
+export function tela(nombre) {
   if (tejidas.has(nombre)) return tejidas.get(nombre)
   const [fondo, franjas] = TELAS[nombre]
   const c = document.createElement('canvas')

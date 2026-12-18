@@ -6,11 +6,12 @@ import { DZ } from '../edificio.js'
 import { PLAZA_DATOS } from '../plaza.js'
 import { useAnimado, modelo } from './Animado.js'
 import { preparar } from '../mate.js'
+import { tela } from './Aguadores.jsx'
 
 // Carretas que dan la vuelta a la plaza por las calles (Venezuela, Espejo, García Moreno y Chile), una parada junto a
 // los portales y un jinete. La carreta es la «Wooden cart» de amanmelle armada con scripts/carreta.py (piezas 'rueda-izq', 'rueda-der', 'caballo' y
 // 'pata-*'); el caballo, la yunta de bueyes y el jinete son modelos animados (docs/CREDITOS.md). Mientras cargan se ve
-// el caballo de relleno de la carreta.
+// el caballo de relleno de la carreta. Cada una lleva su carretero con poncho y las riendas en las manos (scripts/cochero.py).
 const RUTA = modelo('carreta')
 const RADIO_RUEDA = 0.65
 const VELOCIDAD = 1.5 // m/s, al paso
@@ -85,7 +86,51 @@ function AlCargar({ hacer, children }) {
   return children
 }
 
-function Carreta({ inicio, parada, lado = 0, tiro = 'caballo' }) {
+// Carretero sentado en el banco: se mece con el andar de la carreta. Las riendas van de sus manos al freno del animal
+const COCHERO = modelo('cochero')
+const BANCO = [0, 1.61, 0.6]
+const MANO = [0.19, 1.85, 0.93]
+const FRENO = { caballo: [0.12, 1.6, 4.5], bueyes: [0.35, 1.3, 4.6] }
+const cuero = new THREE.MeshLambertMaterial({ color: '#3a2416', emissive: '#1a0f08' })
+function Cochero({ tiro, parado, poncho }) {
+  const { scene } = useGLTF(COCHERO)
+  const g = useRef()
+  const persona = useMemo(() => {
+    const c = preparar(scene.clone(true), 1.5)
+    c.getObjectByName('cochero-poncho').material = tela(poncho)
+    return c
+  }, [scene, poncho])
+  const riendas = useMemo(
+    () =>
+      [-1, 1].map((s) => {
+        const a = new THREE.Vector3(MANO[0] * s, MANO[1], MANO[2])
+        const b = new THREE.Vector3(FRENO[tiro][0] * s, FRENO[tiro][1], FRENO[tiro][2])
+        const medio = a.clone().lerp(b, 0.5)
+        medio.y -= 0.12 // cuelgan un poco
+        return new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, medio, b), 10, 0.009, 4)
+      }),
+    [tiro],
+  )
+  useEffect(() => () => riendas.forEach((x) => x.dispose()), [riendas])
+  useFrame(({ clock }) => {
+    if (!g.current) return
+    const t = clock.elapsedTime
+    const f = parado ? 0.25 : 1
+    g.current.rotation.set(Math.sin(t * 5.2) * 0.018 * f, Math.sin(t * 0.5) * 0.05, Math.sin(t * 2.6) * 0.025 * f)
+  })
+  return (
+    <>
+      <group ref={g} position={BANCO}>
+        <primitive object={persona} />
+      </group>
+      {riendas.map((x, i) => (
+        <mesh key={i} geometry={x} material={cuero} raycast={() => null} />
+      ))}
+    </>
+  )
+}
+
+function Carreta({ inicio, parada, lado = 0, tiro = 'caballo', poncho = 'rojo' }) {
   const { scene } = useGLTF(RUTA)
   const grupo = useRef()
   const piezas = useMemo(() => {
@@ -112,6 +157,9 @@ function Carreta({ inicio, parada, lado = 0, tiro = 'caballo' }) {
   return (
     <group ref={grupo}>
       <primitive object={piezas.c} />
+      <Suspense fallback={null}>
+        <Cochero tiro={tiro} parado={parada} poncho={poncho} />
+      </Suspense>
       <Suspense fallback={null}>
         <AlCargar hacer={piezas.esconder}>
           <Tiro nombre={tiro} z={tiro === 'bueyes' ? 3.4 : 3.2} parado={parada} />
@@ -140,15 +188,16 @@ export default function Carretas() {
   return (
     <group>
       <Carreta inicio={0} />
-      <Carreta inicio={L * 0.33} tiro="bueyes" />
-      <Carreta inicio={L * 0.66} />
+      <Carreta inicio={L * 0.33} tiro="bueyes" poncho="azul" />
+      <Carreta inicio={L * 0.66} poncho="vino" />
       <Suspense fallback={null}>
         <Jinete inicio={L * 0.5} />
       </Suspense>
       {/* una parada en la calle Chile, arrimada a la vereda de los portales, con el caballo comiendo */}
-      <Carreta inicio={L * 0.88} parada lado={1.9} />
+      <Carreta inicio={L * 0.88} parada lado={1.9} poncho="morado" />
     </group>
   )
 }
 
 useGLTF.preload(RUTA)
+useGLTF.preload(COCHERO)

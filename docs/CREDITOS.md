@@ -41,7 +41,9 @@ Si la licencia es CC-BY, el crédito es obligatorio. Las fotos 360° propias tam
 | `public/modelos/vaca.glb` | Vaca lechera | Por confirmar (Sketchfab, «milkcow») | Sketchfab | Por confirmar |
 | `public/modelos/buho.glb` | Búho volando | Por confirmar (Sketchfab, «owl») | Sketchfab | Por confirmar |
 | `public/modelos/jinete.glb` | Montañés del Cáucaso a caballo | Por confirmar (Sketchfab, «ancient caucasian highlander on a horse») | Sketchfab | Por confirmar |
-| `public/modelos/carreta.glb` | Carreta de madera (caja y ruedas; el carretero y la carga son de relleno) | amanmelle | Sketchfab («Wooden cart»), recursos-fuente/modelos/plaza grande/wooden_cart.glb | CC BY 4.0 |
+| `public/modelos/carreta.glb` | Carreta de madera (caja y ruedas; el banco y la carga son propios) | amanmelle | Sketchfab («Wooden cart»), recursos-fuente/modelos/plaza grande/wooden_cart.glb | CC BY 4.0 |
+| `public/modelos/cochero.glb` | Carretero sentado con poncho | Casco («Man Rigged»), ropa y pose propias | Sale de `aguadores.glb` (scripts/cochero.py) | CC BY 4.0 |
+| `public/modelos/criollos.bin`, `public/texturas/criollos.webp` | Criollo y criolla de la plaza | Lámina de Wilmer; volumen propio (scripts/criollos.py); caminar de Mixamo | recursos-fuente/modelos/plaza grande/criollos.png | Propio |
 | `public/modelos/virgen-panecillo.glb` | Virgen del Panecillo (escaneo, bajado de 2 millones a 17 mil caras) | Jose Burbano | Sketchfab («Virgen del Panecilllo») | CC BY 4.0 |
 | `public/modelos/busto-bolivar.glb` | Busto de Simón Bolívar (escaneo, sin la losa de la base) | JuanG3D | Sketchfab («Day#63: Simon Bolivar») | CC BY 4.0 |
 | `public/texturas/pasto-flores.png` | Textura de pasto con flores de los jardines de la plaza | sam (serpent) | Sketchfab («Grass V3») | CC BY 4.0 |

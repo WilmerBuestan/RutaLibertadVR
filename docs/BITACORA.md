@@ -796,3 +796,19 @@ Pedido de Wilmer. Cambios:
   con rebozo. Sin huesos: la animación va en una tabla que lee la tarjeta gráfica, en dos llamadas de dibujo. Si cambia
   `aguadores.glb`, hay que volver a correr el script.
 - [ ] Medir los cuadros por segundo en las gafas, en la plaza y en la sala de armas.
+
+## 2026-12-18 · Los hombres caminan, carreteros de verdad y criollos en la plaza
+- **Se deslizaban:** en `paseantes.bin` los hombres salieron con todos los cuadros iguales. Blender arma la escena con las
+  pistas de animación que encuentra prendidas; como estaban todas apagadas, no animaba el primer modelo. Arreglado en
+  `scripts/paseantes.py`, que ahora falla si las piernas no se mueven.
+- **Criollos:** `scripts/criollos.py` los hace de la lámina de frente y espalda que pasó Wilmer
+  (`recursos-fuente/modelos/plaza grande/criollos.png`): tubos con el contorno de la lámina, pintados con ella, con las
+  animaciones de los aguadores (`public/modelos/criollos.bin`, `public/texturas/criollos.webp`). Unas 2.900 caras cada uno.
+  La mitad de abajo de la textura dice qué se tiñe: levita o vestido, chaleco y pantalón. Son 36 de 61 personas; muchos
+  van en pareja. Si cambia `aguadores.glb`, volver a correr `paseantes.py`, `criollos.py` y `cochero.py`.
+- **Carreteros:** `scripts/cochero.py` sienta al hombre de los aguadores y deja caer el poncho con simulación de tela
+  (`public/modelos/cochero.glb`). Cada carreta lleva uno con poncho de otro color y riendas. El banco es alto
+  (`scripts/carreta.py`) para que se vea por encima de las tablas.
+- **Caminos:** cada persona va por su carril y dobla sin saltar; la vuelta a la plaza se da en un solo sentido. Simulados
+  400 s: nadie choca con bancas, faroles ni bolardos; entre personas quedan roces sueltos en las esquinas.
+- Falta: probar en las gafas. El jinete sigue siendo el modelo del Cáucaso (gorro de piel y capa negra).
