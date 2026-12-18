@@ -33,5 +33,6 @@ Si la licencia es CC-BY, el crédito es obligatorio. Las fotos 360° propias tam
 | `public/modelos/vaca.glb` | Vaca lechera | Por confirmar (Sketchfab, «milkcow») | Sketchfab | Por confirmar |
 | `public/modelos/buho.glb` | Búho volando | Por confirmar (Sketchfab, «owl») | Sketchfab | Por confirmar |
 | `public/modelos/jinete.glb` | Montañés del Cáucaso a caballo | Por confirmar (Sketchfab, «ancient caucasian highlander on a horse») | Sketchfab | Por confirmar |
+| `public/modelos/carreta.glb` | Carreta de madera (caja y ruedas; el carretero y la carga son de relleno) | amanmelle | Sketchfab («Wooden cart»), recursos-fuente/modelos/plaza grande/wooden_cart.glb | CC BY 4.0 |
 | | | | | |
 | `public/panoramas/*/*-completa.jpg` | Techo, cielo, piso y esquinas de las fotos 360° completados con IA (la foto real va encima) | Stable Diffusion 1.5 Inpainting, en este computador (`scripts/rellenar-360-ia.py`) | huggingface.co/stable-diffusion-v1-5/stable-diffusion-inpainting | CreativeML OpenRAIL-M |

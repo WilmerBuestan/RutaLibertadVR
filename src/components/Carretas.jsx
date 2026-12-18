@@ -5,9 +5,10 @@ import * as THREE from 'three'
 import { DZ } from '../edificio.js'
 import { PLAZA_DATOS } from '../plaza.js'
 import { useAnimado, modelo } from './Animado.js'
+import { preparar } from '../mate.js'
 
 // Carretas que dan la vuelta a la plaza por las calles (Venezuela, Espejo, García Moreno y Chile), una parada junto a
-// los portales y un jinete. La carreta es de relleno (scripts/carreta.py, piezas 'rueda-izq', 'rueda-der', 'caballo' y
+// los portales y un jinete. La carreta es la «Wooden cart» de amanmelle armada con scripts/carreta.py (piezas 'rueda-izq', 'rueda-der', 'caballo' y
 // 'pata-*'); el caballo, la yunta de bueyes y el jinete son modelos animados (docs/CREDITOS.md). Mientras cargan se ve
 // el caballo de relleno de la carreta.
 const RUTA = modelo('carreta')
@@ -88,7 +89,7 @@ function Carreta({ inicio, parada, lado = 0, tiro = 'caballo' }) {
   const { scene } = useGLTF(RUTA)
   const grupo = useRef()
   const piezas = useMemo(() => {
-    const c = scene.clone(true)
+    const c = preparar(scene.clone(true), 1.3)
     const p = { c, ruedas: [], relleno: [] }
     c.traverse((o) => {
       if (o.isMesh) o.raycast = () => null

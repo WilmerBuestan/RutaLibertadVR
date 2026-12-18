@@ -659,3 +659,11 @@ Pedido de Wilmer. Cambios:
   otro), el caballo akhal-teke (162 mil caras), el bosque de pinos (2,5 millones) y la ventana gótica (sin lugar).
 - Ojo con los cuadros por segundo en las gafas: la plaza suma unos 260 mil triángulos más (28 árboles, jinete 34
   mil, bueyes 24 mil). Si baja, quitar árboles o el jinete primero.
+
+## 2026-12-17 · Carreta de verdad
+- De las tres carretas que pasó Wilmer se usa la «Wooden cart» de amanmelle (CC BY, 4 mil caras, la más liviana;
+  la medieval trae 27 texturas y 58 MB, la «corpse cart» es de 136 MB y no comercial).
+- `scripts/carreta.py public/modelos/carreta.glb wooden_cart.glb` la importa, la escala para que la rueda mida
+  65 cm, separa las caras de cada rueda (las de los extremos del eje) como `rueda-izq` y `rueda-der` para que giren,
+  y le pone el carretero y los costales a la altura de su caja. Sin el segundo archivo hace la de relleno.
+- Texturas reducidas a 512 px con gltf-transform (1,6 MB).

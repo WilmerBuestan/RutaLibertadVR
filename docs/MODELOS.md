@@ -71,9 +71,9 @@ descargados se suman a ellos.
 
 ### Carretas
 
-La carreta de ahora es de relleno (`scripts/carreta.py`). Para cambiarla, lo mejor es un **`.glb`** (o `.fbx`/`.obj`
-con sus texturas; el `.stl` no trae colores). Si las ruedas y las patas del caballo vienen como piezas separadas,
-las nombro `rueda-izq`, `rueda-der` y `pata-1`..`pata-4` y se mueven al andar. Debe mirar hacia adelante en +z.
+La carreta es la «Wooden cart» de amanmelle; el caballo, los bueyes y el jinete son modelos animados. Para cambiar
+la carreta basta otro `.glb` de dos ruedas con el eje a lo largo de x:
+`blender -b --factory-startup -P scripts/carreta.py -- public/modelos/carreta.glb otra.glb` separa solas las ruedas.
 
 Lugares buenos:
 - **Paseantes:** por los caminos en cruz del jardín (x = 0 o z = 47) y frente al museo (z 25..34).
