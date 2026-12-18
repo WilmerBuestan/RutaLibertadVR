@@ -76,6 +76,8 @@ export const PEDESTAL = { x: planta.pedestal.x, z: planta.pedestal.z + DZ, radio
 // ---- Vestíbulo ----
 export const PUERTA_BONUS = { pared: 'vestibuloNorte', s: -3.1 }
 export const PORTON = { pared: 'vestibuloSur', s: 0 }
+// Salón de época (escaneo 3D, Salon.jsx): se entra desde el vestíbulo, junto a los baños
+export const PUERTA_SALON = { pared: 'vestibuloOeste', s: 3.0 }
 export const PUERTAS_CERRADAS = [
   { pared: 'vestibuloEste', s: -2.0, titulo: 'Tienda' },
   { pared: 'vestibuloEste', s: 2.6, titulo: 'Sala de control' },

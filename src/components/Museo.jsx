@@ -23,7 +23,7 @@ import Animales from './Animales.jsx'
 import ZonaTest, { AZ_ZONA, R_ZONA } from './ZonaTest.jsx'
 import { Panel } from './ui3d.jsx'
 import { DZ, planta } from '../edificio.js'
-import { ENTRADA_GUIA, PORTON, PUERTAS, PUERTAS_CERRADAS, PUERTA_BONUS, enPared, pisoEnPared } from '../sala.js'
+import { ENTRADA_GUIA, PORTON, PUERTAS, PUERTAS_CERRADAS, PUERTA_BONUS, PUERTA_SALON, enPared, pisoEnPared } from '../sala.js'
 
 
 // Vista de adentro por la puerta: public/cuadros/puerta-<sitio>.jpg (scripts/puertas-museo.py). Si falta, null.
@@ -283,6 +283,22 @@ function PuertaBonus() {
   )
 }
 
+// Puerta al Salón de época (escaneo 3D de un salón neoclásico): siempre abierta
+function PuertaSalon() {
+  const ir = useStore((s) => s.ir)
+  return (
+    <PuertaMuseo
+      lugar={PUERTA_SALON}
+      id="salon"
+      numero=""
+      titulo="Salón de época"
+      disponible
+      estado={{ texto: 'Entrar' }}
+      onClick={() => ir('salon')}
+    />
+  )
+}
+
 // Puertas de servicio del vestíbulo (tienda, baños, sala de control): cerradas, con su nombre encima
 function PuertaCerrada({ pared, s, titulo }) {
   return (
@@ -509,6 +525,7 @@ export default function Museo() {
         <Puerta key={s.id} sitio={s} idx={i} />
       ))}
       <PuertaBonus />
+      <PuertaSalon />
       {PUERTAS_CERRADAS.map((p) => (
         <PuertaCerrada key={p.titulo} {...p} />
       ))}

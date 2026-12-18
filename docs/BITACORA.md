@@ -667,3 +667,18 @@ Pedido de Wilmer. Cambios:
   65 cm, separa las caras de cada rueda (las de los extremos del eje) como `rueda-izq` y `rueda-der` para que giren,
   y le pone el carretero y los costales a la altura de su caja. Sin el segundo archivo hace la de relleno.
 - Texturas reducidas a 512 px con gltf-transform (1,6 MB).
+
+## 2026-12-17 · Salón de época (escaneo 3D)
+- Wilmer pasó el escaneo del salón de Caspar Herman Storm en Ladegården (Tidvis, CC BY): un salón neoclásico con
+  molduras doradas, puertas dobles, lámpara de cristal, estufa de hierro, sillas, sofá, mesas y retratos.
+- Es un escaneo (una sola malla con la foto pegada), así que no se pueden sacar los muebles como piezas limpias.
+  Se usa entero, como **sala nueva**: la puerta «Salón de época» del vestíbulo (pared oeste, junto a los baños)
+  lleva a la escena `salon` (`Salon.jsx`). Se camina por todo el salón; los muebles no se atraviesan.
+- Optimizado con gltf-transform (862 mil → 324 mil caras, textura de 4096 px). Sin «weld» y con `--lock-border`:
+  si no, el Decimate junta islas del atlas y aparecen astillas negras en el techo y el piso.
+- Se dibuja sin luces (MeshBasicMaterial): el escaneo ya trae la luz de la foto. No se precarga (12 MB): se baja al
+  entrar.
+- `scripts/salon.py` lo endereza (venía girado 45°), mide paredes y piso con rayos y escribe `src/data/salon.json`:
+  dónde aparece el visitante, la caja para caminar y una grilla de 40 cm con los muebles como obstáculos.
+- La vista de la puerta (`public/cuadros/puerta-salon.jpg`) es un render del salón desde la entrada.
+- Botón «Volver al museo» detrás de donde se llega y en la pared del fondo.

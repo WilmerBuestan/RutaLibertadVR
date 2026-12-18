@@ -4,6 +4,7 @@ import { OrbitControls } from '@react-three/drei'
 import { XR, createXRStore, useXR } from '@react-three/xr'
 import { useStore } from './store.js'
 import Museo from './components/Museo.jsx'
+import Salon, { SALON } from './components/Salon.jsx'
 import Cuadros from './components/Cuadros.jsx'
 import { PLAZA, alturaPisoPlaza } from './plaza.js'
 import { LUZ } from './ambiente.js'
@@ -36,19 +37,27 @@ function Escena() {
     const t = setTimeout(() => precargar([...clavesDe(escena), ...todasLasLocuciones().map((l) => l.clave)]), 8000)
     return () => clearTimeout(t)
   }, [escena])
-  const radio = escena === 'museo' ? 99 : getSitio(escena)?.escenario ? 3.6 : 1.0
+  const radio = escena === 'museo' || escena === 'salon' ? 99 : getSitio(escena)?.escenario ? 3.6 : 1.0
   return (
     <>
-      {escena === 'museo' ? <Museo /> : <Panorama key={escena} sitioId={escena} />}
+      {escena === 'museo' ? (
+        <Museo />
+      ) : escena === 'salon' ? (
+        <Suspense fallback={null}>
+          <Salon />
+        </Suspense>
+      ) : (
+        <Panorama key={escena} sitioId={escena} />
+      )}
       {FPS && <Cuadros />}
       <Fade />
       {/* Tu cuerpo de soldado patriota: en las gafas siempre; en el computador con ?cuerpo, para probarlo */}
       {(enVR || CUERPO_EN_PANTALLA) && <Cuerpo />}
       <Jugador
         radio={radio}
-        caja={escena === 'museo' ? PLAZA : null}
+        caja={escena === 'museo' ? PLAZA : escena === 'salon' ? SALON.caja : null}
         escena={escena}
-        obstaculos={escena === 'museo' ? OBSTACULOS_MUSEO : SIN_OBSTACULOS}
+        obstaculos={escena === 'museo' ? OBSTACULOS_MUSEO : escena === 'salon' ? SALON.obstaculos : SIN_OBSTACULOS}
         alturaPiso={escena === 'museo' ? alturaPisoPlaza : null}
       />
       {!enVR && (
