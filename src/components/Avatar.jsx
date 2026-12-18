@@ -1,10 +1,11 @@
-import { Component, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Billboard, Text, useAnimations, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { FONT_BOLD } from '../fonts.js'
 import { useStore } from '../store.js'
+import { aclararPersona } from '../mate.js'
 import { useExiste } from '../existe.js'
 
 // Personajes. Cada estilo puede tener un modelo glTF (.glb) en public/modelos/.
@@ -201,13 +202,15 @@ function PistolaCinto() {
 function Primitivas({ e, estilo, hablando }) {
   const cabeza = useRef()
   const brazo = useRef()
+  const todo = useRef()
+  useLayoutEffect(() => aclararPersona(todo.current), [])
   useFrame((s) => {
     const t = s.clock.elapsedTime
     if (cabeza.current) cabeza.current.rotation.x = hablando ? Math.sin(t * 9) * 0.06 : 0
     if (brazo.current) brazo.current.rotation.x = hablando ? -0.9 + Math.sin(t * 3) * 0.25 : -0.9
   })
   return (
-    <group>
+    <group ref={todo}>
       <mesh position={[-0.11, 0.45, 0]}>
         <cylinderGeometry args={[0.08, 0.07, 0.9, 12]} />
         <meshStandardMaterial color={e.pantalon} />
@@ -388,6 +391,7 @@ function Modelo({ e, hablando, caminando, bucle, saludando, sentado, ritmo = 1, 
   // de la pose de reposo (y en las unidades de Mixamo), no de donde están los huesos ahora. De cerca daba "fuera de
   // vista" y el personaje desaparecía (Sucre en la galería, al acercarse a saludarlo).
   const copia = useMemo(() => {
+    aclararPersona(scene)
     const c = SkeletonUtils.clone(scene)
     c.traverse((o) => {
       if (o.isMesh) o.frustumCulled = false

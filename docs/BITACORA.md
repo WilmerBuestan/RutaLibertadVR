@@ -740,3 +740,11 @@ Pedido de Wilmer. Cambios:
 - `scripts/maqueta-rotonda.py` saca el malecón y deja el monumento en 1,05 m de ancho. En el mármol solo disuelve
   caras planas: juntando vértices se torcían las gradas. Quedó en 101 mil caras (5,4 MB): si en las gafas baja la
   fluidez, es de lo primero que conviene aligerar.
+
+## 2026-12-18 · Los personajes ya no se ven oscuros
+- Calderón, Bolívar, Sucre y Mariana salían casi negros: sus modelos vienen marcados como metal y, sin nada que
+  reflejar, el metal se dibuja negro. Además, sus texturas son oscuras y la luz del atardecer casi no les llega.
+- `aclararPersona` (`src/mate.js`): les quita el metal, aclara la textura y les da luz propia con su mismo dibujo.
+  Se ajusta con `ACLARAR` y `LUZ_PERSONA`. También vale para las figuras simples (Manuela y el guardia), y los
+  paseantes de la plaza se aclararon en `Paseantes.jsx`.
+- Un modelo nuevo de personaje no necesita nada especial: `Avatar.jsx` lo aclara al cargarlo.

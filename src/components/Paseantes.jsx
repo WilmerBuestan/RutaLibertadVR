@@ -153,7 +153,7 @@ const nada = new THREE.Matrix4().makeScale(0, 0, 0)
 export default function Paseantes() {
   const gente = useMemo(crearPersonas, [])
   const geos = useMemo(geometrias, [])
-  const material = useMemo(() => new THREE.MeshLambertMaterial({ color: '#ffffff' }), [])
+  const material = useMemo(() => new THREE.MeshLambertMaterial({ color: new THREE.Color(1.8, 1.8, 1.8) }), [])
   const mallas = useRef({})
 
   // colores por persona (no cambian)
