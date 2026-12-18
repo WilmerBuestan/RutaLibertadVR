@@ -6,8 +6,8 @@ import { DZ } from '../edificio.js'
 import { useExiste } from '../existe.js'
 import { LUZ, SOL } from '../ambiente.js'
 
-// La Plaza Grande alrededor del museo: el Palacio de Carondelet al frente, el Monumento a la Independencia con sus
-// jardines en el centro, casas coloniales, una iglesia y montañas (scripts/calle-museo.py → public/modelos/calle.glb),
+// La Plaza Grande alrededor del museo: el Palacio de Carondelet al frente, la Catedral al este, el Monumento a la
+// Independencia con sus jardines en el centro, casas coloniales, una iglesia y montañas (scripts/calle-museo.py → public/modelos/calle.glb),
 // y el cielo del atardecer (src/data/ambiente.json).
 // Sin luz horneada: MeshLambertMaterial (calcula la luz por vértice, barato en las gafas) con las luces de Edificio.jsx.
 const BASE = import.meta.env.BASE_URL
@@ -42,6 +42,20 @@ const MATERIALES = {
   'bandera-amarillo': { color: '#f2c200' },
   'bandera-azul': { color: '#1f3f9a' },
   'bandera-rojo': { color: '#d0202a' },
+  'tejas-gris': { tex: 'tejas', metros: 2.2, color: '#8fb0c4' }, // techo de la Catedral
+  'piedra-oscura': { tex: 'piedra', metros: 3, color: '#a8b0b4' }, // andesita de la portada y el atrio
+  'cupula-verde': { tex: 'ajedrez', metros: 0.7 }, // azulejos verdes y amarillos de las cúpulas
+}
+
+// Azulejo de las cúpulas: un tablero verde y amarillo de 2×2 píxeles, hecho aquí (sin archivo)
+function texturaAjedrez() {
+  const verde = [70, 110, 60, 255]
+  const amarillo = [196, 190, 110, 255]
+  const datos = new Uint8Array([...verde, ...amarillo, ...amarillo, ...verde])
+  const t = new THREE.DataTexture(datos, 2, 2)
+  t.magFilter = THREE.NearestFilter
+  t.needsUpdate = true
+  return t
 }
 
 // Cielo: si hay una foto 360° del cielo en public/cielos/cielo.jpg (equirectangular, por ejemplo un HDRI de Poly Haven
@@ -135,7 +149,7 @@ export default function Calle() {
       // de los dos lados: los hastiales de las casas son una sola cara
       const m = new THREE.MeshLambertMaterial({ name: nombre, color: d.color ?? '#ffffff', side: THREE.DoubleSide })
       if (d.tex) {
-        const t = texturas[d.tex].clone()
+        const t = d.tex === 'ajedrez' ? texturaAjedrez() : texturas[d.tex].clone()
         t.wrapS = t.wrapT = THREE.RepeatWrapping
         t.repeat.set(1 / d.metros, 1 / d.metros)
         t.anisotropy = 4

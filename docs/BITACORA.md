@@ -569,3 +569,17 @@ Pedido de Wilmer. Cambios:
 - El suelo de la plaza ahora lo pone `calle.glb`; el de `edificio.glb` se oculta para que no se peleen.
 - `src/plaza.js`: hasta dónde se camina (`PLAZA`) y obstáculos del monumento y de los setos.
 - Revisado con capturas: la plaza mirando al palacio, el monumento, la fachada del museo al atardecer y la rotonda.
+
+## 2026-12-17 · La Catedral y gente caminando por la plaza
+- Catedral al este de la plaza (`catedral()` en `scripts/calle-museo.py`, z 17..65), según las fotos de Wilmer:
+  - atrio de piedra con baranda y escalinata redonda frente a la portada
+  - muro blanco con zócalo oscuro, pilastras, ventanas altas y lápidas
+  - cornisa con baranda verde y estatuas; techo de teja gris con buhardillas
+  - portada de piedra con dos arcos, columnas y su cúpula de azulejo verde y amarillo
+  - cúpula grande sobre el crucero, dos cúpulas pequeñas y el campanario blanco con linterna y cruz
+- Materiales nuevos en `Calle.jsx`: `tejas-gris`, `piedra-oscura` y `cupula-verde` (tablero hecho en código).
+- `src/components/Paseantes.jsx`: 25 personas caminando por los caminos de la plaza y 12 en grupos que conversan.
+  - Hombres con o sin poncho, mujeres con falda, sombreros, colores variados.
+  - Las figuras son simples y están en 7 `InstancedMesh`, así que solo son 7 llamadas de dibujo.
+  - Mueven piernas y brazos al caminar.
+- El atrio y la escalinata de la Catedral no se atraviesan (`src/plaza.js`).

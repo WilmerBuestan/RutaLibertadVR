@@ -1,6 +1,6 @@
 # La Plaza Grande alrededor del museo: al frente (sur) el Palacio de Carondelet; en el centro el Monumento a la
-# Independencia (Héroes del 10 de agosto de 1809) con jardines, árboles, faroles y bancas; a los lados casas
-# coloniales quiteñas y una iglesia; veredas, calles en las esquinas y las montañas (el Pichincha al oeste).
+# Independencia (Héroes del 10 de agosto de 1809) con jardines, árboles, faroles y bancas; al este la Catedral
+# (muros blancos, portada de piedra con cúpula verde, escalinata redonda y campanario); casas coloniales e iglesia; veredas, calles en las esquinas y las montañas (el Pichincha al oeste).
 # Es una versión simplificada para la visita, no una copia exacta.
 #
 #   blender -b --factory-startup -P scripts/calle-museo.py -- src/data/planta.json public/modelos/calle.glb
@@ -22,7 +22,9 @@ MATERIALES = ['casa-blanca', 'casa-crema', 'casa-ocre', 'casa-azul', 'piedra', '
               'madera-verde', 'hierro', 'vidrio', 'planta', 'flor', 'empedrado', 'monte', 'campo',
               # Plaza Grande: monumento, palacio, jardines y bandera
               'marmol', 'bronce', 'cesped', 'seto', 'tronco', 'hoja', 'luz', 'bandera-amarillo', 'bandera-azul',
-              'bandera-rojo']
+              'bandera-rojo',
+              # Catedral: teja gris, piedra andesita oscura y cúpulas de azulejo verde
+              'tejas-gris', 'piedra-oscura', 'cupula-verde']
 indice = {n: i for i, n in enumerate(MATERIALES)}
 bm = bmesh.new()
 techos = []  # (cara, alero) para la UV de las tejas
@@ -59,8 +61,8 @@ class Marco:
     def caja(self, t0, t1, h0, h1, d0, d1, mat):
         caja_mundo([self.p(t, h, d) for h in (h0, h1) for t, d in ((t0, d0), (t1, d0), (t1, d1), (t0, d1))], mat)
 
-    def faldon(self, pts, mat_abajo='viga'):
-        arriba = cara([V(*self.p(*q)) for q in pts], 'tejas')
+    def faldon(self, pts, mat_abajo='viga', mat='tejas'):
+        arriba = cara([V(*self.p(*q)) for q in pts], mat)
         if arriba.normal.z < 0:
             arriba.normal_flip()
         abajo = cara([V(*self.p(t, h - 0.12, d)) for t, h, d in pts], mat_abajo)
@@ -410,13 +412,153 @@ def jardines(z):
             farol(d * xx, z + 3.9)
 
 
+# ---- Catedral (este), mirando a la plaza: sobre un atrio de piedra, muro blanco con pilastras, techo de teja gris
+# con buhardillas, estatuas en la cornisa, portada de piedra con dos arcos y cúpula de azulejo verde, escalinata
+# redonda, cúpula grande atrás y campanario blanco en la esquina sur ----
+def estatua(x, z, h, alto=1.1):
+    caja(x - 0.22, x + 0.22, h, h + 0.35, z - 0.22, z + 0.22, 'marmol')
+    cilindro(x, z, 0.2, 0.12, h + 0.35, h + 0.35 + alto * 0.8, 'marmol', 6)
+    elipsoide(x, h + 0.35 + alto * 0.88, z, 0.1, 0.12, 0.1, 'marmol', 0)
+
+
+def medio_disco(m, t, d, r, h0, h1, mat, lados=14):
+    """Media rueda hacia la plaza (d negativo), para la escalinata redonda"""
+    pts = [(t + r * math.cos(math.pi * k / lados), -r * math.sin(math.pi * k / lados)) for k in range(lados + 1)]
+    ab = [V(*m.p(tt, h0, d + dd)) for tt, dd in pts]
+    ar = [V(*m.p(tt, h1, d + dd)) for tt, dd in pts]
+    cs = [cara(ab, mat), cara(ar, mat), cara([ab[-1], ab[0], ar[0], ar[-1]], mat)]
+    cs += [cara([ab[k], ab[k + 1], ar[k + 1], ar[k]], mat) for k in range(lados)]
+    bmesh.ops.recalc_face_normals(bm, faces=cs)
+
+
+def cupula(x, z, h, r, mat='cupula-verde', linterna=True):
+    elipsoide(x, h, z, r, r * 0.95, r, mat, 2)
+    if linterna:
+        cilindro(x, z, r * 0.22, r * 0.22, h + r * 0.85, h + r * 1.3, 'casa-blanca', 8)
+        elipsoide(x, h + r * 1.32, z, r * 0.24, r * 0.2, r * 0.24, mat, 1)
+        cilindro(x, z, 0.04, 0.04, h + r * 1.45, h + r * 1.85, 'hierro', 4)
+
+
+def catedral(m, T0, T1):
+    TA = 2.2  # atrio sobre la plaza
+    base = PISO + TA
+    H = base + 10
+    F = 20  # fondo del cuerpo
+    tp = T0 + 16  # portada
+    tt0 = T1 - 7  # campanario
+    # atrio con muro de piedra, baranda y la escalinata redonda frente a la portada
+    m.caja(T0, T1, PISO, base, -6, F, 'piedra-oscura')
+    for t0, t1 in ((T0, tp - 5.4), (tp + 5.4, T1)):
+        n = int((t1 - t0) / 2.2)
+        for i in range(n + 1):
+            t = t0 + (t1 - t0) * i / n
+            m.caja(t - 0.2, t + 0.2, base, base + 1.0, -6, -5.6, 'piedra-oscura')
+            bola(*m.p(t, base + 1.15, -5.8), 0.17, 'piedra-oscura')
+        m.caja(t0, t1, base + 0.75, base + 0.9, -5.95, -5.65, 'piedra-oscura')
+    for k in range(8):
+        medio_disco(m, tp, -6, 6.2 - k * 0.42, PISO, PISO + TA * (k + 1) / 8, 'piedra-oscura')
+    # cuerpo blanco con zócalo oscuro, pilastras y ventanas altas
+    m.caja(T0, tt0, base, H, 0, F, 'casa-blanca')
+    m.caja(T0, tt0, base, base + 0.9, -0.08, 0.02, 'piedra-oscura')
+    pil = [T0 + 0.6] + [t for t in [T0 + 4.5 + 5.2 * i for i in range(12)] if t < tt0 - 1 and abs(t - tp) > 5.6] + [tt0 - 0.6]
+    for t in pil:
+        m.caja(t - 0.5, t + 0.5, base, H, -0.4, 0, 'casa-blanca')
+        m.caja(t - 0.55, t + 0.55, base, base + 1.6, -0.48, 0, 'piedra-oscura')
+    for a, b in zip(pil, pil[1:]):
+        c = (a + b) / 2
+        if abs(c - tp) < 5 or b - a < 2.5:
+            continue
+        m.caja(c - 0.6, c + 0.6, base + 4.8, base + 6.8, -0.04, 0.1, 'vidrio')
+        m.caja(c - 0.8, c + 0.8, base + 6.8, base + 7.1, -0.12, 0.02, 'madera-verde')
+        m.caja(c - 0.7, c + 0.7, base + 1.6, base + 3.2, -0.1, 0.02, 'sillar')  # lápida
+    # cornisa, baranda verde entre pilares blancos y estatuas sobre cada pilastra
+    m.caja(T0 - 0.1, tt0, H - 0.45, H, -0.6, F, 'casa-blanca')
+    m.caja(T0, tt0, H, H + 0.75, -0.5, -0.38, 'madera-verde')
+    m.caja(T0, tt0, H + 0.75, H + 0.9, -0.55, -0.3, 'casa-blanca')
+    for t in pil:
+        m.caja(t - 0.32, t + 0.32, H, H + 1.0, -0.6, -0.2, 'casa-blanca')
+        x, _, z = m.p(t, 0, -0.4)
+        estatua(x, z, H + 1.0)
+    # techo de teja gris a dos aguas con buhardillas
+    pend = math.tan(math.radians(25))
+    cima = H + (F / 2 + 0.3) * pend
+    m.faldon([(T0, H + 0.1, -0.3), (tt0, H + 0.1, -0.3), (tt0, cima, F / 2), (T0, cima, F / 2)], mat='tejas-gris')
+    m.faldon([(tt0, H + 0.1, F + 0.3), (T0, H + 0.1, F + 0.3), (T0, cima, F / 2), (tt0, cima, F / 2)], mat='tejas-gris')
+    cara([V(*m.p(T0, H, 0)), V(*m.p(T0, H, F)), V(*m.p(T0, cima, F / 2))], 'casa-blanca')
+    for t in [T0 + 6 + 7.5 * i for i in range(6)]:
+        if t > tt0 - 3:
+            break
+        h0 = H + 0.4
+        m.caja(t - 1.0, t + 1.0, h0, h0 + 2.2, 2.2, 4.6, 'casa-blanca')
+        m.caja(t - 0.45, t + 0.45, h0 + 0.9, h0 + 1.9, 2.15, 2.3, 'vidrio')
+        m.faldon([(t - 1.2, h0 + 2.2, 4.8), (t - 1.2, h0 + 2.2, 2.0), (t, h0 + 3.0, 2.0), (t, h0 + 3.0, 4.8)], mat='tejas-gris')
+        m.faldon([(t + 1.2, h0 + 2.2, 2.0), (t + 1.2, h0 + 2.2, 4.8), (t, h0 + 3.0, 4.8), (t, h0 + 3.0, 2.0)], mat='tejas-gris')
+        cara([V(*m.p(t - 1.0, h0 + 2.2, 2.2)), V(*m.p(t + 1.0, h0 + 2.2, 2.2)), V(*m.p(t, h0 + 2.95, 2.2))], 'casa-blanca')
+    # portada de piedra con dos arcos, columnas, baranda y su cúpula de azulejo
+    m.caja(tp - 5, tp + 5, base, H + 0.6, -2.0, 1, 'piedra-oscura')
+    for c in (tp - 2.3, tp + 2.3):
+        m.caja(c - 1.3, c + 1.3, base, base + 5.2, -2.05, -1.6, 'vidrio')
+        ax, _, az = m.p(c, 0, -2.06)
+        res = bmesh.ops.create_circle(bm, cap_ends=True, segments=16, radius=1.3)
+        for v in res['verts']:  # medio punto del arco (la mitad de abajo queda tapada)
+            # el círculo se para en el plano de la fachada (a lo largo de t)
+            v.co = Vector((ax + m.u[0] * v.co.x, -az - m.u[1] * v.co.x, base + 5.2 + v.co.y))
+        for f in {f for v in res['verts'] for f in v.link_faces}:
+            f.material_index = indice['vidrio']
+    for c in (tp - 4.6, tp - 3.9, tp - 0.35, tp + 0.35, tp + 3.9, tp + 4.6):
+        x, _, z = m.p(c, 0, -2.3)
+        cilindro(x, z, 0.3, 0.3, base, base + 0.8, 'piedra-oscura', 8)
+        cilindro(x, z, 0.24, 0.22, base + 0.8, H - 0.5, 'piedra-oscura', 10)
+        cilindro(x, z, 0.32, 0.32, H - 0.5, H, 'piedra-oscura', 8)
+    m.caja(tp - 5.3, tp + 5.3, H, H + 0.6, -2.5, 1, 'piedra-oscura')
+    m.caja(tp - 5.2, tp + 5.2, H + 0.6, H + 1.4, -2.4, -2.2, 'madera-verde')
+    for c in (tp - 5, tp + 5):
+        x, _, z = m.p(c, 0, -2.3)
+        estatua(x, z, H + 0.6)
+    x, _, z = m.p(tp, 0, -0.4)
+    cilindro(x, z, 2.6, 2.6, H + 0.6, H + 1.8, 'casa-blanca', 16)
+    cupula(x, z, H + 1.8, 2.6)
+    # cúpula grande sobre el crucero y dos cúpulas pequeñas al norte
+    x, _, z = m.p(T0 + 30, 0, 12)
+    cilindro(x, z, 4.6, 4.6, H, cima + 2.5, 'casa-blanca', 20)
+    cilindro(x, z, 4.8, 4.8, cima + 2.5, cima + 2.8, 'casa-blanca', 20)
+    cupula(x, z, cima + 2.8, 4.4)
+    for t, d, r in ((T0 + 4, 6, 2.0), (T0 + 7, 15, 2.4)):
+        x, _, z = m.p(t, 0, d)
+        cilindro(x, z, r, r, H, cima + 0.6, 'casa-blanca', 12)
+        cupula(x, z, cima + 0.6, r)
+    # campanario blanco: fuste, campanario con arcos, segundo cuerpo, linterna y cruz
+    a, b = tt0, T1
+    m.caja(a, b, base, base + 15, -1, 6, 'casa-blanca')
+    m.caja(a, b, base, base + 0.9, -1.08, 6, 'piedra-oscura')
+    m.caja(a - 0.25, b + 0.25, base + 15, base + 15.6, -1.25, 6.25, 'casa-blanca')
+    m.caja(a + 0.4, b - 0.4, base + 15.6, base + 21, -0.6, 5.6, 'casa-blanca')
+    for c in (a + 1.9, b - 1.9):
+        m.caja(c - 0.8, c + 0.8, base + 16.6, base + 20, -0.65, -0.55, 'vidrio')
+    m.caja(a + 0.1, b - 0.1, base + 21, base + 21.6, -0.9, 5.9, 'casa-blanca')
+    m.caja(a + 1.2, b - 1.2, base + 21.6, base + 26, 0.2, 4.8, 'casa-blanca')
+    m.caja((a + b) / 2 - 0.6, (a + b) / 2 + 0.6, base + 22.4, base + 25, 0.15, 0.25, 'vidrio')
+    x, _, z = m.p((a + b) / 2, 0, 2.5)
+    cilindro(x, z, 2.0, 2.0, base + 26, base + 26.5, 'casa-blanca', 12)
+    cilindro(x, z, 1.6, 1.5, base + 26.5, base + 29, 'casa-blanca', 12)
+    cupula(x, z, base + 29, 1.6, 'casa-blanca')
+    caja(x - 0.05, x + 0.05, base + 31.5, base + 33, z - 0.05, z + 0.05, 'hierro')
+    caja(x - 0.05, x + 0.05, base + 32.3, base + 32.4, z - 0.4, z + 0.4, 'hierro')
+    for c in (a, b):  # estatuas en las esquinas del campanario
+        x, _, z = m.p(c, 0, -1)
+        estatua(x, z, base + 15.6, 0.9)
+
+
 carondelet()
 monumento(0, MZ)
 jardines(MZ)
 # Casas: norte (detrás del museo), oeste (con la iglesia) y este
 hilera(Marco(-X + CALLE, ZN, 1, 0), 0, 2 * X - 2 * CALLE)  # norte, mira al sur
 hilera(Marco(-X, ZS - CALLE, 0, -1), 0, ZS - ZN - 2 * CALLE, iglesia_en=(ZS - ZN - 2 * CALLE) / 2 - 8)  # oeste
-hilera(Marco(X, ZN + CALLE, 0, 1), 0, ZS - ZN - 2 * CALLE)  # este, mira al oeste
+# este, mira al oeste: casas junto al museo y la Catedral (z 17..65)
+ESTE = Marco(X, ZN + CALLE, 0, 1)
+hilera(ESTE, 0, 40)
+catedral(ESTE, 40, ZS - ZN - 2 * CALLE)
 
 # Suelo: la plaza y las calles empedradas, y campo más allá
 def plano(x0, x1, z0, z1, h, mat):

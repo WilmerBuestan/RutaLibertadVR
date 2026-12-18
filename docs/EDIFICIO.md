@@ -83,6 +83,8 @@ Decisiones de Wilmer:
    - Cuatro jardines con setos, árboles, palmeras, flores, bancas y faroles. La iglesia pasó a las casas del oeste.
    - Atardecer: `src/data/ambiente.json` manda en la luz horneada, las luces de los personajes, la bruma y el cielo
      (degradado propio, `Calle.jsx`). El monumento y los setos no se atraviesan (`src/plaza.js`).
+   - La Catedral al este, con su portada de piedra, cúpulas verdes y campanario, y gente paseando por la plaza
+     (`Paseantes.jsx`).
 
 Pendiente: modelos de Manuela y del guardia, y medir los cuadros por segundo en las
 gafas.

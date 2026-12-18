@@ -52,14 +52,18 @@ sur. Si no pones **y**, el modelo se apoya en el piso: sobre el museo o abajo en
 ```
             z = -30  casas del norte
    x = -40                                          x = 40
-  casas      galerías (-22..-10)  ROTONDA (0,0)  armería (10..22)     casas
-  del oeste               vestíbulo (z 10..20)                          del este
+  casas      galerías (-22..-10)  ROTONDA (0,0)  armería (10..22)     casas del este
+  del oeste               vestíbulo (z 10..20)                          (z -23..17)
   (iglesia                portón z = 20, gradas hasta z = 23
    al medio)       plaza libre: x -37..37, z 25..34
                    jardines: x ±10,5..25, z 30..42 y 51..64
                    MONUMENTO A LA INDEPENDENCIA en (0, 47), gradas de 15 m
             z = 67   terraza del Palacio de Carondelet (el palacio, de z 72 a 94)
+
+  CATEDRAL al este: atrio desde x = 34, z 17..65; escalinata redonda en (34, 33)
 ```
+
+Ya hay gente caminando (`Paseantes.jsx`, figuras simples). Los paseantes descargados se suman a ellos.
 
 Lugares buenos:
 - **Paseantes:** por los caminos en cruz del jardín (x = 0 o z = 47) y frente al museo (z 25..34).
