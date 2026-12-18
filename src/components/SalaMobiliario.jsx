@@ -17,6 +17,7 @@ import { AZ_ZONA, R_ZONA } from './ZonaTest.jsx'
 import Armeria, { OBSTACULOS_ARMERIA } from './Armeria.jsx'
 import { planta, DZ, OBSTACULOS_EDIFICIO } from '../edificio.js'
 import { OBSTACULOS_PLAZA } from '../plaza.js'
+import { OBSTACULO_MOSTRADOR } from './Mostrador.jsx'
 import { BANCAS, LETREROS, LUGAR_ESPADA, NICHOS, PEDESTAL, TITULO_GALERIAS, VITRINA_CRANEO, enPared, lugarCuadro, matrizEnPared } from '../sala.js'
 import EspadaBolivar, { Ficha } from './EspadaBolivar.jsx'
 
@@ -35,7 +36,7 @@ const FICHA_LADO = 1.15 // m: atril de la ficha, a la izquierda de la vitrina
 // hacen a un lado.
 const CUERPO = 0.25
 export const OBSTACULOS_MUSEO = (() => {
-  const o = [...OBSTACULOS_EDIFICIO, ...OBSTACULOS_ARMERIA, ...OBSTACULOS_PLAZA]
+  const o = [...OBSTACULOS_EDIFICIO, ...OBSTACULOS_ARMERIA, ...OBSTACULOS_PLAZA, OBSTACULO_MOSTRADOR]
   const en = (position, rotation, radio, lado = 0) => {
     // lado: corrimiento a lo largo del objeto (su X local), en metros
     const g = rotation[1]

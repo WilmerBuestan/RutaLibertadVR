@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { Text, useGLTF, useTexture } from '@react-three/drei'
 import { useXR } from '@react-three/xr'
 import * as THREE from 'three'
@@ -15,6 +15,8 @@ import Edificio from './Edificio.jsx'
 import Calle, { Cielo } from './Calle.jsx'
 import Decorado from './Decorado.jsx'
 import Paseantes from './Paseantes.jsx'
+import Monumento from './Monumento.jsx'
+import Mostrador from './Mostrador.jsx'
 import ZonaTest, { AZ_ZONA, R_ZONA } from './ZonaTest.jsx'
 import { Panel } from './ui3d.jsx'
 import { DZ, planta } from '../edificio.js'
@@ -488,6 +490,10 @@ export default function Museo() {
       <Calle />
       <Decorado />
       <Paseantes />
+      <Suspense fallback={null}>
+        <Monumento />
+        <Mostrador />
+      </Suspense>
       <SalaMobiliario />
       {SITIOS.map((s, i) => (
         <Puerta key={s.id} sitio={s} idx={i} />

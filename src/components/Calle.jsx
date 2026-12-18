@@ -6,8 +6,8 @@ import { DZ } from '../edificio.js'
 import { useExiste } from '../existe.js'
 import { LUZ, SOL } from '../ambiente.js'
 
-// La Plaza Grande alrededor del museo: el Palacio de Carondelet al frente, la Catedral al este, el Monumento a la
-// Independencia con sus jardines en el centro, casas coloniales, una iglesia y montañas (scripts/calle-museo.py → public/modelos/calle.glb),
+// La Plaza Grande alrededor del museo: el Palacio de Carondelet al frente, la Catedral al este, el Palacio Arzobispal
+// al oeste, los jardines del Monumento a la Independencia (Monumento.jsx) en el centro, casas coloniales, una iglesia y montañas (scripts/calle-museo.py → public/modelos/calle.glb),
 // y el cielo del atardecer (src/data/ambiente.json).
 // Sin luz horneada: MeshLambertMaterial (calcula la luz por vértice, barato en las gafas) con las luces de Edificio.jsx.
 const BASE = import.meta.env.BASE_URL
@@ -45,6 +45,8 @@ const MATERIALES = {
   'tejas-gris': { tex: 'tejas', metros: 2.2, color: '#8fb0c4' }, // techo de la Catedral
   'piedra-oscura': { tex: 'piedra', metros: 3, color: '#a8b0b4' }, // andesita de la portada y el atrio
   'cupula-verde': { tex: 'ajedrez', metros: 0.7 }, // azulejos verdes y amarillos de las cúpulas
+  sombra: { color: '#6e675e' }, // adentro de los portales y la galería del Palacio Arzobispal
+  lona: { color: '#2f6a4a' }, // sombrillas de los cafés
 }
 
 // Azulejo de las cúpulas: un tablero verde y amarillo de 2×2 píxeles, hecho aquí (sin archivo)

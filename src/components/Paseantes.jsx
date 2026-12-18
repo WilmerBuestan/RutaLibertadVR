@@ -3,12 +3,12 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { DZ } from '../edificio.js'
+import { alturaPisoPlaza } from '../plaza.js'
 
 // Gente en la Plaza Grande: paseantes que caminan por los caminos de la plaza y grupos que conversan.
 // Son figuras simples hechas aquí (sin archivos), todas en 7 InstancedMesh: unas pocas llamadas de dibujo aunque sean
 // muchas personas, para que las gafas no se pongan lentas. Si se bajan modelos con animación de caminar, van en
 // public/modelos/decorado/lista.json (Decorado.jsx) y estas figuras pueden quedarse de relleno.
-const PISO_PLAZA = -0.6
 
 // Caminos en coordenadas de la planta (x, z). 'vuelta': recorrido cerrado; 'ida': va y vuelve por el mismo camino.
 const CAMINOS = [
@@ -17,7 +17,7 @@ const CAMINOS = [
   // alrededor del monumento
   { tipo: 'vuelta', puntos: [[-9.2, 37.5], [9.2, 37.5], [9.2, 56.5], [-9.2, 56.5]], personas: 5 },
   // frente al museo, de lado a lado
-  { tipo: 'ida', puntos: [[-34, 30.5], [22, 30.5]], personas: 3 },
+  { tipo: 'ida', puntos: [[-28, 30.5], [22, 30.5]], personas: 3 },
   // de las gradas del museo al monumento
   { tipo: 'ida', puntos: [[-1.5, 24.5], [-1.5, 38]], personas: 2 },
   // por los caminos en cruz entre los jardines
@@ -30,6 +30,8 @@ const GRUPOS = [
   [[14, 34], 2],
   [[-20, 60], 3],
   [[29, 45], 2],
+  [[37, 50], 3], // en el atrio de la Catedral
+  [[-32, 40], 2], // frente a los portales del Palacio Arzobispal
   [[5, 62], 2],
 ]
 
@@ -192,7 +194,7 @@ export default function Paseantes() {
       }
       const balanceo = paso === null ? 0 : Math.sin(paso)
       const salto = paso === null ? 0 : Math.abs(Math.cos(paso)) * 0.03
-      pos.set(x, PISO_PLAZA + salto, z)
+      pos.set(x, alturaPisoPlaza(x, z) + salto, z) // en la plaza o en el atrio de la Catedral
       q.setFromAxisAngle(eje, rumbo)
       esc.setScalar(p.escala)
       base.compose(pos, q, esc)

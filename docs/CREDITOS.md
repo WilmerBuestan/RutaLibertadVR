@@ -22,4 +22,7 @@ Si la licencia es CC-BY, el crédito es obligatorio. Las fotos 360° propias tam
 | `public/texturas/museo/empedrado-*.jpg` | Textura de empedrado (plaza) | Poly Haven | polyhaven.com/a/cobblestone_floor_04 | CC0 |
 | `public/texturas/museo/tejas-*.jpg` | Textura de tejas | Poly Haven | polyhaven.com/a/clay_roof_tiles_02 | CC0 |
 | `public/texturas/museo/fachada-*.jpg` | Textura de sillares de piedra | Poly Haven | polyhaven.com/a/sandstone_blocks_08 | CC0 |
+| `public/modelos/monumento.glb` | Monumento a la Independencia (optimizado de 1,5 M a 90 mil caras) | Modelo que pasó Wilmer (`recursos-fuente/modelos/plaza grande`) | — | Revisar licencia |
+| `public/modelos/laptop.glb` | Laptop low-poly del mostrador | 3dHaupt (pasada por Wilmer) | 3dhaupt.com/3d-models-electronics-computer-hp-notebook-low-poly-download | Revisar licencia |
+| `public/modelos/pistola.glb` | Pistola del guardia (optimizada de 250 mil a 7 mil caras) | Pasada por Wilmer (`ViS`) | — | Revisar licencia |
 | | | | | |

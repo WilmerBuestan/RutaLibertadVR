@@ -14,6 +14,7 @@ import { ALTURA_CAMARA } from '../escala.js'
 // `alturaPiso(x, z)`: altura del piso donde estás (en el museo: la plataforma, las gradas y la plaza, más abajo).
 
 const VELOCIDAD = 1.6 // m/s
+const CORRER = 2.6 // con Shift (computador) se corre: 1,6 × 2,6 ≈ 4,2 m/s
 
 const teclas = new Set()
 const ADELANTE = ['KeyW', 'ArrowUp']
@@ -21,6 +22,7 @@ const ATRAS = ['KeyS', 'ArrowDown']
 const IZQ = ['KeyA', 'ArrowLeft']
 const DER = ['KeyD', 'ArrowRight']
 const algun = (lista) => lista.some((k) => teclas.has(k))
+const RAPIDO = ['ShiftLeft', 'ShiftRight']
 
 // Devuelve cuánto hay que correr (en x, z) el punto p para sacarlo de los obstáculos
 const corr = { x: 0, z: 0 }
@@ -163,7 +165,7 @@ export default function Jugador({ radio = 0, caja = null, escena, obstaculos = [
     tmp.y = 0
     tmp.normalize()
     der.crossVectors(tmp, camera.up).normalize()
-    tmp.multiplyScalar(f).addScaledVector(der, l).normalize().multiplyScalar(VELOCIDAD * Math.min(dt, 0.1))
+    tmp.multiplyScalar(f).addScaledVector(der, l).normalize().multiplyScalar(VELOCIDAD * (algun(RAPIDO) ? CORRER : 1) * Math.min(dt, 0.1))
     const antes = camera.position.clone()
     camera.position.add(tmp)
     limitar(camera.position, radio, caja)

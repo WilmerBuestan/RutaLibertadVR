@@ -17,7 +17,7 @@ Al 8 de diciembre de 2026.
 | Equipo | Cómo se usa | Estado |
 |--------|-------------|--------|
 | **Meta Quest** (el objetivo) | Navegador de las gafas, con los controles o las manos | Programado, falta probarlo |
-| **Computador** | Chrome, con mouse y teclado (W A S D). Sirve para probar y exponer sin gafas | Funciona |
+| **Computador** | Chrome, con mouse y teclado (W A S D; con Shift se corre). Sirve para probar y exponer sin gafas | Funciona |
 | **Celular** | Fuera de alcance: no tiene controles para caminar | No previsto |
 
 - **Público:** estudiantes de bachillerato y universitarios, y visitantes de museos, sin experiencia previa en realidad virtual.

@@ -85,6 +85,8 @@ Decisiones de Wilmer:
      (degradado propio, `Calle.jsx`). El monumento y los setos no se atraviesan (`src/plaza.js`).
    - La Catedral al este, con su portada de piedra, cúpulas verdes y campanario, y gente paseando por la plaza
      (`Paseantes.jsx`).
+   - El Palacio Arzobispal al oeste, con cafés; el Monumento es el modelo de Wilmer (`Monumento.jsx`); las gradas
+     de la Catedral se suben.
 
 Pendiente: modelos de Manuela y del guardia, y medir los cuadros por segundo en las
 gafas.

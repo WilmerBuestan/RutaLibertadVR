@@ -176,6 +176,28 @@ const CAMINATA_SIMPLE = {
 }
 
 // ---------- Personaje de primitivas (respaldo) ----------
+// Pistola en la cartuchera del guardia (recursos-fuente/modelos/plaza grande/pistola → public/modelos/pistola.glb)
+const PISTOLA = `${import.meta.env.BASE_URL}modelos/pistola.glb`
+function Pistola() {
+  const { scene } = useGLTF(PISTOLA)
+  return <primitive object={scene.clone()} rotation={[0, 0, -Math.PI / 2]} />
+}
+function PistolaCinto() {
+  return (
+    <group position={[0.26, 0.98, 0.02]}>
+      <mesh position={[0, -0.04, 0]}>
+        <boxGeometry args={[0.05, 0.18, 0.13]} />
+        <meshStandardMaterial color="#141414" roughness={0.6} />
+      </mesh>
+      <Suspense fallback={null}>
+        <group position={[0.035, 0.0, 0]}>
+          <Pistola />
+        </group>
+      </Suspense>
+    </group>
+  )
+}
+
 function Primitivas({ e, estilo, hablando }) {
   const cabeza = useRef()
   const brazo = useRef()
@@ -204,6 +226,7 @@ function Primitivas({ e, estilo, hablando }) {
         <capsuleGeometry args={[0.2, 0.45, 8, 16]} />
         <meshStandardMaterial color={e.uniforme} />
       </mesh>
+      {estilo === 'guardia' && <PistolaCinto />}
       {estilo === 'sucre' && (
         <mesh position={[0, 1.28, 0.2]}>
           <boxGeometry args={[0.12, 0.35, 0.02]} />

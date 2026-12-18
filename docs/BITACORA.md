@@ -583,3 +583,25 @@ Pedido de Wilmer. Cambios:
   - Las figuras son simples y están en 7 `InstancedMesh`, así que solo son 7 llamadas de dibujo.
   - Mueven piernas y brazos al caminar.
 - El atrio y la escalinata de la Catedral no se atraviesan (`src/plaza.js`).
+
+## 2026-12-17 · Palacio Arzobispal, gradas de la Catedral, correr con Shift y modelos de Wilmer
+- Palacio Arzobispal al oeste (a la derecha del Palacio de Carondelet), según las fotos de Wilmer:
+  - portales de arcos abajo y galería alta con columnas pareadas, balaustrada y geranios
+  - pabellones con frontón en los extremos, pretil con jarrones y techo gris
+  - banderas del Ecuador y del Vaticano
+  - cafés con sombrillas verdes al frente (no se atraviesan)
+  - la iglesia de las casas del oeste se quitó, porque ya está la Catedral
+- Las gradas de la Catedral se suben:
+  - `alturaPisoPlaza` en `src/plaza.js` sube al visitante grada por grada hasta el atrio (2,2 m)
+  - el atrio, la fachada y la portada no se atraviesan
+  - los paseantes también usan esa altura (hay un grupo conversando en el atrio)
+- Shift: en el computador, el visitante corre (×2,6, unos 4 m/s). Está en `Jugador.jsx`.
+- Modelos que pasó Wilmer (`recursos-fuente/modelos/plaza grande`):
+  - **Monumento a la Independencia:**
+    - 1,5 M caras → 90 mil, texturas de 1024 px, 15 m de gradas y 21 m de alto (`scripts/optimizar-decorado.py`)
+    - va en `Monumento.jsx`, con material mate y un poco de luz propia, porque sin mapa de entorno se veía negro
+    - reemplaza al monumento hecho a mano
+  - **Laptop:** sobre un mostrador de informes nuevo en el vestíbulo (`Mostrador.jsx`, `scripts/laptop.py`), con la
+    pantalla encendida.
+  - **Pistola:** 250 mil caras → 7 mil, en la cartuchera del guardia (`Avatar.jsx`).
+  - **Mesas `.c4d`:** no se usaron; Blender no abre archivos de Cinema 4D. Hay que exportarlas como `.fbx` u `.obj`.

@@ -53,7 +53,8 @@ sur. Si no pones **y**, el modelo se apoya en el piso: sobre el museo o abajo en
             z = -30  casas del norte
    x = -40                                          x = 40
   casas      galerías (-22..-10)  ROTONDA (0,0)  armería (10..22)     casas del este
-  del oeste               vestíbulo (z 10..20)                          (z -23..17)
+  del oeste (z -23..17)   vestíbulo (z 10..20)                          (z -23..17)
+  PALACIO ARZOBISPAL al oeste (z 17..65), cafés en x = -34,6
   (iglesia                portón z = 20, gradas hasta z = 23
    al medio)       plaza libre: x -37..37, z 25..34
                    jardines: x ±10,5..25, z 30..42 y 51..64
@@ -111,7 +112,18 @@ edificio está horneada con ese mismo sol. Si cambias el sol (por ejemplo, a med
 `scripts/edificio-museo.py` (unos 4 minutos); si solo cambias los colores del cielo (`app.cielo`), basta con recargar.
 Una foto de cielo en `public/cielos/cielo.jpg` debe ser de la misma hora (atardecer), o no calzará con la luz.
 
-## 4. Si prefieres no editar la lista
+## 4. Modelos muy pesados
+
+Si un modelo tiene cientos de miles de caras o texturas de 4K (por ejemplo, los hechos con IA), bájalo antes con:
+
+```
+blender -b --factory-startup -P scripts/optimizar-decorado.py -- entrada.glb public/modelos/salida.glb 90000 1024 ancho=15
+```
+
+Acepta `.glb`, `.fbx` y `.obj`. Los números son las caras, el tamaño de textura y la medida real (`ancho=` o `alto=`,
+en metros). Archivos de Cinema 4D (`.c4d`) no se pueden abrir: expórtalos antes como `.fbx` u `.obj`.
+
+## 5. Si prefieres no editar la lista
 
 Deja los archivos en `public/modelos/decorado/` y dime qué es cada uno: yo los acomodo, ajusto escalas y rutas y los
 reviso con capturas.

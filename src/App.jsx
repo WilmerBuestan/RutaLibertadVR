@@ -5,8 +5,7 @@ import { XR, createXRStore, useXR } from '@react-three/xr'
 import { useStore } from './store.js'
 import Museo from './components/Museo.jsx'
 import Cuadros from './components/Cuadros.jsx'
-import { alturaPiso } from './edificio.js'
-import { PLAZA } from './plaza.js'
+import { PLAZA, alturaPisoPlaza } from './plaza.js'
 import { LUZ } from './ambiente.js'
 import Panorama from './components/Panorama.jsx'
 import Fade from './components/Fade.jsx'
@@ -50,7 +49,7 @@ function Escena() {
         caja={escena === 'museo' ? PLAZA : null}
         escena={escena}
         obstaculos={escena === 'museo' ? OBSTACULOS_MUSEO : SIN_OBSTACULOS}
-        alturaPiso={escena === 'museo' ? alturaPiso : null}
+        alturaPiso={escena === 'museo' ? alturaPisoPlaza : null}
       />
       {!enVR && (
         <OrbitControls makeDefault enableZoom={false} enablePan={false} rotateSpeed={-0.35} target={[0, ALTURA_CAMARA, -0.01]} />

@@ -1,6 +1,7 @@
 # La Plaza Grande alrededor del museo: al frente (sur) el Palacio de Carondelet; en el centro el Monumento a la
 # Independencia (Héroes del 10 de agosto de 1809) con jardines, árboles, faroles y bancas; al este la Catedral
-# (muros blancos, portada de piedra con cúpula verde, escalinata redonda y campanario); casas coloniales e iglesia; veredas, calles en las esquinas y las montañas (el Pichincha al oeste).
+# (muros blancos, portada de piedra con cúpula verde, escalinata redonda y campanario); al oeste el Palacio
+# Arzobispal con sus portales y cafés; casas coloniales; veredas, calles en las esquinas y las montañas (el Pichincha al oeste).
 # Es una versión simplificada para la visita, no una copia exacta.
 #
 #   blender -b --factory-startup -P scripts/calle-museo.py -- src/data/planta.json public/modelos/calle.glb
@@ -24,7 +25,9 @@ MATERIALES = ['casa-blanca', 'casa-crema', 'casa-ocre', 'casa-azul', 'piedra', '
               'marmol', 'bronce', 'cesped', 'seto', 'tronco', 'hoja', 'luz', 'bandera-amarillo', 'bandera-azul',
               'bandera-rojo',
               # Catedral: teja gris, piedra andesita oscura y cúpulas de azulejo verde
-              'tejas-gris', 'piedra-oscura', 'cupula-verde']
+              'tejas-gris', 'piedra-oscura', 'cupula-verde',
+              # Palacio Arzobispal: la sombra de los portales; cafés: las sombrillas
+              'sombra', 'lona']
 indice = {n: i for i, n in enumerate(MATERIALES)}
 bm = bmesh.new()
 techos = []  # (cara, alero) para la UV de las tejas
@@ -217,6 +220,7 @@ def elipsoide(x, h, z, rx, ry, rz, mat, sub=1):
 X, ZN, ZS = 40, -30, 72
 CALLE = 7
 MZ = 47  # centro del monumento y de los jardines
+CAFES = [22, 26.5, 31, 54, 58.5, 63]  # mesas con sombrilla frente al Palacio Arzobispal (x = -34,6)
 
 # ---- Palacio de Carondelet (sur), mirando al museo ----
 def carondelet():
@@ -283,70 +287,8 @@ def carondelet():
         caja(fx + 0.06, fx + 0.06 + largo_b, h0 - 0.2, h1 - 0.2, fz - 0.01, fz + 0.01, mat)
 
 
-# ---- Monumento a la Independencia, en el centro de la plaza ----
-def monumento(x, z):
-    b = PISO
-    h = b
-    for lado in (15, 13.6, 12.2):  # gradas grandes
-        caja(x - lado / 2, x + lado / 2, h, h + 0.3, z - lado / 2, z + lado / 2, 'marmol')
-        h += 0.3
-    for sx in (-1, 1):  # esferas de piedra en las esquinas, con cadenas entre ellas
-        for sz in (-1, 1):
-            px, pz = x + sx * 5.6, z + sz * 5.6
-            caja(px - 0.4, px + 0.4, h, h + 0.6, pz - 0.4, pz + 0.4, 'marmol')
-            elipsoide(px, h + 1.0, pz, 0.42, 0.42, 0.42, 'marmol')
-    for a, c in (((-5.6, -5.6), (5.6, -5.6)), ((5.6, -5.6), (5.6, 5.6)), ((5.6, 5.6), (-5.6, 5.6)), ((-5.6, 5.6), (-5.6, -5.6))):
-        for k in range(8):  # cadena colgando en curva
-            t0, t1 = k / 8, (k + 1) / 8
-            y0 = h + 0.55 - 0.35 * math.sin(math.pi * t0)
-            y1 = h + 0.55 - 0.35 * math.sin(math.pi * t1)
-            p0 = (x + a[0] + (c[0] - a[0]) * t0, z + a[1] + (c[1] - a[1]) * t0)
-            p1 = (x + a[0] + (c[0] - a[0]) * t1, z + a[1] + (c[1] - a[1]) * t1)
-            caja_mundo([(p0[0] - 0.03, y0 - 0.03, p0[1] - 0.03), (p1[0] + 0.03, y1 - 0.03, p0[1] - 0.03),
-                        (p1[0] + 0.03, y1 - 0.03, p1[1] + 0.03), (p0[0] - 0.03, y0 - 0.03, p1[1] + 0.03),
-                        (p0[0] - 0.03, y0 + 0.03, p0[1] - 0.03), (p1[0] + 0.03, y1 + 0.03, p0[1] - 0.03),
-                        (p1[0] + 0.03, y1 + 0.03, p1[1] + 0.03), (p0[0] - 0.03, y0 + 0.03, p1[1] + 0.03)], 'hierro')
-    for lado in (8.0, 7.0, 6.0):  # gradas del pedestal
-        caja(x - lado / 2, x + lado / 2, h, h + 0.35, z - lado / 2, z + lado / 2, 'marmol')
-        h += 0.35
-    caja(x - 1.9, x + 1.9, h, h + 3.6, z - 1.9, z + 1.9, 'marmol')  # pedestal
-    for sz in (-1, 1):  # placas de bronce
-        caja(x - 0.9, x + 0.9, h + 1.4, h + 2.4, z + sz * 1.9 - 0.03, z + sz * 1.9 + 0.03, 'bronce')
-    h += 3.6
-    caja(x - 2.3, x + 2.3, h, h + 0.5, z - 2.3, z + 2.3, 'marmol')  # cornisa
-    h += 0.5
-    # el león herido, al norte (del lado del museo), echado en la última grada del pedestal
-    lx, lz, ly = x, z - 2.55, PISO + 0.9 + 1.05
-    elipsoide(lx, ly + 0.55, lz, 1.2, 0.5, 0.55, 'bronce')
-    elipsoide(lx + 1.15, ly + 0.9, lz - 0.1, 0.45, 0.5, 0.45, 'bronce')  # melena
-    elipsoide(lx + 1.45, ly + 0.8, lz - 0.1, 0.25, 0.22, 0.22, 'bronce')  # hocico
-    for dx in (-0.8, 0.8):
-        caja(lx + dx - 0.15, lx + dx + 0.15, ly, ly + 0.4, lz - 0.45, lz + 0.45, 'bronce')
-    # el cóndor con las alas abiertas, sobre la esquina del pedestal
-    cx, cz = x + 1.6, z - 1.6
-    elipsoide(cx, h + 0.5, cz, 0.35, 0.45, 0.3, 'bronce')
-    for k in (-1, 1):
-        caja_mundo([(cx, h + 0.6, cz - 0.05), (cx + k * 1.6, h + 1.4, cz - 0.05 - k * 0.3), (cx + k * 1.6, h + 1.4, cz + 0.05 - k * 0.3),
-                    (cx, h + 0.6, cz + 0.05), (cx, h + 0.95, cz - 0.05), (cx + k * 1.6, h + 1.6, cz - 0.05 - k * 0.3),
-                    (cx + k * 1.6, h + 1.6, cz + 0.05 - k * 0.3), (cx, h + 0.95, cz + 0.05)], 'bronce')
-    # columna con su capitel y la Libertad con la antorcha
-    cilindro(x, z, 1.4, 1.2, h, h + 1.4, 'marmol', 16)
-    h += 1.4
-    cilindro(x, z, 0.75, 0.7, h, h + 4, 'marmol', 16)
-    cilindro(x, z, 0.85, 0.85, h + 4, h + 4.4, 'bronce', 16)  # anillo con laureles
-    cilindro(x, z, 0.7, 0.62, h + 4.4, h + 8.4, 'marmol', 16)
-    h += 8.4
-    cilindro(x, z, 0.62, 1.0, h, h + 0.8, 'marmol', 16)
-    caja(x - 1.1, x + 1.1, h + 0.8, h + 1.2, z - 1.1, z + 1.1, 'marmol')
-    h += 1.2
-    cilindro(x, z, 0.5, 0.45, h, h + 0.6, 'marmol', 12)
-    h += 0.6
-    cilindro(x, z, 0.5, 0.28, h, h + 1.7, 'bronce', 10)  # túnica
-    elipsoide(x, h + 1.95, z, 0.2, 0.25, 0.2, 'bronce')  # cabeza
-    caja_mundo([(x + 0.15, h + 1.5, z - 0.07), (x + 0.45, h + 2.6, z - 0.07), (x + 0.45, h + 2.6, z + 0.07), (x + 0.15, h + 1.5, z + 0.07),
-                (x + 0.27, h + 1.45, z - 0.07), (x + 0.57, h + 2.55, z - 0.07), (x + 0.57, h + 2.55, z + 0.07), (x + 0.27, h + 1.45, z + 0.07)],
-               'bronce')  # brazo en alto
-    cilindro(x + 0.52, z, 0.05, 0.09, h + 2.55, h + 2.9, 'bronce', 6)  # antorcha
+# El Monumento a la Independencia es un modelo aparte (public/modelos/monumento.glb, Monumento.jsx): aquí solo quedan
+# sus jardines.
 
 
 # ---- Jardines alrededor del monumento: cuatro parterres con setos, césped, árboles y palmeras ----
@@ -549,12 +491,128 @@ def catedral(m, T0, T1):
         estatua(x, z, base + 15.6, 0.9)
 
 
+
+# ---- Palacio Arzobispal (oeste), a la derecha del Palacio de Carondelet: blanco, de dos pisos, con portales de
+# arcos abajo, galería de columnas pareadas con balaustrada arriba, pabellones en los extremos con frontón ----
+def arco_oscuro(m, t, h0, ancho, alto, d, mat='sombra'):
+    """Vano de arco de medio punto (oscuro) pegado a la fachada"""
+    m.caja(t - ancho / 2, t + ancho / 2, h0, h0 + alto - ancho / 2, d - 0.02, d + 0.05, mat)
+    x, _, z = m.p(t, 0, d - 0.02)
+    res = bmesh.ops.create_circle(bm, cap_ends=True, segments=16, radius=ancho / 2)
+    for v in res['verts']:
+        v.co = Vector((x + m.u[0] * v.co.x, -z - m.u[1] * v.co.x, h0 + alto - ancho / 2 + v.co.y))
+    for f in {f for v in res['verts'] for f in v.link_faces}:
+        f.material_index = indice[mat]
+
+
+def arzobispal(m, T0, T1):
+    b = PISO
+    P1 = b + 5.4  # piso alto
+    H = b + 10.8  # cornisa
+    F = 14
+    pab = 6.5  # ancho de cada pabellón
+    m.caja(T0, T1, b, H, 0, F, 'casa-blanca')
+    m.caja(T0, T1, b, b + 0.8, -0.06, 0.02, 'piedra-oscura')
+    # planta baja: portales de arcos en todo el frente
+    n = int((T1 - T0) / 3.6)
+    for i in range(n):
+        t = T0 + (T1 - T0) * (i + 0.5) / n
+        arco_oscuro(m, t, b, 2.3, 4.2, 0)
+    for i in range(n + 1):
+        t = T0 + (T1 - T0) * i / n
+        m.caja(t - 0.35, t + 0.35, b, b + 0.8, -0.18, 0, 'piedra-oscura')
+    m.caja(T0, T1, P1 - 0.35, P1, -0.35, 0, 'casa-blanca')  # imposta
+    # pabellones de los extremos: ventana con balcón, frontón
+    for p0 in (T0, T1 - pab):
+        c = p0 + pab / 2
+        m.caja(p0, p0 + pab, b, H, -0.6, 0, 'casa-blanca')
+        m.caja(c - 0.7, c + 0.7, P1 + 0.6, P1 + 3.2, -0.62, -0.5, 'vidrio')
+        m.caja(c - 1.1, c + 1.1, P1 + 0.25, P1 + 0.35, -1.4, -0.6, 'marmol')
+        m.caja(c - 1.1, c + 1.1, P1 + 0.35, P1 + 1.3, -1.4, -1.3, 'marmol')
+        m.caja(c - 1.0, c + 1.0, P1 + 3.3, P1 + 3.6, -0.75, -0.6, 'marmol')
+        top = H + 2.2
+        cara([V(*m.p(p0 - 0.1, H, -0.7)), V(*m.p(p0 + pab + 0.1, H, -0.7)), V(*m.p(c, top, -0.7))], 'casa-blanca')
+        for (ta, ha), (tb, hb) in (((p0 - 0.2, H), (c, top)), ((c, top), (p0 + pab + 0.2, H))):
+            caja_mundo([m.p(ta, ha, -0.8), m.p(tb, hb, -0.8), m.p(tb, hb, 4), m.p(ta, ha, 4),
+                        m.p(ta, ha + 0.25, -0.8), m.p(tb, hb + 0.25, -0.8), m.p(tb, hb + 0.25, 4), m.p(ta, ha + 0.25, 4)], 'casa-blanca')
+        m.caja(p0 - 0.2, p0 + pab + 0.2, H - 0.4, H, -0.85, 0, 'casa-blanca')
+    # planta alta: galería abierta con columnas pareadas y balaustrada (la pared va 2,6 m adentro)
+    g0, g1 = T0 + pab, T1 - pab
+    m.caja(g0, g1, P1, H - 1.1, -0.3, 2.6, 'sombra')
+    m.caja(g0, g1, P1, H - 1.1, 2.55, 2.6, 'casa-blanca')
+    k = int((g1 - g0) / 3.6)
+    for i in range(k):
+        t = g0 + (g1 - g0) * (i + 0.5) / k
+        m.caja(t - 0.6, t + 0.6, P1 + 0.3, P1 + 3.0, 2.5, 2.56, 'vidrio')  # puertas al fondo
+    for i in range(k + 1):
+        t = g0 + (g1 - g0) * i / k
+        for dt in (-0.33, 0.33):
+            x, _, z = m.p(t + dt, 0, -0.15)
+            cilindro(x, z, 0.24, 0.24, P1, P1 + 0.35, 'casa-blanca', 8)
+            cilindro(x, z, 0.19, 0.17, P1 + 0.35, H - 1.45, 'casa-blanca', 10)
+            cilindro(x, z, 0.26, 0.26, H - 1.45, H - 1.1, 'casa-blanca', 8)
+    m.caja(g0, g1, H - 1.1, H, -0.45, 2.6, 'casa-blanca')  # entablamento
+    m.caja(g0, g1, P1, P1 + 0.12, -0.35, 2.6, 'casa-blanca')
+    m.caja(g0, g1, P1 + 0.95, P1 + 1.07, -0.3, -0.05, 'marmol')
+    nb = int((g1 - g0) / 0.32)
+    for i in range(nb + 1):
+        t = g0 + (g1 - g0) * i / nb
+        m.caja(t - 0.05, t + 0.05, P1 + 0.12, P1 + 0.95, -0.22, -0.12, 'marmol')
+    for i in range(k):  # macetas con geranios en la baranda
+        t = g0 + (g1 - g0) * (i + 0.5) / k
+        bola(*m.p(t, P1 + 1.22, -0.17), 0.16, 'planta')
+        bola(*m.p(t + 0.06, P1 + 1.34, -0.2), 0.07, 'flor')
+    # pretil con jarrones y techo de teja gris
+    m.caja(T0, T1, H, H + 0.8, -0.45, -0.25, 'casa-blanca')
+    for i in range(int((T1 - T0) / 4) + 1):
+        bola(*m.p(T0 + 4 * i, H + 1.0, -0.35), 0.2, 'casa-blanca')
+    pend = math.tan(math.radians(22))
+    cima = H + (F / 2) * pend
+    m.faldon([(T0, H, 0), (T1, H, 0), (T1, cima, F / 2), (T0, cima, F / 2)], mat='tejas-gris')
+    m.faldon([(T1, H, F), (T0, H, F), (T0, cima, F / 2), (T1, cima, F / 2)], mat='tejas-gris')
+    # banderas en la galería: la del Ecuador y la del Vaticano (amarilla y blanca)
+    for t, colores in ((T0 + 18, ('bandera-amarillo', 'bandera-azul', 'bandera-rojo')), (T0 + 30, ('bandera-amarillo', 'casa-blanca'))):
+        x, _, z = m.p(t, 0, -0.9)
+        cilindro(x, z, 0.03, 0.03, P1 + 1.2, H + 0.6, 'hierro', 4)
+        h = H + 0.5
+        partes = [0.5, 0.25, 0.25] if len(colores) == 3 else [0.5, 0.5]
+        for mat, frac in zip(colores, partes):
+            alto = 1.6 * frac
+            if len(colores) == 2:  # la del Vaticano es vertical: dos franjas una al lado de la otra
+                ta = t + 0.05 + (0 if mat == 'bandera-amarillo' else 1.2)
+                m.caja(ta, ta + 1.2, H - 1.4, H + 0.5, -0.92, -0.88, mat)
+            else:
+                m.caja(t + 0.05, t + 2.4, h - alto, h, -0.92, -0.88, mat)
+                h -= alto
+
+
+# ---- Cafés con sombrillas frente al Palacio Arzobispal ----
+def cafe(x, z):
+    cilindro(x, z, 0.35, 0.35, PISO + 0.72, PISO + 0.76, 'marmol', 10)
+    cilindro(x, z, 0.04, 0.04, PISO, PISO + 0.72, 'hierro', 6)
+    for k in range(4):
+        a = math.pi / 2 * k + 0.4
+        sx, sz = x + math.cos(a) * 0.75, z + math.sin(a) * 0.75
+        caja(sx - 0.2, sx + 0.2, PISO + 0.42, PISO + 0.47, sz - 0.2, sz + 0.2, 'madera-verde')
+        caja(sx - 0.03, sx + 0.03, PISO, PISO + 0.42, sz - 0.03, sz + 0.03, 'hierro')
+        bx, bz = x + math.cos(a) * 0.95, z + math.sin(a) * 0.95
+        caja(bx - 0.18 * abs(math.sin(a)) - 0.03, bx + 0.18 * abs(math.sin(a)) + 0.03, PISO + 0.47, PISO + 0.9,
+             bz - 0.18 * abs(math.cos(a)) - 0.03, bz + 0.18 * abs(math.cos(a)) + 0.03, 'madera-verde')
+    cilindro(x, z, 0.03, 0.03, PISO + 0.76, PISO + 2.5, 'viga', 4)
+    cilindro(x, z, 1.5, 0.05, PISO + 2.1, PISO + 2.6, 'lona', 8)
+    cilindro(x, z, 1.5, 1.5, PISO + 2.0, PISO + 2.1, 'lona', 8)
+
+
 carondelet()
-monumento(0, MZ)
 jardines(MZ)
 # Casas: norte (detrás del museo), oeste (con la iglesia) y este
 hilera(Marco(-X + CALLE, ZN, 1, 0), 0, 2 * X - 2 * CALLE)  # norte, mira al sur
-hilera(Marco(-X, ZS - CALLE, 0, -1), 0, ZS - ZN - 2 * CALLE, iglesia_en=(ZS - ZN - 2 * CALLE) / 2 - 8)  # oeste
+# oeste, mira al este: el Palacio Arzobispal (z 65..17) y casas junto al museo
+OESTE = Marco(-X, ZS - CALLE, 0, -1)
+arzobispal(OESTE, 0, 48)
+hilera(OESTE, 48, ZS - ZN - 2 * CALLE)
+for z in CAFES:
+    cafe(-34.6, z)
 # este, mira al oeste: casas junto al museo y la Catedral (z 17..65)
 ESTE = Marco(X, ZN + CALLE, 0, 1)
 hilera(ESTE, 0, 40)
