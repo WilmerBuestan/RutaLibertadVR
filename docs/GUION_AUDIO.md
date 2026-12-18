@@ -3,7 +3,7 @@
 Generado con `npm run guion-audio` desde `src/data/sitios.js`. No lo edites a mano.
 
 Graba cada línea en **MP3** con el nombre de la columna Archivo y déjalo en `public/audio/`.
-Lo que no esté grabado lo dice la voz sintética del navegador. Total: 154 líneas (79 del guía, 46 del relator, 27 de Sucre).
+Lo que no esté grabado lo dice la voz sintética del navegador. Total: 155 líneas (80 del guía, 46 del relator, 27 de Sucre).
 
 ## Bienvenida
 
@@ -26,6 +26,7 @@ Lo que no esté grabado lo dice la voz sintética del navegador. Total: 154 lín
 | `frase-falla.mp3` | Guía | Ciertamente no es la respuesta, soldado. Te voy a dar una pista, a ver si así aciertas. |
 | `frase-acierta.mp3` | Guía | ¡Excelente, soldado! |
 | `frase-bloqueada.mp3` | Guía | Esa puerta sigue cerrada. Primero completa la anterior. |
+| `frase-invitar.mp3` | Guía | Soy el teniente Abdón Calderón. Acompáñame, soldado: el museo te espera. |
 | `guia-abre-puerta-1.mp3` | Guía | Abre la Puerta 1: Museo de Cera. |
 | `guia-abre-puerta-2.mp3` | Guía | Abre la Puerta 2: Casa Museo de Sucre. |
 | `guia-abre-puerta-3.mp3` | Guía | Abre la Puerta 3: Templo de la Patria. |

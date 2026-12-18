@@ -85,6 +85,15 @@ export const PUERTAS_CERRADAS = [
 ]
 // Calderón entra desde el centro del vestíbulo
 export const ENTRADA_GUIA = enPlanta(0, (VE.z0 + VE.z1) / 2)
+// Al abrir la app el visitante aparece en la calle, frente a las gradas del museo, mirando al portón (al norte).
+// Calderón lo espera al pie de las gradas y entra con él: portón, vestíbulo y la rotonda (Guia en Museo.jsx).
+const G = planta.gradas
+export const LLEGADA_PLAZA = enPlanta(0, G.z1 + 5.8)
+export const CAMINO_GUIA = [
+  enPlanta(1.1, G.z1 + 1.4), // al pie de las gradas, donde espera
+  enPlanta(0.4, G.z0 - 0.3), // en el portón
+  enPlanta(0.3, (VE.z0 + VE.z1) / 2), // en el vestíbulo
+]
 
 // ---- Galerías de la Memoria: cuadros y nichos de los personajes ----
 // Cuadros, en el orden de MUSEO_CUADROS (sitios.js): cada uno junto a su personaje cuando se puede
@@ -103,6 +112,14 @@ export const lugarCuadro = (id) => LUGARES_CUADROS[id] ?? { pared: 'galeriasEste
 // Nichos del muro oeste, de norte a sur: Bolívar y Manuela, Sucre y Mariana
 const nicho = (i) => ({ pared: 'galeriasOeste', s: -planta.nichos[i].z, dentro: 1.0 })
 export const NICHOS = { bolivar: nicho(0), manuela: nicho(1), sucre: nicho(2), mariana: nicho(3) }
+// Por dónde pasea cada personaje en las Galerías (x, z de la planta): sale de su nicho, va a su cuadro y da una
+// vuelta por su mitad de la sala, sin pasar por las bancas, el busto del centro ni la entrada. Ida y vuelta.
+export const PASEOS = {
+  bolivar: [[-17.2, -4.5], [-12.4, -4.6], [-18.9, -2.3]],
+  manuela: [[-16.3, -1.2], [-19.2, -3.3], [-13.4, -4.0]],
+  sucre: [[-16.3, 1.2], [-19.2, 3.2], [-12.6, 4.6]],
+  mariana: [[-17.2, 4.5], [-14.4, 4.7], [-19.6, 2.3]],
+}
 export const TITULO_GALERIAS = { pared: 'galeriasEste', s: 0, y: 4.0 }
 export const BANCAS = [
   { position: [(GA.x0 + GA.x1) / 2 + 1.5, 0, -2.3 + DZ], rotation: [0, Math.PI / 2, 0] },

@@ -1,5 +1,6 @@
-import { Suspense, useEffect, useMemo, useState } from 'react'
-import { Text, useGLTF, useTexture } from '@react-three/drei'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Billboard, Text, useGLTF, useTexture } from '@react-three/drei'
+import { useFrame } from '@react-three/fiber'
 import { useXR } from '@react-three/xr'
 import * as THREE from 'three'
 import { SITIOS, getSitio, BIENVENIDA, CIERRE, FRASES, GUIA, BONUS } from '../data/sitios.js'
@@ -23,7 +24,8 @@ import Animales from './Animales.jsx'
 import ZonaTest, { AZ_ZONA, R_ZONA } from './ZonaTest.jsx'
 import { Panel } from './ui3d.jsx'
 import { DZ, planta } from '../edificio.js'
-import { ENTRADA_GUIA, PORTON, PUERTAS, PUERTAS_CERRADAS, PUERTA_BONUS, PUERTA_SALON, enPared, pisoEnPared } from '../sala.js'
+import { alturaPisoPlaza } from '../plaza.js'
+import { CAMINO_GUIA, ENTRADA_GUIA, PORTON, PUERTAS, PUERTAS_CERRADAS, PUERTA_BONUS, PUERTA_SALON, enPared, pisoEnPared } from '../sala.js'
 
 
 // Vista de adentro por la puerta: public/cuadros/puerta-<sitio>.jpg (scripts/puertas-museo.py). Si falta, null.
@@ -449,27 +451,34 @@ const LUGAR_GUIA = [1.71, -1.54] // junto al panel del guía, a la derecha
 const JUNTO_ZONA = piso(AZ_ZONA + 19, R_ZONA + 0.35)
 
 // Abdón Calderón, el guía:
-//  - si aún no se vio la bienvenida, entra caminando desde la puerta 4, saluda militarmente y empieza a hablar;
+//  - al abrir la app te espera afuera, al pie de las gradas: cuando te acercas saluda, te invita a pasar y entra
+//    contigo (portón, vestíbulo, rotonda), esperándote en cada tramo; en la rotonda empieza la bienvenida;
+//  - si la app se abre ya adentro (al volver de una puerta sin bienvenida), entra caminando desde el vestíbulo;
 //  - después camina hasta la puerta que toca abrir y espera a su lado mirando al visitante;
 //  - durante las preguntas espera en la Zona de test; al ganar la insignia camina a la siguiente puerta;
 //  - con el pasaporte completo vuelve junto al panel para el cierre.
 // La entrada se repite al ponerse las gafas o al reiniciar.
+const CERCA_INVITA = 6 // m: a esta distancia te saluda y te invita
+const TE_ESPERA = 5 // m: en cada tramo espera a que estés así de cerca para seguir
+const yoG = new THREE.Vector3()
+const elG = new THREE.Vector3()
+
 function Guia() {
   const medallas = useStore((s) => s.medallas)
   const quiz = useStore((s) => s.quizPendiente)
   const bienvenidaVista = useStore((s) => s.bienvenidaVista)
   const cierreVisto = useStore((s) => s.cierreVisto)
   const entradas = useStore((s) => s.entradas)
+  const afuera = useStore((s) => s.afuera)
   const entrada = useStore((s) => s.entradaAsistente)
-  const llego = useStore((s) => s.asistenteLlego)
   const enVR = useXR((s) => s.session != null)
   const sig = SITIOS.findIndex((x) => !medallas.includes(x.id))
   // Puerta junto a la que espera: la que toca abrir. Mientras hay preguntas, espera en la Zona de test.
   const puerta = !bienvenidaVista || quiz ? -1 : sig
   useEffect(() => {
     if (!bienvenidaVista) entrada()
-    else llego()
-  }, [bienvenidaVista, enVR, entrada, llego])
+    else useStore.getState().asistenteLlego()
+  }, [bienvenidaVista, enVR, entrada])
   // Al lado de la puerta y un metro antes de la pared. En la puerta 1 se pone a su izquierda,
   // porque a la derecha lo tapa el pasaporte.
   // Con el pasaporte completo y el cierre ya dicho, espera junto a la puerta dorada del bonus.
@@ -486,18 +495,80 @@ function Guia() {
     [puerta, alBonus, quiz]
   )
   return (
-    <Avatar
+    <GuiaCaminando
       key={`${entradas}-${enVR}`}
+      destino={destino}
+      acompanar={!bienvenidaVista && afuera}
+      entrarDesde={bienvenidaVista ? undefined : ENTRADA_GUIA}
+    />
+  )
+}
+
+// tramo: 0 = espera al pie de las gradas; 1 y 2 = portón y vestíbulo (CAMINO_GUIA); 3 = a su sitio en la rotonda;
+// null = ya está adentro (camina a destino como siempre)
+function GuiaCaminando({ destino, acompanar, entrarDesde }) {
+  const llego = useStore((s) => s.asistenteLlego)
+  const [tramo, setTramo] = useState(acompanar ? 0 : null)
+  const [enMeta, setEnMeta] = useState(false)
+  const [saludos, setSaludos] = useState(0)
+  const [invito, setInvito] = useState(false)
+  const mover = useRef()
+  useEffect(() => {
+    if (!invito) return
+    const voces = [loc.frase('invitar')]
+    hablarSolo(voces)
+    const t = setTimeout(() => {
+      setEnMeta(false)
+      setTramo(1)
+    }, 5500)
+    return () => clearTimeout(t)
+  }, [invito])
+  useFrame((s) => {
+    if (tramo == null || !mover.current) return
+    const cam = s.gl.xr.isPresenting ? s.gl.xr.getCamera() : s.camera
+    cam.getWorldPosition(yoG)
+    mover.current.getWorldPosition(elG)
+    const d = Math.hypot(yoG.x - elG.x, yoG.z - elG.z)
+    if (tramo === 0) {
+      if (!invito && d < CERCA_INVITA) {
+        setInvito(true)
+        setSaludos((n) => n + 1)
+      }
+      return
+    }
+    if (!enMeta || d > TE_ESPERA) return
+    if (tramo < 3) {
+      setEnMeta(false)
+      setTramo(tramo + 1)
+    } else {
+      setTramo(null)
+      llego()
+    }
+  })
+  const afuera = tramo != null
+  return (
+    <Avatar
       estilo="calderon"
       voz="guia"
       mirar
-      irA={destino}
-      aparecerEn={bienvenidaVista ? undefined : ENTRADA_GUIA}
-      saludarAlLlegar
-      apartarse
+      moverRef={mover}
+      alturaEn={alturaPisoPlaza}
+      irA={afuera ? (tramo < 3 ? CAMINO_GUIA[tramo] : LUGAR_GUIA) : destino}
+      aparecerEn={afuera ? undefined : entrarDesde}
+      saludarAlLlegar={!afuera}
+      saludar={saludos}
+      apartarse={!afuera}
       velocidad={1.1}
-      onLlegada={llego}
-    />
+      onLlegada={() => (afuera ? setEnMeta(true) : llego())}
+    >
+      {afuera && invito && tramo < 2 && (
+        <Billboard position={[0, 2.25, 0]}>
+          <Text font={FONT} fontSize={0.1} maxWidth={1.8} textAlign="center" color="#F4F0E6" outlineWidth={0.006} outlineColor="#000" anchorX="center" anchorY="bottom">
+            {FRASES.invitar}
+          </Text>
+        </Billboard>
+      )}
+    </Avatar>
   )
 }
 

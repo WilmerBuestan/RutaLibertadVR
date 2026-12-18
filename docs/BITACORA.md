@@ -696,3 +696,15 @@ Pedido de Wilmer. Cambios:
   arriba.
 - `SalaMobiliario.jsx`: fuera las molduras blancas detrás de los cuadros (la pared ya trae sus paneles) y los
   plafones de las Galerías; en su lugar, dos arañas de cristal al centro. Los focos de riel de los cuadros siguen.
+
+## 2026-12-17 · Llegada frente al museo y personajes que pasean
+- Al abrir la app apareces en la calle Venezuela, frente a las gradas del museo (`LLEGADA_PLAZA` en `src/sala.js`;
+  `inicio` en `Jugador.jsx`). Al volver de una puerta sigues apareciendo en la rotonda (`afuera` en `store.js`).
+- Calderón te espera al pie de las gradas. Cuando te acercas saluda y dice la frase nueva `invitar` («Soy el
+  teniente Abdón Calderón. Acompáñame, soldado: el museo te espera.»), que primero se agregó al guion de Claude
+  Docs; audio `frase-invitar.mp3` hecho con Piper. Luego sube las gradas, cruza el portón y el vestíbulo
+  (`CAMINO_GUIA`), esperándote en cada tramo, y en la rotonda empieza la bienvenida de siempre.
+- `Avatar.jsx`: `alturaEn` (sube y baja gradas al caminar) y `moverRef` (dónde está el personaje).
+- Bolívar, Manuela, Sucre y Mariana ya no esperan quietos en su nicho: pasean por su mitad de las Galerías
+  (`PASEOS` en `src/sala.js`), se detienen un rato en cada punto y, cuando te acercas, se paran, te saludan y
+  aparece su botón para escucharlos. Las rutas no pasan por las bancas ni por la entrada de la sala.

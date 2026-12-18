@@ -7,6 +7,7 @@ import Museo from './components/Museo.jsx'
 import Salon, { SALON } from './components/Salon.jsx'
 import Cuadros from './components/Cuadros.jsx'
 import { PLAZA, alturaPisoPlaza } from './plaza.js'
+import { LLEGADA_PLAZA } from './sala.js'
 import { LUZ } from './ambiente.js'
 import Panorama from './components/Panorama.jsx'
 import Fade from './components/Fade.jsx'
@@ -37,6 +38,8 @@ function Escena() {
     const t = setTimeout(() => precargar([...clavesDe(escena), ...todasLasLocuciones().map((l) => l.clave)]), 8000)
     return () => clearTimeout(t)
   }, [escena])
+  // Al abrir la app: en la plaza, frente al museo; al volver de una puerta, en la rotonda
+  const afuera = useStore((s) => s.afuera)
   const radio = escena === 'museo' || escena === 'salon' ? 99 : getSitio(escena)?.escenario ? 3.6 : 1.0
   return (
     <>
@@ -59,6 +62,7 @@ function Escena() {
         escena={escena}
         obstaculos={escena === 'museo' ? OBSTACULOS_MUSEO : escena === 'salon' ? SALON.obstaculos : SIN_OBSTACULOS}
         alturaPiso={escena === 'museo' ? alturaPisoPlaza : null}
+        inicio={escena === 'museo' && afuera ? LLEGADA_PLAZA : null}
       />
       {!enVR && (
         <OrbitControls makeDefault enableZoom={false} enablePan={false} rotateSpeed={-0.35} target={[0, ALTURA_CAMARA, -0.01]} />

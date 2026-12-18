@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Billboard } from '@react-three/drei'
 import * as THREE from 'three'
@@ -8,54 +8,84 @@ import { alternar } from '../voz.js'
 import BotonPlay from './BotonPlay.jsx'
 import { loc } from '../data/locuciones.js'
 import { MARIANA_MUSEO, MANUELA_MUSEO } from '../data/sitios.js'
+import { enPlanta, pisoEnPared } from '../sala.js'
 
 // Personajes que reciben al visitante, siempre de pie.
-//  - SucreMuseo y MarianaMuseo (Sala de la Libertad): de pie junto a su retrato; cuando te acercas, te saludan y
-//    aparece su botón para escucharlos; si te les pegas mucho, dan unos pasos a un lado y vuelven cuando te alejas.
+//  - Bolívar, Manuela, Sucre y Mariana (Galerías de la Memoria): pasean por la sala; cuando te acercas, se paran,
+//    te saludan y aparece su botón para escucharlos.
 //  - Anfitrion (Casa de Sucre): en cada sala el personaje aparece a un lado, camina hacia ti, te saluda y luego
 //    pasea por el borde del piso, deteniéndose a mirarte. Normalmente es Sucre; en la sala del retrato de Calderón es Calderón (sala.narrador en sitios.js).
 // Modelos: public/modelos/sucre.glb y abdon-calderon.glb (ver docs/RECURSOS.md).
 
-const CERCA = 2.6 // m: saluda
-const LEJOS = 4.0 // m: vuelve a estar listo para saludar
-const EN_SU_SITIO = [0, 0] // con irA puede hacerse a un lado si te le acercas mucho, y volver
+const CERCA = 2.6 // m: saluda y se detiene
+const LEJOS = 4.0 // m: vuelve a pasear
 const yo = new THREE.Vector3()
 const el = new THREE.Vector3()
 
-// Personaje de pie junto a su cuadro, en la galería. Cuando te acercas, saluda (si tiene la animación) y sobre
-// su cabeza aparece el botón para escucharlo (o lo tocas). Si te le pegas mucho, da unos pasos a un lado y vuelve.
-function PersonajeGaleria({ estilo, voz, dice, alto = 2.0, ...props }) {
-  const grupo = useRef()
+// Personaje de las Galerías: pasea por su mitad de la sala (sale de su nicho, va a su cuadro, da una vuelta y
+// vuelve), se detiene un rato en cada punto. Cuando te acercas, se para, te mira, saluda (si tiene la animación)
+// y sobre su cabeza aparece el botón para escucharlo (o lo tocas). Mientras habla no camina.
+// casa: su nicho ({ pared, s, dentro }); paseo: puntos [x, z] de la planta (PASEOS en src/sala.js).
+function PersonajeGaleria({ estilo, voz, dice, alto = 2.0, casa, paseo = [], demora = 0 }) {
+  const mover = useRef()
   const cerca = useRef(false)
   const [boton, setBoton] = useState(false)
   const [saludos, setSaludos] = useState(0)
+  const [parado, setParado] = useState(null) // [x, z] donde se detuvo al verte, o null
+  const [paso, setPaso] = useState(0)
+  const [quieto, setQuieto] = useState(false)
+  const hablando = useStore((s) => s.hablando === voz)
+  const puntos = useMemo(() => {
+    const p = [pisoEnPared(casa.pared, casa.s, casa.dentro), ...paseo.map(([x, z]) => enPlanta(x, z))]
+    // ida y vuelta: casa, 1, 2, 3, 2, 1
+    return [...p, ...p.slice(1, -1).reverse()]
+  }, [casa, paseo])
+
+  useEffect(() => {
+    if (!quieto || hablando || parado) return
+    const t = setTimeout(() => {
+      setQuieto(false)
+      setPaso((i) => i + 1)
+    }, (paso === 0 ? 14000 + demora : 7000) + Math.random() * 6000)
+    return () => clearTimeout(t)
+  }, [quieto, paso, hablando, parado, demora])
 
   useFrame((s) => {
-    if (!grupo.current) return
+    if (!mover.current) return
     const cam = s.gl.xr.isPresenting ? s.gl.xr.getCamera() : s.camera
     cam.getWorldPosition(yo)
-    grupo.current.getWorldPosition(el)
+    mover.current.getWorldPosition(el)
     const d = Math.hypot(yo.x - el.x, yo.z - el.z)
     if (!cerca.current && d < CERCA) {
       cerca.current = true
       setSaludos((n) => n + 1)
       setBoton(true)
+      setParado([mover.current.position.x, mover.current.position.z])
     } else if (cerca.current && d > LEJOS) {
       cerca.current = false
       setBoton(false)
+      setParado(null)
     }
   })
 
   return (
-    <group ref={grupo} {...props}>
-      <Avatar estilo={estilo} voz={voz} mirar irA={EN_SU_SITIO} apartarse saludar={saludos} onClick={() => alternar(dice)}>
-        {boton && (
-          <Billboard position={[0, alto, 0]}>
-            <BotonPlay locuciones={dice} alto={0.12} />
-          </Billboard>
-        )}
-      </Avatar>
-    </group>
+    <Avatar
+      estilo={estilo}
+      voz={voz}
+      mirar
+      moverRef={mover}
+      irA={parado ?? puntos[paso % puntos.length]}
+      velocidad={0.6}
+      onLlegada={() => setQuieto(true)}
+      saludar={saludos}
+      onClick={() => alternar(dice)}
+    >
+      {boton && (
+        <Billboard position={[0, alto, 0]}>
+          <BotonPlay locuciones={dice} alto={0.12} />
+        </Billboard>
+      )}
+    </Avatar>
   )
 }
 

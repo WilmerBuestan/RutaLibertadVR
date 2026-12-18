@@ -18,7 +18,7 @@ import Armeria, { OBSTACULOS_ARMERIA } from './Armeria.jsx'
 import { planta, DZ, OBSTACULOS_EDIFICIO } from '../edificio.js'
 import { OBSTACULOS_PLAZA } from '../plaza.js'
 import { OBSTACULO_MOSTRADOR } from './Mostrador.jsx'
-import { BANCAS, LETREROS, LUGAR_ESPADA, NICHOS, PEDESTAL, TITULO_GALERIAS, VITRINA_CRANEO, enPared, lugarCuadro, matrizEnPared } from '../sala.js'
+import { BANCAS, LETREROS, LUGAR_ESPADA, NICHOS, PASEOS, PEDESTAL, TITULO_GALERIAS, VITRINA_CRANEO, enPared, lugarCuadro, matrizEnPared } from '../sala.js'
 import EspadaBolivar, { Ficha } from './EspadaBolivar.jsx'
 
 // Lo que hay dentro del edificio del museo (planta y lugares en src/sala.js): los cuadros de las Galerías de la
@@ -440,12 +440,12 @@ export default function SalaMobiliario() {
       ))}
       <PanelCuadro />
 
-      {/* En sus nichos, de norte a sur: Bolívar y Manuela, Sucre y Mariana. Cuando te acercas, te saludan o te
-          cuentan. */}
-      <BolivarMuseo {...enPared(NICHOS.bolivar.pared, NICHOS.bolivar.s, NICHOS.bolivar.dentro)} dice={loc.item(MUSEO_CUADROS.find((x) => x.id === 'museo-bolivar'))} />
-      <ManuelaMuseo {...enPared(NICHOS.manuela.pared, NICHOS.manuela.s, NICHOS.manuela.dentro)} />
-      <SucreMuseo {...enPared(NICHOS.sucre.pared, NICHOS.sucre.s, NICHOS.sucre.dentro)} dice={loc.item(SUCRE_MUSEO)} />
-      <MarianaMuseo {...enPared(NICHOS.mariana.pared, NICHOS.mariana.s, NICHOS.mariana.dentro)} />
+      {/* Pasean por las Galerías desde sus nichos (de norte a sur: Bolívar y Manuela, Sucre y Mariana). Cuando te
+          acercas, se paran, te saludan y te cuentan. */}
+      <BolivarMuseo casa={NICHOS.bolivar} paseo={PASEOS.bolivar} dice={loc.item(MUSEO_CUADROS.find((x) => x.id === 'museo-bolivar'))} />
+      <ManuelaMuseo casa={NICHOS.manuela} paseo={PASEOS.manuela} demora={5000} />
+      <SucreMuseo casa={NICHOS.sucre} paseo={PASEOS.sucre} demora={2500} dice={loc.item(SUCRE_MUSEO)} />
+      <MarianaMuseo casa={NICHOS.mariana} paseo={PASEOS.mariana} demora={8000} />
 
       {BANCAS.map((b, i) => (
         <Banca key={i} {...b} />

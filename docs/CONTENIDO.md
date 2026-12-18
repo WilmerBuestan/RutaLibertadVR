@@ -22,7 +22,7 @@ Si cambias el guion, cambia ese archivo: no hay textos en otro lugar.
 | 4 | Mirador Cima de la Libertad | Cima | 4 | Batallón que detuvo al Aragón; fecha de Pichincha |
 | 5 | Rucu Pichincha | Héroe Calderón | 4 | Significado de rucu; qué hizo Calderón |
 
-Además: bienvenida del guía (7 líneas), cierre (5 líneas) y frases fijas (entrada, regreso, falla, acierto, puerta bloqueada).
+Además: bienvenida del guía (7 líneas), cierre (5 líneas) y frases fijas (entrada, regreso, falla, acierto, puerta bloqueada, y la invitación de Calderón frente al museo).
 
 ## El guía es Abdón Calderón
 

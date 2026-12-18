@@ -13,6 +13,8 @@ export const FRASES = {
   falla: 'Ciertamente no es la respuesta, soldado. Te voy a dar una pista, a ver si así aciertas.',
   acierta: '¡Excelente, soldado!',
   bloqueada: 'Esa puerta sigue cerrada. Primero completa la anterior.',
+  // afuera, frente al museo: Calderón espera al pie de las gradas y entra con el visitante
+  invitar: 'Soy el teniente Abdón Calderón. Acompáñame, soldado: el museo te espera.',
 }
 
 export const BIENVENIDA = [

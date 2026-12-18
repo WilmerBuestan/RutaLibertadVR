@@ -585,6 +585,8 @@ class Respaldo extends Component {
  * @param saludar    número: cada vez que sube, hace su animación de saludo
  * @param apartarse  con irA: si el visitante se le acerca demasiado, da unos pasos a un lado (sin dejar de mirarlo)
  *                   y vuelve a su sitio cuando el visitante se aleja
+ * @param alturaEn   (x, z) → altura del piso en ese punto (en el espacio del padre): para subir gradas al caminar
+ * @param moverRef   ref que recibe el grupo que camina (para saber dónde está el personaje)
  */
 export default function Avatar({
   children,
@@ -602,9 +604,14 @@ export default function Avatar({
   sentado = false,
   saludar = 0,
   apartarse = false,
+  alturaEn,
+  moverRef,
   ...props
 }) {
   const mover = useRef()
+  useEffect(() => {
+    if (moverRef) moverRef.current = mover.current
+  })
   const cuerpo = useRef()
   const e = ESTILOS[estilo] ?? ESTILOS.soldado
   const hablando = useStore((s) => voz != null && s.hablando === voz)
@@ -688,7 +695,7 @@ export default function Avatar({
       if (!posicionado.current) {
         // la primera vez aparece en aparecerEn (para entrar caminando) o directamente en su sitio
         const ini = aparecerEn ?? irA
-        m.set(ini[0], 0, ini[1])
+        m.set(ini[0], alturaEn ? alturaEn(ini[0], ini[1]) : 0, ini[1])
         posicionado.current = true
         if (!aparecerEn) llegada.current?.()
       }
@@ -700,6 +707,7 @@ export default function Avatar({
         const paso = Math.min(dist, v * dt) // mismo reloj que la animación; nunca pasa del destino
         m.x += (dx / dist) * paso
         m.z += (dz / dist) * paso
+        if (alturaEn) m.y += (alturaEn(m.x, m.z) - m.y) * Math.min(1, dt * 10)
         // gira hacia donde camina
         let d = Math.atan2(dx, dz) - g.rotation.y
         d = Math.atan2(Math.sin(d), Math.cos(d))

@@ -31,6 +31,7 @@ export const useStore = create(
       infoMuseo: null, // id del cuadro del museo abierto
       espada: null, // dónde está la espada de Bolívar: null = en su vitrina, 'mano' = computador, 'left'/'right' = gafas
       guiaLlego: false, // false mientras el asistente entra caminando a dar la bienvenida
+      afuera: true, // al abrir la app el visitante aparece en la plaza, frente al museo (deja de valer al cruzar una puerta)
       entradas: 0, // cuenta las veces que el asistente entra caminando (para repetir la entrada)
 
       entradaAsistente: () => set((s) => ({ guiaLlego: false, entradas: s.entradas + 1 })),
@@ -50,6 +51,7 @@ export const useStore = create(
         if (get().fade > 0) return
         set({ fade: 1, info: null, infoMuseo: null })
         setTimeout(() => {
+          set({ afuera: false })
           const previa = get().escena
           set({ escena, sala: getSitio(escena)?.recorrido?.inicio ?? null })
           // Al volver de una puerta toca su pregunta (el paseo bonus no tiene)

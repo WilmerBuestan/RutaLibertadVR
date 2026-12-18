@@ -67,7 +67,8 @@ function limitar(v, radio, caja) {
   }
 }
 
-export default function Jugador({ radio = 0, caja = null, escena, obstaculos = [], alturaPiso = null }) {
+// inicio: [x, z] donde aparece el visitante al entrar a la escena (por defecto, el centro)
+export default function Jugador({ radio = 0, caja = null, escena, obstaculos = [], alturaPiso = null, inicio = null }) {
   const origen = useRef()
   const camera = useThree((s) => s.camera)
   const scene = useThree((s) => s.scene)
@@ -93,20 +94,23 @@ export default function Jugador({ radio = 0, caja = null, escena, obstaculos = [
     }
   }, [])
 
-  // Al cambiar de escena se vuelve al centro
+  const piso = useRef(0)
+  // Al cambiar de escena se vuelve al centro (o a inicio)
+  const [ix, iz] = inicio ?? [0, 0]
   useEffect(() => {
-    origen.current?.position.set(0, 0, 0)
-    piso.current = 0
+    const y = alturaPiso ? alturaPiso(ix, iz) : 0
+    piso.current = y
+    origen.current?.position.set(ix, y, iz)
     if (controls) {
-      tmp.set(camera.position.x, camera.position.y - ALTURA_CAMARA, camera.position.z)
+      tmp.set(camera.position.x - ix, camera.position.y - ALTURA_CAMARA - y, camera.position.z - iz)
       camera.position.sub(tmp)
       controls.target.sub(tmp)
       controls.update()
     }
-  }, [escena, controls, camera, tmp])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [escena, controls, camera, tmp, ix, iz])
 
   // Sube o baja al visitante según el piso (suave, como bajar gradas)
-  const piso = useRef(0)
   const subirBajar = () => {
     if (enVR) camera.getWorldPosition(tmp)
     else tmp.copy(camera.position)
