@@ -746,6 +746,33 @@ for x, z in CAFES:
 hilera(Marco(-X_OESTE, ZN + CALLE, 0, 1), 0, CAT_Z[0] - 4 - ZN - CALLE)
 catedral(Marco(X_CATEDRAL, 0, 0, 1), *CAT_Z)
 
+# ---- Calle Venezuela hacia el Panecillo ----
+# Como en la foto de la esquina: la calle sigue al este entre la Catedral (a la derecha, con la placa «Es gloria de
+# Quito el descubrimiento del río Amazonas», que pone la app) y casas de dos pisos, y al fondo se ve el Panecillo con
+# su Virgen (la Virgen es un modelo aparte: public/modelos/virgen-panecillo.glb, Calle.jsx).
+VEN_Z = (24.0, 28.0)  # calzada de la calle (entre las veredas)
+VEN_X1 = 170.0  # hasta dónde llegan las casas
+hilera(Marco(52.0, VEN_Z[0] - 2, 1, 0), 0, VEN_X1 - 52)  # lado norte: miran al sur
+hilera(Marco(VEN_X1, VEN_Z[1] + 2, -1, 0), 0, VEN_X1 - 67)  # lado sur, después de la Catedral: miran al norte
+plano(X + 8 + 25, VEN_X1 + 20, VEN_Z[0] - 3, VEN_Z[1] + 3, PISO, 'empedrado')
+plano(X, VEN_X1 + 20, VEN_Z[0], VEN_Z[1], PISO + 0.004, 'calzada')
+# El Panecillo: una loma redonda con árboles, a unos 230 m (en Quito está más lejos y es más alto; aquí, a escala de
+# la vista desde la calle)
+PAN = dict(x=232.0, z=26.0, rx=80.0, rz=65.0, alto=44.0, hunde=10.0)
+elipsoide(PAN['x'], PISO - PAN['hunde'], PAN['z'], PAN['rx'], PAN['alto'] + PAN['hunde'], PAN['rz'], 'monte', 3)
+
+
+def alto_panecillo(x, z):
+    q = 1 - ((x - PAN['x']) / PAN['rx']) ** 2 - ((z - PAN['z']) / PAN['rz']) ** 2
+    return PISO - PAN['hunde'] + (PAN['alto'] + PAN['hunde']) * math.sqrt(max(q, 0))
+
+
+for k in range(70):
+    a, d = azar.uniform(0, 2 * math.pi), math.sqrt(azar.uniform(0.04, 0.8))
+    x, z = PAN['x'] + d * PAN['rx'] * math.cos(a), PAN['z'] + d * PAN['rz'] * math.sin(a)
+    r = azar.uniform(2.5, 4.5)
+    elipsoide(x, alto_panecillo(x, z) + r * 0.4, z, r, r * 0.8, r, 'hoja', 1)
+
 # Suelo: empedrado alrededor y campo más allá
 
 M = 25  # ancho del borde empedrado fuera de la plaza
@@ -814,6 +841,10 @@ datos = {
                  'radio': 6.2, 'gradas': 8, 'paso': 0.42},
     # frentes que no se atraviesan: casas del este junto al museo, Palacio Arzobispal y casas del oeste
     'frentes': [[-X_OESTE, ZN + CALLE, -X_OESTE, CAT_Z[0] - 4], [X_OESTE, ZN + CALLE, X_OESTE, ARZ_Z[1]]],
+    # la loma del Panecillo y dónde va la Virgen (en la cima)
+    'panecillo': {'x': PAN['x'], 'z': PAN['z'], 'cima': r(PISO + PAN['alto'])},
+    # la esquina de la Catedral con la calle Venezuela, donde va la placa del río Amazonas
+    'placa_amazonas': {'x': X_CATEDRAL + 4.0, 'z': CAT_Z[0], 'h': r(PISO + 2.2 + 3.4)},
     'calles': [[calle_x[0], calle_z[0]], [calle_x[1], calle_z[0]], [calle_x[1], calle_z[1]], [calle_x[0], calle_z[1]]],
 }
 ruta = os.path.join(os.path.dirname(os.path.abspath(entrada)), 'plaza.json')

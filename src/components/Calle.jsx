@@ -1,8 +1,10 @@
-import { useEffect, useMemo } from 'react'
+import { Suspense, useEffect, useMemo } from 'react'
 import { useThree } from '@react-three/fiber'
-import { useGLTF, useTexture } from '@react-three/drei'
+import { Text, useGLTF, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { DZ } from '../edificio.js'
+import { PLAZA_DATOS } from '../plaza.js'
+import { FONT_BOLD } from '../fonts.js'
 import { useExiste } from '../existe.js'
 import { LUZ, SOL } from '../ambiente.js'
 
@@ -182,7 +184,55 @@ export default function Calle() {
       }),
     [modelo],
   )
-  return <primitive object={modelo.c} position={[0, 0, DZ]} />
+  return (
+    <>
+      <primitive object={modelo.c} position={[0, 0, DZ]} />
+      <PlacaAmazonas />
+      <Suspense fallback={null}>
+        <VirgenPanecillo />
+      </Suspense>
+    </>
+  )
+}
+
+// La placa clásica de la esquina de la Catedral con la calle Venezuela: «Es gloria de Quito el descubrimiento del
+// río Amazonas» (letras de la placa de piedra, sin tilde, como en el original). Debajo, la otra placa de la pared.
+function PlacaAmazonas() {
+  const p = PLAZA_DATOS.placa_amazonas
+  return (
+    <group position={[p.x, p.h, p.z - 0.04 + DZ]} rotation={[0, Math.PI, 0]}>
+      <mesh position={[0, 0, -0.03]}>
+        <boxGeometry args={[3.5, 1.85, 0.08]} />
+        <meshLambertMaterial color="#8f8574" emissive="#8f8574" emissiveIntensity={RELLENO} />
+      </mesh>
+      <mesh position={[0, 0, 0.015]}>
+        <planeGeometry args={[3.25, 1.6]} />
+        <meshLambertMaterial color="#c9bea8" emissive="#c9bea8" emissiveIntensity={RELLENO} />
+      </mesh>
+      <Text font={FONT_BOLD} fontSize={0.36} lineHeight={1.12} letterSpacing={0.04} textAlign="center" position={[0, 0, 0.02]} color="#3b342b" anchorX="center" anchorY="middle">
+        {'ES GLORIA DE QUITO\nEL DESCUBRIMIENTO\nDEL RIO AMAZONAS'}
+      </Text>
+      <mesh position={[0, -2.05, -0.03]}>
+        <boxGeometry args={[2.6, 1.4, 0.06]} />
+        <meshLambertMaterial color="#9c9382" emissive="#9c9382" emissiveIntensity={RELLENO} />
+      </mesh>
+    </group>
+  )
+}
+
+// La Virgen del Panecillo en la cima de la loma (escaneo de Jose Burbano, CC BY; bajado de 2 millones a 17 mil caras
+// con gltf-transform). El modelo mide unos 23 m: se escala a 13 m para que se vea desde la calle. Mira a la plaza.
+const RUTA_VIRGEN = `${BASE}modelos/virgen-panecillo.glb`
+const ALTO_VIRGEN = 13
+function VirgenPanecillo() {
+  const { scene } = useGLTF(RUTA_VIRGEN)
+  const p = PLAZA_DATOS.panecillo
+  const e = ALTO_VIRGEN / 22.9
+  return (
+    <group position={[p.x, p.cima - 1, p.z + DZ]} rotation={[0, -Math.PI / 2, 0]} scale={e}>
+      <primitive object={scene} position={[34.43, -1951.14, 9.9]} />
+    </group>
+  )
 }
 
 useGLTF.preload(RUTA)

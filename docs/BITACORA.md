@@ -708,3 +708,13 @@ Pedido de Wilmer. Cambios:
 - Bolívar, Manuela, Sucre y Mariana ya no esperan quietos en su nicho: pasean por su mitad de las Galerías
   (`PASEOS` en `src/sala.js`), se detienen un rato en cada punto y, cuando te acercas, se paran, te saludan y
   aparece su botón para escucharlos. Las rutas no pasan por las bancas ni por la entrada de la sala.
+
+## 2026-12-18 · Calle Venezuela, placa del río Amazonas y el Panecillo
+- Wilmer mandó la foto de la esquina de la Catedral con la calle Venezuela: la placa «Es gloria de Quito el
+  descubrimiento del río Amazonas» y, al fondo de la calle, el Panecillo con su Virgen.
+- `scripts/calle-museo.py`: la calle Venezuela sigue al este junto a la Catedral, con casas a los dos lados hasta
+  x = 170, y al fondo la loma del Panecillo (a unos 230 m, 44 m de alto, con árboles). Escribe en `plaza.json` dónde
+  va la placa (`placa_amazonas`) y la cima (`panecillo`).
+- `Calle.jsx`: la placa en la pared norte de la Catedral, con su texto como en la piedra (y la placa de abajo), y la
+  Virgen del Panecillo (escaneo de Jose Burbano, CC BY), bajada de 2 millones a 17 mil caras con gltf-transform
+  (join, weld, simplify, textura de 1024 px: 1 MB). Mide 13 m para que se vea desde la plaza, mirando a la ciudad.
