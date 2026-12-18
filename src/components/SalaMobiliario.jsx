@@ -28,7 +28,6 @@ import EspadaBolivar, { Ficha } from './EspadaBolivar.jsx'
 
 const MADERA = '#4a3320'
 const MADERA_CLARA = '#6e4a2b'
-const ALMAGRE_OSCURO = '#6e3327'
 const FICHA_LADO = 1.15 // m: atril de la ficha, a la izquierda de la vitrina
 
 // Colisiones: paredes y columnas del edificio, y círculos en el piso { x, z, r } que el visitante no puede atravesar
@@ -62,66 +61,15 @@ export const OBSTACULOS_MUSEO = (() => {
   return o
 })()
 
-// ---- Molduras de pared (modelo de Wilmer, scripts/molduras-pared.py) ----
-// Detrás de cada cuadro de la galería, un panel alto con moldura y filete, y uno bajo sobre el zócalo.
-// Los paneles se agrandan moviendo los lados (el perfil de la moldura no se estira).
-const MOLDURA = { ancho: 1.6242, alto: 1.2242 } // medidas del modelo
-const FILETE = { ancho: 1.4038, alto: 1.0038 }
-const SEP_FILETE = (MOLDURA.ancho - FILETE.ancho) / 2 // entre la moldura y el filete
-const PANEL_ALTO = { y: 1.97, ancho: 1.7, alto: 1.95 } // enmarca el cuadro, su lámpara y su placa
-const PANEL_BAJO = { y: 0.46, ancho: 1.7, alto: 0.66 } // bajo el pasamanos del zócalo (0,92 m)
-
-// Copia de la geometría con otro tamaño: los vértices de cada lado se corren, sin estirar el perfil
-function redimensionar(geo, base, ancho, alto) {
-  const g = geo.clone()
-  const p = g.attributes.position
-  const dx = (ancho - base.ancho) / 2
-  const dy = (alto - base.alto) / 2
-  for (let i = 0; i < p.count; i++) {
-    p.setX(i, p.getX(i) + Math.sign(p.getX(i)) * dx)
-    p.setY(i, p.getY(i) + Math.sign(p.getY(i)) * dy)
-  }
-  return g
-}
-
-function Molduras() {
-  const { scene } = useGLTF(`${import.meta.env.BASE_URL}modelos/molduras-pared.glb`)
-  const [alta, baja] = useMemo(() => {
-    const geo = (n) => scene.getObjectByName(n).geometry
-    const fila = ({ y, ancho, alto }, dentro) =>
-      mergeGeometries(
-        MUSEO_CUADROS.flatMap((c, i) => {
-          const { pared, s } = lugarCuadro(c.id)
-          const m = matrizEnPared(pared, s, dentro, y)
-          return [
-            redimensionar(geo('moldura'), MOLDURA, ancho, alto),
-            redimensionar(geo('filete'), FILETE, ancho - 2 * SEP_FILETE, alto - 2 * SEP_FILETE),
-          ].map((g) => g.applyMatrix4(m))
-        })
-      )
-    // el panel bajo va sobre el zócalo, que sale 2 cm de la pared
-    return [fila(PANEL_ALTO, 0.002), fila(PANEL_BAJO, 0.022)]
-  }, [scene])
-  useEffect(() => () => [alta, baja].forEach((g) => g.dispose()), [alta, baja])
-  return (
-    <group>
-      <mesh geometry={alta} raycast={() => null}>
-        <meshStandardMaterial color="#f4ecdc" roughness={0.6} />
-      </mesh>
-      <mesh geometry={baja} raycast={() => null}>
-        <meshStandardMaterial color={ALMAGRE_OSCURO} roughness={0.7} />
-      </mesh>
-    </group>
-  )
-}
-
 // ---- Lámparas (modelos de Wilmer, scripts/museo-columna-luces.py) ----
 // Las copias de cada modelo van unidas en una sola malla por material, para no recargar las gafas.
 const MODELOS = `${import.meta.env.BASE_URL}modelos/`
 // Plafones donde el plano eléctrico pone las lámparas de las salas (las de la rotonda son la araña del centro)
 const ALTO_PLAFON = planta.altoSala - 0.26
+// (las Galerías no: llevan las arañas de cristal del salón)
+const G = planta.galerias
 const M_PLAFONES = planta.lamparas
-  .filter(([, h]) => h < 5)
+  .filter(([x, h, z]) => h < 5 && !(x > G.x0 && x < G.x1 && z > G.z0 && z < G.z1))
   .map(([x, , z]) => new THREE.Matrix4().makeTranslation(x, ALTO_PLAFON, z + DZ))
 // Focos de riel: uno por cuadro, a 1,5 m de la pared, apuntando al cuadro.
 // El foco del modelo apunta a +X, a lo largo del riel: un cuarto de vuelta, y apunta a la pared
@@ -151,11 +99,29 @@ function Copias({ archivo, matrices }) {
   return mallas.map((m, i) => <mesh key={i} geometry={m.geometry} material={m.material} raycast={() => null} />)
 }
 
+// Arañas de cristal de las Galerías: la del Salón de época (scripts/estilo-salon.py), colgada del techo.
+// Es parte del escaneo: trae su luz en la textura, como el salón (MeshBasic, sin calcular luces).
+const CX_GAL = (G.x0 + G.x1) / 2
+const ARANAS_GAL = [CX_GAL - 3.1, CX_GAL + 3.1].map((x) => [x, planta.altoSala, (G.z0 + G.z1) / 2 + DZ])
+
+function AranasCristal() {
+  const { scene } = useGLTF(MODELOS + 'arana-salon.glb')
+  const modelo = useMemo(() => {
+    const c = scene.clone(true)
+    c.traverse((o) => {
+      if (o.isMesh) o.material = new THREE.MeshBasicMaterial({ map: o.material.map, toneMapped: false })
+    })
+    return c
+  }, [scene])
+  return ARANAS_GAL.map((p, i) => <primitive key={i} object={i ? modelo.clone(true) : modelo} position={p} raycast={() => null} />)
+}
+
 function Luces() {
   return (
     <group>
       <Copias archivo="luz-techo.glb" matrices={M_PLAFONES} />
       <Copias archivo="foco-riel.glb" matrices={M_FOCOS} />
+      <AranasCristal />
     </group>
   )
 }
@@ -469,7 +435,6 @@ export default function SalaMobiliario() {
       ))}
       <Letrero texto="Galerías de la Memoria" ancho={3.6} {...enPared(TITULO_GALERIAS.pared, TITULO_GALERIAS.s, 0.06, TITULO_GALERIAS.y)} />
 
-      <Molduras />
       {MUSEO_CUADROS.map((c) => (
         <CuadroGaleria key={c.id} c={c} />
       ))}
@@ -499,4 +464,5 @@ export default function SalaMobiliario() {
 
 useGLTF.preload(MODELOS + 'luz-techo.glb')
 useGLTF.preload(MODELOS + 'foco-riel.glb')
+useGLTF.preload(MODELOS + 'arana-salon.glb')
 useGLTF.preload(MODELOS + 'mesa-exhibicion.glb')

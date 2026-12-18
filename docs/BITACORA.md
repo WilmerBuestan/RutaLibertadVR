@@ -682,3 +682,17 @@ Pedido de Wilmer. Cambios:
   dónde aparece el visitante, la caja para caminar y una grilla de 40 cm con los muebles como obstáculos.
 - La vista de la puerta (`public/cuadros/puerta-salon.jpg`) es un render del salón desde la entrada.
 - Botón «Volver al museo» detrás de donde se llega y en la pared del fondo.
+
+## 2026-12-17 · Galerías con el estilo del Salón de época
+- Del escaneo del salón se sacaron las paredes, el piso y la araña de cristal para las Galerías de la Memoria.
+- `scripts/estilo-salon.py` (Blender) endereza el escaneo, saca fotos de frente de cada pared y del piso (vista
+  ortogonal, 300 px por metro) y recorta la araña: la textura de la araña se hornea en una imagen propia de 1024 px
+  (`public/modelos/arana-salon.glb`, 620 KB, 2,3 m de alto con la cuerda).
+- `scripts/estilo-salon-texturas.py` arma con esas fotos una baldosa de pared del piso al techo (friso, cenefa
+  dorada, seda celeste y zócalo de paneles con marcos dorados) y una baldosa de piso de tablas sin costuras.
+- `scripts/edificio-museo.py`: en las Galerías, la cal y el almagre pasan a `salon-pared`, el piso a `salon-piso` y
+  el techo de tablas y vigas a `salon-techo` (liso y claro). Luz horneada de nuevo.
+- `Edificio.jsx`: la textura de pared no se repite en alto (`metrosV` 4,8 m), así el zócalo queda abajo y el friso
+  arriba.
+- `SalaMobiliario.jsx`: fuera las molduras blancas detrás de los cuadros (la pared ya trae sus paneles) y los
+  plafones de las Galerías; en su lugar, dos arañas de cristal al centro. Los focos de riel de los cuadros siguen.

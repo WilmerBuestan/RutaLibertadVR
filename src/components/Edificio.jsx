@@ -23,6 +23,8 @@ const TEXTURAS = {
   piedra: TEX('piedra'),
   tejas: TEX('tejas'),
   madera: `${BASE}texturas/piso-madera-color.jpg`,
+  'salon-pared': TEX('salon-pared'),
+  'salon-piso': TEX('salon-piso'),
 }
 const MATERIALES = {
   cal: { tex: 'cal', metros: 2.5 },
@@ -39,6 +41,10 @@ const MATERIALES = {
   tejas: { tex: 'tejas', metros: 2.2 },
   planta: { color: '#5e8a3c' },
   flor: { color: '#d8434f' },
+  // Galerías al estilo del Salón de época: la textura de pared va del piso al techo (4,8 m), sin repetirse en alto
+  'salon-pared': { tex: 'salon-pared', metros: 2.93, metrosV: 4.8 },
+  'salon-piso': { tex: 'salon-piso', metros: 2.6, metrosV: 2.3 },
+  'salon-techo': { tex: 'cal', metros: 2.5, color: '#f6f3ec' },
 }
 // La imagen de luz se guardó a la mitad; MeshBasic divide la luz entre π: 2π la deja como la calculó Blender
 const INTENSIDAD_LUZ = 2 * Math.PI
@@ -60,7 +66,12 @@ export default function Edificio() {
       if (d.tex) {
         const t = texturas[d.tex].clone() // cada material con su repetición; la imagen se comparte
         t.wrapS = t.wrapT = THREE.RepeatWrapping
-        t.repeat.set(1 / d.metros, 1 / d.metros)
+        t.repeat.set(1 / d.metros, 1 / (d.metrosV ?? d.metros))
+        if (d.metrosV) {
+          // la UV del .glb va con v = 1 - altura: con flipY falso, la fila de arriba de la imagen queda en el techo
+          t.flipY = false
+          t.offset.y = 1 - 1 / d.metrosV
+        }
         t.anisotropy = 8
         t.colorSpace = THREE.SRGBColorSpace
         t.needsUpdate = true

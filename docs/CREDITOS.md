@@ -35,5 +35,6 @@ Si la licencia es CC-BY, el crédito es obligatorio. Las fotos 360° propias tam
 | `public/modelos/jinete.glb` | Montañés del Cáucaso a caballo | Por confirmar (Sketchfab, «ancient caucasian highlander on a horse») | Sketchfab | Por confirmar |
 | `public/modelos/carreta.glb` | Carreta de madera (caja y ruedas; el carretero y la carga son de relleno) | amanmelle | Sketchfab («Wooden cart»), recursos-fuente/modelos/plaza grande/wooden_cart.glb | CC BY 4.0 |
 | `public/modelos/salon.glb`, `public/cuadros/puerta-salon.jpg` | Salón de época: escaneo 3D del salón de Caspar Herman Storm, Ladegården (bajado de 862 mil a 324 mil caras) | Tidvis | Sketchfab («Caspar Herman Storms salong - Ladegården») | CC BY 4.0 |
+| `public/texturas/museo/salon-pared-color.jpg`, `salon-piso-color.jpg`, `public/modelos/arana-salon.glb` | Paredes, piso y araña de cristal de las Galerías, sacados del mismo escaneo del salón | Tidvis | Sketchfab («Caspar Herman Storms salong - Ladegården») | CC BY 4.0 |
 | | | | | |
 | `public/panoramas/*/*-completa.jpg` | Techo, cielo, piso y esquinas de las fotos 360° completados con IA (la foto real va encima) | Stable Diffusion 1.5 Inpainting, en este computador (`scripts/rellenar-360-ia.py`) | huggingface.co/stable-diffusion-v1-5/stable-diffusion-inpainting | CreativeML OpenRAIL-M |

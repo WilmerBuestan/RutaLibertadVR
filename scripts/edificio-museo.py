@@ -45,6 +45,10 @@ COLORES = {
     'tejas': (0.48, 0.22, 0.13),
     'planta': (0.20, 0.36, 0.12),
     'flor': (0.75, 0.15, 0.20),
+    # las Galerías con el estilo del Salón de época (texturas de scripts/estilo-salon-texturas.py)
+    'salon-pared': (0.62, 0.60, 0.52),
+    'salon-piso': (0.60, 0.56, 0.50),
+    'salon-techo': (0.90, 0.88, 0.84),
 }
 MATS = {}
 for n, c in COLORES.items():
@@ -173,16 +177,17 @@ for m in P['muros']:
     lleno(corte, L, -PLATAFORMA, tope)
 
 # ---- Pisos, techos y vigas ----
-PISO = {'rotonda': 'barro', 'vestibulo': 'barro', 'galerias': 'madera', 'armeria': 'madera'}
+PISO = {'rotonda': 'barro', 'vestibulo': 'barro', 'galerias': 'salon-piso', 'armeria': 'madera'}
+TECHO = {'galerias': 'salon-techo'}  # las Galerías llevan techo liso y claro, como el salón; las otras, tablas y vigas
 for s in P['salas']:
     piso = cara([V(x, z, 0) for x, z in s['puntos']], PISO.get(s['nombre'], 'barro'))
     if piso.normal.z < 0:
         piso.normal_flip()
     if s['techo']:
-        t = cara([V(x, z, s['techo']) for x, z in s['puntos']], 'viga')
+        t = cara([V(x, z, s['techo']) for x, z in s['puntos']], TECHO.get(s['nombre'], 'viga'))
         if t.normal.z > 0:
             t.normal_flip()
-        if s['nombre'] in ('vestibulo', 'galerias', 'armeria'):
+        if s['nombre'] in ('vestibulo', 'armeria'):
             xs = [p[0] for p in s['puntos']]
             zs = [p[1] for p in s['puntos']]
             z = min(zs) + 0.5
@@ -435,6 +440,18 @@ for f in bm.faces:
             f.material_index = indice['piedra']
     elif f.normal.z > 0.5 and c.z > 3.0:
         f.material_index = indice['piedra']
+
+# Las paredes de las Galerías llevan los paneles celestes con marcos dorados del salón (friso, seda y zócalo)
+G = P['galerias']
+for f in bm.faces:
+    if f.material_index not in (indice['cal'], indice['almagre']):
+        continue
+    c = f.calc_center_median()
+    if f.normal.z < -0.5:
+        continue
+    q = c + f.normal * 0.05
+    if G['x0'] < q.x < G['x1'] and G['z0'] < -q.y < G['z1'] and -0.01 < c.z < P['altoSala'] + 0.01:
+        f.material_index = indice['salon-pared']
 
 # ---- UV de las texturas, en metros (proyección según hacia dónde mira cada cara) ----
 capa_uv = bm.loops.layers.uv.new('uv')
