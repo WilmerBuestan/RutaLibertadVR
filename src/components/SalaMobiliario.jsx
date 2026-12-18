@@ -42,6 +42,8 @@ export const OBSTACULOS_MUSEO = (() => {
     o.push({ x: position[0] + lado * Math.cos(g), z: position[2] - lado * Math.sin(g), r: radio + CUERPO })
   }
   BANCAS.forEach((b) => [-0.5, 0, 0.5].forEach((l) => en(b.position, b.rotation, 0.24, l)))
+  // busto de Bolívar, al centro de las Galerías (Busto, más abajo)
+  o.push({ x: (planta.galerias.x0 + planta.galerias.x1) / 2, z: (planta.galerias.z0 + planta.galerias.z1) / 2 + DZ, r: 0.55 + CUERPO })
   const v = enPared(VITRINA_CRANEO.pared, VITRINA_CRANEO.s, VITRINA_CRANEO.dentro)
   en(v.position, v.rotation, 0.55)
   en(v.position, v.rotation, 0.25, -FICHA_LADO)
@@ -116,12 +118,36 @@ function AranasCristal() {
   return ARANAS_GAL.map((p, i) => <primitive key={i} object={i ? modelo.clone(true) : modelo} position={p} raycast={() => null} />)
 }
 
+// Busto de Bolívar en el centro de las Galerías, entre las dos arañas, mirando a la entrada (escaneo «Day#63: Simon
+// Bolivar» de JuanG3D, CC BY; scripts/busto-bolivar.py). Como el salón, trae la luz de la foto: MeshBasic.
+const ALTO_BUSTO = 2.6
+export const LUGAR_BUSTO = [CX_GAL, (G.z0 + G.z1) / 2 + DZ]
+function Busto() {
+  const { scene } = useGLTF(MODELOS + 'busto-bolivar.glb')
+  const modelo = useMemo(() => {
+    const c = scene.clone(true)
+    c.traverse((o) => {
+      if (!o.isMesh) return
+      o.material = new THREE.MeshBasicMaterial({ map: o.material.map, toneMapped: false })
+      o.raycast = () => null
+    })
+    return c
+  }, [scene])
+  const e = ALTO_BUSTO / 28.4
+  return (
+    <group position={[LUGAR_BUSTO[0], 0, LUGAR_BUSTO[1]]} rotation={[0, Math.PI / 2, 0]} scale={e}>
+      <primitive object={modelo} position={[0, 0, -2.9]} />
+    </group>
+  )
+}
+
 function Luces() {
   return (
     <group>
       <Copias archivo="luz-techo.glb" matrices={M_PLAFONES} />
       <Copias archivo="foco-riel.glb" matrices={M_FOCOS} />
       <AranasCristal />
+      <Busto />
     </group>
   )
 }
@@ -465,4 +491,5 @@ export default function SalaMobiliario() {
 useGLTF.preload(MODELOS + 'luz-techo.glb')
 useGLTF.preload(MODELOS + 'foco-riel.glb')
 useGLTF.preload(MODELOS + 'arana-salon.glb')
+useGLTF.preload(MODELOS + 'busto-bolivar.glb')
 useGLTF.preload(MODELOS + 'mesa-exhibicion.glb')

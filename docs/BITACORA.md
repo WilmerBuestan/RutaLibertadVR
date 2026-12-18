@@ -718,3 +718,14 @@ Pedido de Wilmer. Cambios:
 - `Calle.jsx`: la placa en la pared norte de la Catedral, con su texto como en la piedra (y la placa de abajo), y la
   Virgen del Panecillo (escaneo de Jose Burbano, CC BY), bajada de 2 millones a 17 mil caras con gltf-transform
   (join, weld, simplify, textura de 1024 px: 1 MB). Mide 13 m para que se vea desde la plaza, mirando a la ciudad.
+
+## 2026-12-18 · Pasto con flores y busto de Bolívar
+- Jardines de la Plaza Grande: matas de pasto alto con florecitas blancas (`Pasto.jsx`), con la textura del modelo
+  «Grass V3» (CC BY). El modelo en sí no se usa (sus coordenadas venían rotas): cada mata son tres planos cruzados
+  con la textura y van todas en una InstancedMesh, unas 800 matas y unos 5 mil triángulos en total.
+- «Patch of grass» no se usa: es licencia estándar de Sketchfab (el repositorio es público) y trae 9.437 mallas.
+- Busto de Simón Bolívar (escaneo de JuanG3D, CC BY) en el centro de las Galerías, entre las dos arañas, mirando a
+  la entrada. `scripts/busto-bolivar.py` le quita la losa empedrada de la calle; gltf-transform lo baja a unas 20
+  mil caras (680 KB). No se atraviesa. Los paseos de los personajes lo rodean.
+- Quedan sin usar, por ahora: la fachada de San Francisco (escaneo con dron de 2,8 millones de caras; la iglesia
+  está a dos cuadras y no se ve desde la Plaza Grande) y el Monumento a la Rotonda (es de Guayaquil).

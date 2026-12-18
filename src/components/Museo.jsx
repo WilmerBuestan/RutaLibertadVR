@@ -20,6 +20,7 @@ import Monumento from './Monumento.jsx'
 import Mostrador from './Mostrador.jsx'
 import Carretas from './Carretas.jsx'
 import Arboles from './Arboles.jsx'
+import Pasto from './Pasto.jsx'
 import Animales from './Animales.jsx'
 import ZonaTest, { AZ_ZONA, R_ZONA } from './ZonaTest.jsx'
 import { Panel } from './ui3d.jsx'
@@ -587,6 +588,7 @@ export default function Museo() {
       </Suspense>
       <Suspense fallback={null}>
         <Arboles />
+        <Pasto />
       </Suspense>
       <Suspense fallback={null}>
         <Animales />
