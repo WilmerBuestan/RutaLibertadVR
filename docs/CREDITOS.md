@@ -23,7 +23,8 @@ Si la licencia es CC-BY, el crédito es obligatorio. Las fotos 360° propias tam
 | `public/texturas/museo/tejas-*.jpg` | Textura de tejas | Poly Haven | polyhaven.com/a/clay_roof_tiles_02 | CC0 |
 | `public/texturas/museo/fachada-*.jpg` | Textura de sillares de piedra | Poly Haven | polyhaven.com/a/sandstone_blocks_08 | CC0 |
 | `public/modelos/monumento.glb` | Monumento a la Independencia (optimizado de 1,5 M a 90 mil caras) | Hecho por Wilmer con IA | — | Propio |
-| `public/modelos/laptop.glb` | Laptop low-poly del mostrador | 3dHaupt (pasada por Wilmer) | 3dhaupt.com/3d-models-electronics-computer-hp-notebook-low-poly-download | Revisar licencia |
+| `public/modelos/fuente.glb` | Piedra de las fuentes de la plaza (bajada a 9 mil caras; el agua es propia) | UJJWAL CHAUHAN | sketchfab.com/3d-models/fountain-water-simulation-d6c0f03a8287427692078398cfda4ff1 | CC BY 4.0 |
+| `public/modelos/mayordomo.glb` | Mayordomo de la entrada (sin gafas, con guantes; animaciones de Mixamo) | Pixel_Monster | sketchfab.com/3d-models/indian-man-in-suit-985dd9756d89464b9380414b5b12d8aa | CC BY 4.0 |
 | `public/modelos/pistola.glb` | Pistola del guardia (optimizada de 250 mil a 7 mil caras) | Hecha por Wilmer con IA | — | Propio |
 | `public/modelos/arboles.glb` | Roble, carpe y acacia (juego de verano) de los jardines de la plaza | Autor del «Gravel Rally Tree Pack» (Sketchfab, por confirmar) | Sketchfab: «gravel rally tree pack 27 trees 3 seasons» | Por confirmar (Sketchfab) |
 | `public/modelos/caballo.glb` | Caballo animado de las carretas (bajado a 9 mil caras) | henrysteve973 | sketchfab.com/3d-models/horse-a6f860e43e364619bccb174a1ac7d0c9 | CC BY 4.0 |

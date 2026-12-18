@@ -109,6 +109,20 @@ export const ESTILOS = {
     caminar: 'walk',
     saludo: 'saludo',
   },
+  mayordomo: {
+    uniforme: '#17171b',
+    pantalon: '#17171b',
+    sombrero: '#1a1410',
+    tipo: 'pelo',
+    // Mayordomo de la entrada: hombre de traje (CC BY) con animaciones de Mixamo pasadas a su esqueleto y guantes
+    // blancos (scripts/mayordomo.py). El modelo mide 3,30 m × 0,53 = 1,75 m.
+    modelo: 'mayordomo.glb',
+    escala: 0.53,
+    giro: 0,
+    quieto: 'idle',
+    hablando: 'talk',
+    saludo: 'saludo',
+  },
   bolivar: {
     uniforme: '#1f2a4a',
     pantalon: '#d8d8d0',

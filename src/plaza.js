@@ -18,6 +18,7 @@ export const OBSTACULOS_PLAZA = (() => {
   const muro = (ax, az, bx, bz, r = 0.3 + CUERPO) => o.push({ ax, az: az + DZ, bx, bz: bz + DZ, r })
   // los ocho jardines en cuña: su contorno (con el bordillo)
   for (const j of datos.jardines) j.forEach(([ax, az], i) => muro(ax, az, ...j[(i + 1) % j.length], 0.15 + CUERPO))
+  for (const [x, z] of datos.fuentes) o.push({ x, z: z + DZ, r: 2.0 + CUERPO })
   // Catedral: el borde del atrio (menos la escalinata), sus extremos, la fachada, la portada y el campanario
   const C = CATEDRAL
   const abre = C.portada - C.radio + 0.8

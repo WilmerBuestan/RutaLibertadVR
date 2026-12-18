@@ -758,3 +758,12 @@ Pedido de Wilmer. Cambios:
 - Los cuatro personajes de las Galerías aparecían en el centro del museo y cruzaban las paredes hasta su sala: mientras
   cargaban estaban en el (0, 0), donde también empieza la cámara, y creían tener al visitante al lado. Ahora no
   reaccionan hasta estar en su nicho (`enSitio` en `PersonajeGaleria`, Anfitrion.jsx).
+
+## 2026-12-18 · Fuentes en la plaza y mayordomo en la entrada
+- Dos fuentes del lado del Palacio de Carondelet, donde las marcó Wilmer en la foto satelital. Cada una va en un claro
+  redondo abierto al paseo (`FUENTES` en `scripts/calle-museo.py`); se corrieron tres árboles.
+- La piedra es del modelo que pasó Wilmer (`scripts/fuente.py`, 9 mil caras). El agua se hace en `Fuente.jsx`: la
+  simulación original tenía 100 mil caras con 60 formas cada una, demasiado para las gafas.
+- Se quitó el mostrador con la laptop (quedó en `recursos-fuente/retirados/`). En su lugar hay un mayordomo
+  (`Mayordomo.jsx`, `scripts/mayordomo.py`) que mira a quien entra y hace una reverencia. Todavía no habla.
+- [ ] Mariana: gesto de saludo propio (reverencia o saludo suave de Mixamo, *Without Skin*).

@@ -238,6 +238,10 @@ ARZ_Z = (33.0, 97.0)  # largo del Palacio Arzobispal
 CAFES = [(-40.2, z) for z in (38, 43, 48, 82, 87, 92)]  # mesas con sombrilla bajo el Palacio Arzobispal
 R_ANILLO = 13.5  # los jardines empiezan a este radio del monumento (dentro va el camino en anillo)
 Q_JARDIN = 27.5  # y terminan a esta distancia del centro (afuera va el paseo que rodea la plaza)
+# Las dos fuentes del lado del palacio, una a cada lado del camino del centro (foto satelital de Wilmer). Cada una va en
+# un claro redondo abierto hacia el paseo, dentro de los jardines 1 y 2.
+FUENTES = {1: (10.0, 89.5), 2: (-10.0, 89.5)}
+R_CLARO = 4.0
 MEDIO_CAMINO = 2.0  # mitad del ancho de los caminos en cruz y en diagonal
 
 # ---- Palacio de Carondelet (sur), mirando al museo ----
@@ -405,21 +409,48 @@ def lejos_del_borde(pt, poli, d):
     return True
 
 
+def con_claro(poli, centro):
+    """El contorno del jardín con el claro de la fuente recortado en su lado de afuera (de poli[1] a poli[2])"""
+    (fx, fz), z = centro, poli[1][1]
+    s = math.copysign(1, poli[1][0] - poli[2][0])  # por qué lado entra el recorrido
+    a = math.asin((z - fz) / R_CLARO)  # de la boca, por el fondo del claro, a la otra punta de la boca
+    n = 14
+    arco = [(fx + s * R_CLARO * math.cos(a - (math.pi + 2 * a) * i / n), fz + R_CLARO * math.sin(a - (math.pi + 2 * a) * i / n)) for i in range(n + 1)]
+    return poli[:2] + arco + poli[2:]
+
+
+def apartar(pt, poli, centro, otros):
+    """Si un árbol cae en el claro (o muy al borde), lo corre al lugar libre más cercano del jardín"""
+    if math.dist(pt, centro) > R_CLARO + 1.0:
+        return pt
+    libres = [(centro[0] + r_ * math.cos(g), centro[1] + r_ * math.sin(g))
+              for r_ in (R_CLARO + 1.3, R_CLARO + 2.5, R_CLARO + 4) for g in (math.radians(5 * i) for i in range(72))]
+    libres = [q for q in libres if dentro(q, poli) and lejos_del_borde(q, poli, 1.2) and all(math.dist(q, o) > 3.5 for o in otros)]
+    return min(libres, key=lambda q: math.dist(q, pt))
+
+
 def jardines():
     """Ocho jardines en cuña, con bordillo de piedra, césped, árboles grandes, palmeras, flores y bancas"""
     polis = []
     alto = 0.35
     for k in range(8):
         poli = [(CX + x, MZ + z) for x, z in cuna(k)]
-        polis.append(poli)
-        ab = [V(x, PISO, z) for x, z in poli]
-        ar = [V(x, PISO + alto, z) for x, z in poli]
+        fuente = FUENTES.get(k)
+        corte = con_claro(poli, fuente) if fuente else poli
+        polis.append(corte)
+        ab = [V(x, PISO, z) for x, z in corte]
+        ar = [V(x, PISO + alto, z) for x, z in corte]
         cs = [cara(ab, 'piedra'), cara(ar, 'cesped')]
-        cs += [cara([ab[i], ab[(i + 1) % len(poli)], ar[(i + 1) % len(poli)], ar[i]], 'piedra') for i in range(len(poli))]
+        cs += [cara([ab[i], ab[(i + 1) % len(corte)], ar[(i + 1) % len(corte)], ar[i]], 'piedra') for i in range(len(corte))]
         bmesh.ops.recalc_face_normals(bm, faces=cs)
         # seto bajo por el lado de afuera
         (x0, z0), (x1, z1) = poli[1], poli[2]
-        borde((x0 + (x1 - x0) * 0.03, z0 + (z1 - z0) * 0.03), (x0 + (x1 - x0) * 0.97, z0 + (z1 - z0) * 0.97), PISO + alto, PISO + alto + 0.55, 0.7, 'seto')
+        tramos = [(0.03, 0.97)]
+        if fuente:  # el seto se corta en la boca del claro
+            f, m = (fuente[0] - x0) / (x1 - x0), (math.sqrt(R_CLARO ** 2 - (z0 - fuente[1]) ** 2) + 0.2) / abs(x1 - x0)
+            tramos = [(0.03, f - m), (f + m, 0.97)]
+        for f0, f1 in tramos:
+            borde((x0 + (x1 - x0) * f0, z0 + (z1 - z0) * f0), (x0 + (x1 - x0) * f1, z0 + (z1 - z0) * f1), PISO + alto, PISO + alto + 0.55, 0.7, 'seto')
         # árboles de copa grande y flores, adentro del jardín
         puestos = []
         intentos = 0
@@ -428,6 +459,9 @@ def jardines():
             pt = (azar.uniform(min(p[0] for p in poli), max(p[0] for p in poli)), azar.uniform(min(p[1] for p in poli), max(p[1] for p in poli)))
             if dentro(pt, poli) and lejos_del_borde(pt, poli, 2.2) and all(math.hypot(pt[0] - q[0], pt[1] - q[1]) > 4.5 for q in puestos):
                 puestos.append(pt)
+        if fuente:
+            for i, pt in enumerate(puestos):
+                puestos[i] = apartar(pt, corte, fuente, puestos[:i] + puestos[i + 1:])
         for i, (x, z) in enumerate(puestos):
             if i == 0 and k % 2 == 0:
                 palmera(x, z, 8 + azar.uniform(-1, 1.5))
@@ -435,10 +469,12 @@ def jardines():
                 arbol(x, z, azar.uniform(6, 9), azar.uniform(2.2, 3.2))
         for i in range(6):
             pt = (azar.uniform(min(p[0] for p in poli), max(p[0] for p in poli)), azar.uniform(min(p[1] for p in poli), max(p[1] for p in poli)))
-            if dentro(pt, poli) and lejos_del_borde(pt, poli, 0.8):
+            if dentro(pt, poli) and lejos_del_borde(pt, poli, 0.8) and not (fuente and math.dist(pt, fuente) < R_CLARO + 0.8):
                 elipsoide(pt[0], PISO + alto + 0.2, pt[1], 0.6, 0.25, 0.6, 'flor' if i % 2 else 'seto', 0)
         # banca de cara al paseo de afuera, en medio del lado de afuera del jardín
         mx, mz = (x0 + x1) / 2, (z0 + z1) / 2
+        if fuente:
+            mx = math.copysign(18.5, fuente[0])  # a un lado de la boca del claro
         nx, nz = mx - CX, mz - MZ
         nx, nz = (1.0 if abs(nx) > abs(nz) else 0.0) * math.copysign(1, nx), (1.0 if abs(nz) >= abs(nx) else 0.0) * math.copysign(1, nz)
         banca(mx + nx * 1.0, mz + nz * 1.0, math.atan2(nz, nx) - math.pi / 2)
@@ -833,6 +869,7 @@ datos = {
     'paseo': q,
     'caminar': {'x0': X_OESTE + 0.4, 'x1': X_CATEDRAL - 0.4, 'z0': ZN + 1.8, 'z1': FRENTE_PALACIO - 0.4},
     'jardines': [[[r(x), r(z)] for x, z in poli] for poli in POLIS],
+    'fuentes': [list(f) for f in FUENTES.values()],
     'cafes': [[x, z] for x, z in CAFES],
     # árboles en los jardines: x, z, alto (m) y cuál de los modelos (0 roble, 1 carpe, 2 acacia); el piso es el césped
     'arboles': ARBOLES, 'cesped': PISO + 0.35,
