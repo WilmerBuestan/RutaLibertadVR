@@ -86,28 +86,27 @@ const polar = (az, r) => {
 
 // Va con key={sala} para que en cada sala vuelva a aparecer y caminar.
 // Llega a tu izquierda y luego pasea por el borde del piso, fuera del cordón (RADIO_CORDON en Panorama.jsx):
-// camina de un punto a otro, se detiene y te mira. Sigue paseando aunque esté hablando (con la voz grabada habla
-// casi todo el tiempo y parecía una figura fija), pero entonces se detiene más rato en cada parada.
+// camina de un punto a otro, se detiene y te mira. Mientras explica se queda quieto mirándote (Wilmer: «que no se
+// esté moviendo y moviendo»); cuando calla, espera un buen rato antes de dar unos pocos pasos.
 // No pasa por detrás del visitante, donde están los cuadros de las salas (az 142 a 218).
 const RADIO_PASEO = 2.15
 const PUNTOS = [-46, -80, -112, -80, -46, -12, 22, 56, 90, 122, 90, 56, 22, -12] // grados, ida y vuelta
 // cuánto se queda en cada parada (ms): la primera vez saluda, así que espera más
-const pausa = (i, hablando) => (i === 0 ? 5000 : hablando ? 4500 + (i % 2) * 1500 : 2500 + (i % 3) * 1000)
+const pausa = (i) => (i === 0 ? 6000 : 9000 + (i % 3) * 2500)
 
 export function Anfitrion({ estilo = 'sucre', voz = 'sucre', saludar = false, onClick }) {
   const [paso, setPaso] = useState(0)
   const [quieto, setQuieto] = useState(false)
   const hablando = useStore((s) => s.hablando === voz)
-  const hablandoRef = useRef(hablando)
-  hablandoRef.current = hablando
   useEffect(() => {
-    if (!quieto) return
+    // hablando no camina: la cuenta empieza de nuevo cuando termina de hablar
+    if (!quieto || hablando) return
     const t = setTimeout(() => {
       setQuieto(false)
       setPaso((i) => i + 1)
-    }, pausa(paso, hablandoRef.current))
+    }, pausa(paso))
     return () => clearTimeout(t)
-  }, [quieto, paso])
+  }, [quieto, paso, hablando])
   const az = PUNTOS[paso % PUNTOS.length]
   return (
     <Avatar

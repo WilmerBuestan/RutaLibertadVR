@@ -605,3 +605,18 @@ Pedido de Wilmer. Cambios:
     pantalla encendida.
   - **Pistola:** 250 mil caras → 7 mil, en la cartuchera del guardia (`Avatar.jsx`).
   - **Mesas `.c4d`:** no se usaron; Blender no abre archivos de Cinema 4D. Hay que exportarlas como `.fbx` u `.obj`.
+
+## 2026-12-17 · Fotos 360° completadas con IA y personajes más tranquilos
+- **Techo y piso de las 10 fotos 360°** (Casa de Sucre y Centro Histórico):
+  - `scripts/rellenar-360-ia.py` rellena con Stable Diffusion Inpainting, en este computador, lo que la foto del
+    celular no cubre: techos de vigas y carrizo, cielos, pisos de madera, piedra y césped, y las esquinas.
+  - Solo pinta lo transparente y mezcla el borde con la foto real.
+  - Las caras sin rellenar quedan en `recursos-fuente/completar-360/<sala>/originales/`.
+  - Con `completar-360.py unir` salen las 10 `*-completa.jpg`, que la app usa como fondo: ya no se ve el relleno
+    borroso arriba y abajo.
+  - Revisado en la app mirando al techo y al piso (calderón, patio, capilla).
+  - La Cima de la Libertad no se tocó: su foto ya es esférica y casi completa.
+- **Los personajes ya no se mueven tanto** (`Anfitrion.jsx`, Casa de Sucre y paseo):
+  - mientras explican se quedan quietos mirándote
+  - cuando callan esperan de 9 a 14 s antes de dar unos pasos (antes eran 2,5 a 6 s, y caminaban aunque hablaran)
+- Créditos: el monumento y la pistola los hizo Wilmer con IA.

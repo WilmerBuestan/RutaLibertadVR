@@ -23,6 +23,23 @@ El script corta la foto en las 6 caras de un cubo y las deja en
 
 ## 2. Rellenar con IA
 
+**Ya está hecho para las 10 fotos (2026-12-17)** con `scripts/rellenar-360-ia.py`, que usa Stable Diffusion en este
+computador. Hace solo lo que se describe abajo:
+
+```bash
+~/.cache/ruta-libertad-ia/venv/bin/python scripts/rellenar-360-ia.py            # todas
+~/.cache/ruta-libertad-ia/venv/bin/python scripts/rellenar-360-ia.py casa-sucre-patio   # solo una
+```
+
+- Qué pinta en cada sala (techo o cielo y piso) está en `DESCRIPCION`, dentro del script. Para otro resultado,
+  cambia la descripción o la semilla y vuelve a correrlo. Las caras sin rellenar quedan guardadas en
+  `originales/`.
+- Tarda unos 6 minutos por foto con la tarjeta de 4 GB del portátil.
+- Usa mucha memoria: cierra Docker Desktop antes (la primera vez el sistema lo cerró solo para liberar memoria).
+- La instalación (unos 6 GB) está en las primeras líneas del script.
+
+### A mano (otra herramienta)
+
 Abre cada cara en Photoshop (Relleno generativo), Krita con IA u otra herramienta parecida:
 
 1. Selecciona lo transparente (en Photoshop: Ctrl + clic en la miniatura de la capa, y luego invertir la selección).
