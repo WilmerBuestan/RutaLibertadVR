@@ -18,6 +18,7 @@ import Decorado from './Decorado.jsx'
 import Paseantes from './Paseantes.jsx'
 import Monumento from './Monumento.jsx'
 import Mostrador from './Mostrador.jsx'
+import MaquetaRotonda from './MaquetaRotonda.jsx'
 import Carretas from './Carretas.jsx'
 import Arboles from './Arboles.jsx'
 import Pasto from './Pasto.jsx'
@@ -584,6 +585,7 @@ export default function Museo() {
       <Suspense fallback={null}>
         <Monumento />
         <Mostrador />
+        <MaquetaRotonda />
         <Carretas />
       </Suspense>
       <Suspense fallback={null}>

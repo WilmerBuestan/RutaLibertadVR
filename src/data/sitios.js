@@ -363,6 +363,15 @@ export const CRANEO_SUCRE = {
     'Esta es una representación del cráneo del mariscal Sucre. El 4 de junio de 1830 le dispararon en una emboscada, en la montaña de Berruecos, en la actual Colombia. El cráneo muestra un balazo, pero de eso no murió. El médico que revisó su cuerpo contó tres heridas: dos superficiales en la cabeza y una sobre el corazón, que le causó la muerte. Sus restos aparecieron en Quito en 1900, y hoy descansan en la Catedral.',
 }
 
+// Maqueta del Hemiciclo de la Rotonda, en el vestíbulo (MaquetaRotonda.jsx). Texto del guion en Claude Docs.
+export const MAQUETA_ROTONDA = {
+  id: 'museo-maqueta-rotonda',
+  titulo: 'La Rotonda de Guayaquil',
+  subtitulo: 'Maqueta · Bolívar y San Martín, julio de 1822',
+  texto:
+    'Esta maqueta muestra el Hemiciclo de la Rotonda, en el malecón de Guayaquil. Recuerda el encuentro de Simón Bolívar y José de San Martín, el 26 y 27 de julio de 1822, dos meses después de la batalla de Pichincha. Los dos libertadores hablaron a solas, y por eso todavía se discute qué se dijeron. Poco después, San Martín dejó el Perú, y Bolívar siguió la campaña.',
+}
+
 // Réplica de la espada de Bolívar: flota en su vitrina en el centro de la galería y se puede tomar con la mano
 // (EspadaBolivar.jsx). El relator la cuenta la primera vez que la tomas. Texto del guion en Claude Docs.
 export const ESPADA_BOLIVAR = {

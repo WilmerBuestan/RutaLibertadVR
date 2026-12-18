@@ -12,7 +12,7 @@ reparten los espacios. Las medidas se corrigieron para que cuadren con las área
 
 | Parte | Medidas | Qué tiene |
 |---|---|---|
-| Vestíbulo (sur) | 9,5 × 9,5 m | Portón de la calle. Calderón recibe. Guardia en el control de seguridad. Tienda, baños y control con la puerta cerrada. Puerta abierta al Salón de época |
+| Vestíbulo (sur) | 9,5 × 9,5 m | Portón de la calle. Calderón recibe. Guardia en el control de seguridad. Tienda, baños y control con la puerta cerrada. Puerta abierta al Salón de época. Maqueta de la Rotonda de Guayaquil |
 | Rotonda de los portales | octógono de 15 m, 186 m² | Cúpula colonial con linterna, 8 columnas. Portales 1 a 5 en las diagonales y al norte. Pedestal con el mapa, el pasaporte y la Zona de test; ahí se abre el bonus |
 | Galerías de la Memoria (oeste) | 12,5 × 12,5 m | Los cuadros. Nichos con Sucre, Bolívar, Mariana Carcelén y Manuela Sáenz. Con el estilo del Salón de época: paneles celestes con marcos dorados, piso de tablas, techo liso y dos arañas de cristal |
 | Armería (este) | 12,5 × 12,5 m | Espada de Bolívar. Bóveda con el cráneo de Sucre. Armas y uniformes de la época |

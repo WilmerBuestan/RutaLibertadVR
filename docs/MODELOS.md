@@ -144,6 +144,18 @@ node scripts/optimizar-animado.mjs entrada.glb public/modelos/caballo.glb 9000 5
 Después se usan con `useAnimado('caballo', 'Walk')` (`src/components/Animado.js`). Mirar en la app hacia dónde
 quedan mirando; en `Carretas.jsx` está `GIRO` por si alguno viene al revés.
 
+## 4c. Busto de Bolívar y maqueta de la Rotonda
+
+```bash
+G=~/.cache/ruta-libertad-gltf/node_modules/.bin/gltf-transform
+blender -b --factory-startup -P scripts/busto-bolivar.py -- day63_simon_bolivar.glb b1.glb
+$G simplify b1.glb b2.glb --ratio 0.4 --error 0.001 --lock-border && $G resize b2.glb b3.glb --width 1024 --height 1024
+$G prune b3.glb public/modelos/busto-bolivar.glb
+blender -b --factory-startup -P scripts/maqueta-rotonda.py -- roundabout_monument__monumento_a_la_rotonda.glb r1.glb
+$G resize r1.glb r2.glb --width 512 --height 512 && $G jpeg r2.glb r3.glb --formats "*" --quality 85
+$G prune r3.glb public/modelos/maqueta-rotonda.glb
+```
+
 ## 5. Si prefieres no editar la lista
 
 Deja los archivos en `public/modelos/decorado/` y dime qué es cada uno: yo los acomodo, ajusto escalas y rutas y los

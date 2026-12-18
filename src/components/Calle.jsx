@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo } from 'react'
-import { useThree } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { Text, useGLTF, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import { DZ } from '../edificio.js'
@@ -88,6 +88,39 @@ export function Cielo() {
   return <CieloAtardecer />
 }
 
+// Nubes: un ruido suave que se repite sin costura, calculado una sola vez al cargar (sin archivos). El shader del cielo
+// solo lee esta imagen dos veces por píxel: calcular el ruido en cada cuadro sería caro en las gafas.
+function texturaNubes(n = 256) {
+  let semilla = 1809
+  const azar = () => ((semilla = (semilla * 16807) % 2147483647) - 1) / 2147483646
+  const suma = new Float32Array(n * n)
+  for (let celdas = 4, peso = 0.5; celdas <= 64; celdas *= 2, peso *= 0.5) {
+    const red = Float32Array.from({ length: celdas * celdas }, azar)
+    const suave = (t) => t * t * (3 - 2 * t)
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const u = (x / n) * celdas
+        const v = (y / n) * celdas
+        const [i, j] = [Math.floor(u), Math.floor(v)]
+        const [a, b] = [suave(u - i), suave(v - j)]
+        const en = (p, q) => red[(q % celdas) * celdas + (p % celdas)]
+        const arriba = en(i, j) * (1 - a) + en(i + 1, j) * a
+        const abajo = en(i, j + 1) * (1 - a) + en(i + 1, j + 1) * a
+        suma[y * n + x] += peso * (arriba * (1 - b) + abajo * b)
+      }
+    }
+  }
+  const datos = new Uint8Array(n * n * 4)
+  suma.forEach((s, i) => datos.fill(Math.min(255, s * 255), i * 4, i * 4 + 4))
+  const t = new THREE.DataTexture(datos, n, n)
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.magFilter = THREE.LinearFilter
+  t.minFilter = THREE.LinearMipmapLinearFilter
+  t.generateMipmaps = true
+  t.needsUpdate = true
+  return t
+}
+
 // Cielo pintado con un degradado (cenit → horizonte) y el sol con su halo: una esfera con un shader pequeño, sin
 // archivos y barato en las gafas. Los colores salen de ambiente.json (app.cielo).
 const SOMBREADO_V = `
@@ -99,6 +132,7 @@ void main() {
 }`
 const SOMBREADO_F = `
 uniform vec3 cenit; uniform vec3 medio; uniform vec3 horizonte; uniform vec3 sol; uniform vec3 halo; uniform vec3 dirSol;
+uniform sampler2D nubes; uniform float tiempo; uniform vec3 nubeLuz; uniform vec3 nubeSombra;
 varying vec3 vDir;
 void main() {
   vec3 d = normalize(vDir);
@@ -108,6 +142,13 @@ void main() {
   float a = max(dot(d, dirSol), 0.0);
   c = mix(c, halo, pow(a, 6.0) * 0.55 * (1.0 - smoothstep(0.0, 0.5, h)));
   c += sol * smoothstep(0.9993, 0.9997, a) + sol * pow(a, 400.0) * 0.6;
+  // nubes en una capa plana a lo alto: se juntan hacia el horizonte y se encienden del lado del sol
+  vec2 p = d.xz / (h + 0.22) * 0.26;
+  float n = texture2D(nubes, p + tiempo * vec2(0.0011, 0.0004)).r * 0.7
+          + texture2D(nubes, p * 2.7 - tiempo * vec2(0.0007, 0.0013)).r * 0.3;
+  float densa = smoothstep(0.50, 0.68, n);
+  vec3 nube = mix(nubeSombra, nubeLuz, clamp(0.25 + 0.6 * pow(a, 2.0) + 0.45 * (1.0 - densa), 0.0, 1.0));
+  c = mix(c, nube, densa * 0.85 * smoothstep(0.02, 0.16, h));
   if (d.y < 0.0) c = mix(horizonte, horizonte * 0.8, smoothstep(0.0, -0.2, d.y));
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
@@ -123,6 +164,10 @@ function CieloAtardecer() {
         horizonte: { value: color(k.horizonte) },
         sol: { value: color(k.sol) },
         halo: { value: color(k.halo) },
+        nubes: { value: texturaNubes() },
+        tiempo: { value: 0 },
+        nubeLuz: { value: color(k.nubeLuz) },
+        nubeSombra: { value: color(k.nubeSombra) },
         dirSol: { value: new THREE.Vector3(...SOL(1, LUZ.solCielo)).normalize() },
       },
       vertexShader: SOMBREADO_V,
@@ -133,7 +178,16 @@ function CieloAtardecer() {
       toneMapped: false,
     })
   }, [])
-  useEffect(() => () => material.dispose(), [material])
+  useEffect(
+    () => () => {
+      material.uniforms.nubes.value.dispose()
+      material.dispose()
+    },
+    [material]
+  )
+  useFrame((s) => {
+    material.uniforms.tiempo.value = s.clock.elapsedTime // las nubes se mueven despacio
+  })
   // 500 m de radio y dibujado al fondo (xyww): el visitante nunca se acerca a su borde
   return (
     <mesh material={material} renderOrder={-1} frustumCulled={false}>

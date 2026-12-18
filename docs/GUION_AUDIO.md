@@ -3,7 +3,7 @@
 Generado con `npm run guion-audio` desde `src/data/sitios.js`. No lo edites a mano.
 
 Graba cada línea en **MP3** con el nombre de la columna Archivo y déjalo en `public/audio/`.
-Lo que no esté grabado lo dice la voz sintética del navegador. Total: 155 líneas (80 del guía, 46 del relator, 27 de Sucre).
+Lo que no esté grabado lo dice la voz sintética del navegador. Total: 156 líneas (80 del guía, 47 del relator, 27 de Sucre).
 
 ## Bienvenida
 
@@ -50,6 +50,7 @@ Lo que no esté grabado lo dice la voz sintética del navegador. Total: 155 lín
 | `manuela-saludo.mp3` | Manuela | ¡Buenas! Soy Manuela Sáenz, quiteña como Mariana. Conocí a Simón Bolívar aquí en Quito, en 1822, poco después de la batalla de Pichincha, y desde entonces luché por la independencia. En 1828, en Bogotá, unos conspiradores entraron de noche a matarlo; yo los enfrenté y él pudo escapar por una ventana. Por eso me llamaron la Libertadora del Libertador. |
 | `museo-espada-bolivar.mp3` | Relator | La espada de Bolívar. Esta es una réplica de una de las espadas de Simón Bolívar. El 17 de enero de 1974, la guerrilla colombiana M-19 la robó de la Quinta de Bolívar, en Bogotá, y dejó un mensaje: «Bolívar, tu espada vuelve a la lucha». La tuvo escondida diecisiete años. El 31 de enero de 1991, después de firmar la paz, el M-19 la devolvió. Hoy la original se guarda en Bogotá y casi nadie puede verla de cerca. Aquí la puedes tomar en tus manos. |
 | `museo-craneo-sucre.mp3` | Relator | El cráneo de Sucre. Esta es una representación del cráneo del mariscal Sucre. El 4 de junio de 1830 le dispararon en una emboscada, en la montaña de Berruecos, en la actual Colombia. El cráneo muestra un balazo, pero de eso no murió. El médico que revisó su cuerpo contó tres heridas: dos superficiales en la cabeza y una sobre el corazón, que le causó la muerte. Sus restos aparecieron en Quito en 1900, y hoy descansan en la Catedral. |
+| `museo-maqueta-rotonda.mp3` | Relator | La Rotonda de Guayaquil. Esta maqueta muestra el Hemiciclo de la Rotonda, en el malecón de Guayaquil. Recuerda el encuentro de Simón Bolívar y José de San Martín, el 26 y 27 de julio de 1822, dos meses después de la batalla de Pichincha. Los dos libertadores hablaron a solas, y por eso todavía se discute qué se dijeron. Poco después, San Martín dejó el Perú, y Bolívar siguió la campaña. |
 
 ## Puerta 1: Museo de Cera
 

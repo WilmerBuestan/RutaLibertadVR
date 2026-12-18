@@ -38,7 +38,9 @@
       "medio": "#b98aa0",
       "horizonte": "#ffb27a",
       "sol": "#fff0c8",
-      "halo": "#ff8a4a"
+      "halo": "#ff8a4a",
+      "nubeLuz": "#ffd2b0",
+      "nubeSombra": "#8d7698"
     }
   }
 }

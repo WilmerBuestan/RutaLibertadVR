@@ -37,6 +37,7 @@ Si la licencia es CC-BY, el crédito es obligatorio. Las fotos 360° propias tam
 | `public/modelos/virgen-panecillo.glb` | Virgen del Panecillo (escaneo, bajado de 2 millones a 17 mil caras) | Jose Burbano | Sketchfab («Virgen del Panecilllo») | CC BY 4.0 |
 | `public/modelos/busto-bolivar.glb` | Busto de Simón Bolívar (escaneo, sin la losa de la base) | JuanG3D | Sketchfab («Day#63: Simon Bolivar») | CC BY 4.0 |
 | `public/texturas/pasto-flores.png` | Textura de pasto con flores de los jardines de la plaza | sam (serpent) | Sketchfab («Grass V3») | CC BY 4.0 |
+| `public/modelos/maqueta-rotonda.glb` | Maqueta del Hemiciclo de la Rotonda de Guayaquil (solo el monumento, bajado de 477 mil a 101 mil caras) | Jzero_95 | Sketchfab («Roundabout monument / Monumento a la Rotonda») | CC BY 4.0 |
 | `public/modelos/salon.glb`, `public/cuadros/puerta-salon.jpg` | Salón de época: escaneo 3D del salón de Caspar Herman Storm, Ladegården (bajado de 862 mil a 324 mil caras) | Tidvis | Sketchfab («Caspar Herman Storms salong - Ladegården») | CC BY 4.0 |
 | `public/texturas/museo/salon-pared-color.jpg`, `salon-piso-color.jpg`, `public/modelos/arana-salon.glb` | Paredes, piso y araña de cristal de las Galerías, sacados del mismo escaneo del salón | Tidvis | Sketchfab («Caspar Herman Storms salong - Ladegården») | CC BY 4.0 |
 | | | | | |

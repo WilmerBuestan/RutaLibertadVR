@@ -729,3 +729,14 @@ Pedido de Wilmer. Cambios:
   mil caras (680 KB). No se atraviesa. Los paseos de los personajes lo rodean.
 - Quedan sin usar, por ahora: la fachada de San Francisco (escaneo con dron de 2,8 millones de caras; la iglesia
   está a dos cuadras y no se ve desde la Plaza Grande) y el Monumento a la Rotonda (es de Guayaquil).
+
+## 2026-12-18 · Nubes y maqueta de la Rotonda de Guayaquil
+- El cielo del atardecer ya tiene nubes que se mueven despacio y se encienden del lado del sol (`Calle.jsx`). El ruido
+  se calcula una sola vez al cargar, en una imagen de 256 px que se repite; el shader solo la lee dos veces por píxel.
+  Colores `nubeLuz` y `nubeSombra` en `src/data/ambiente.json`. No hace falta volver a hornear la luz.
+- Maqueta del Hemiciclo de la Rotonda (Bolívar y San Martín, Guayaquil, julio de 1822) en el vestíbulo, entre la
+  Tienda y la Sala de control (`MaquetaRotonda.jsx`), con ficha y audio del relator. El texto se agregó primero al
+  guion de Claude Docs. Falta que Wilmer lo revise.
+- `scripts/maqueta-rotonda.py` saca el malecón y deja el monumento en 1,05 m de ancho. En el mármol solo disuelve
+  caras planas: juntando vértices se torcían las gradas. Quedó en 101 mil caras (5,4 MB): si en las gafas baja la
+  fluidez, es de lo primero que conviene aligerar.
