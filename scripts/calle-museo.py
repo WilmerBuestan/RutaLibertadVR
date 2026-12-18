@@ -1,7 +1,7 @@
 # La Plaza Grande alrededor del museo: al frente (sur) el Palacio de Carondelet; en el centro el Monumento a la
 # Independencia (Héroes del 10 de agosto de 1809) con jardines, árboles, faroles y bancas; al este la Catedral
 # (muros blancos, portada de piedra con cúpula verde, escalinata redonda y campanario); al oeste el Palacio
-# Arzobispal con sus portales y cafés; casas coloniales; veredas, calles en las esquinas y las montañas (el Pichincha al oeste).
+# Arzobispal con sus portales y cafés; casas coloniales; veredas y calles en las esquinas.
 # Es una versión simplificada para la visita, no una copia exacta.
 #
 #   blender -b --factory-startup -P scripts/calle-museo.py -- src/data/planta.json public/modelos/calle.glb
@@ -300,13 +300,11 @@ def carondelet():
         v.co = Vector((v.co.x + rx, -rz, v.co.y + ry))
     for f in {f for v in res['verts'] for f in v.link_faces}:
         f.material_index = indice['vidrio']
-    # asta y bandera del Ecuador (amarillo, azul y rojo; el amarillo ocupa la mitad)
-    fx, _, fz = m.p(L / 2, 0, 7)
+    # asta: la bandera que flamea es un modelo aparte (public/modelos/bandera.glb, Bandera.jsx)
+    fx, _, fz = m.p(L / 2, 0, 3)
     cilindro(fx, fz, 0.06, 0.04, ap - 1, ap + 6, 'hierro', 6)
-    alto_b, largo_b = 1.6, 2.6
-    for mat, h0, h1 in (('bandera-amarillo', ap + 6 - alto_b / 2, ap + 6), ('bandera-azul', ap + 6 - alto_b * 0.75, ap + 6 - alto_b / 2),
-                        ('bandera-rojo', ap + 6 - alto_b, ap + 6 - alto_b * 0.75)):
-        caja(fx + 0.06, fx + 0.06 + largo_b, h0 - 0.2, h1 - 0.2, fz - 0.01, fz + 0.01, mat)
+    global ASTA
+    ASTA = {'x': round(fx, 2), 'z': round(fz, 2), 'punta': round(ap + 6, 2)}
 
 
 # El Monumento a la Independencia es un modelo aparte (public/modelos/monumento.glb, Monumento.jsx): aquí solo quedan
@@ -815,21 +813,7 @@ M = 25  # ancho del borde empedrado fuera de la plaza
 plano(-X - 8 - M, X + 8 + M, ZN - M, ZS + 22 + M, PISO, 'empedrado')
 plano(-400, 400, -400, 400, PISO - 0.08, 'campo')
 
-# Montañas a lo lejos: un anillo con cumbres; el Pichincha, más alto, al oeste
-N = 72
-anillo_ext, anillo_int = [], []
-for k in range(N):
-    a = 2 * math.pi * k / N
-    oeste = max(0.0, -math.cos(a))  # 1 al oeste (x negativo)
-    alto = 25 + 35 * (0.5 + 0.5 * math.sin(5 * a) * math.sin(3 * a + 1)) + 110 * oeste ** 3 + azar.uniform(0, 12)
-    r = 260 + azar.uniform(-15, 15)
-    anillo_int.append(V(r * math.cos(a), PISO - 0.1, r * math.sin(a)))
-    anillo_ext.append(V((r + 90) * math.cos(a), PISO + alto, (r + 90) * math.sin(a)))
-for k in range(N):
-    j = (k + 1) % N
-    f = cara([anillo_int[k], anillo_int[j], anillo_ext[j], anillo_ext[k]], 'monte')
-    if f.normal.x * f.calc_center_median().x + f.normal.y * f.calc_center_median().y > 0:
-        f.normal_flip()  # que mire al centro
+# Las montañas son un modelo aparte (scripts/montanas.py, Montanas.jsx)
 
 # UV en metros (según hacia dónde mira cada cara); las tejas, a lo largo del alero
 capa = bm.loops.layers.uv.new('uv')
@@ -870,6 +854,7 @@ datos = {
     'caminar': {'x0': X_OESTE + 0.4, 'x1': X_CATEDRAL - 0.4, 'z0': ZN + 1.8, 'z1': FRENTE_PALACIO - 0.4},
     'jardines': [[[r(x), r(z)] for x, z in poli] for poli in POLIS],
     'fuentes': [list(f) for f in FUENTES.values()],
+    'asta': ASTA,
     'cafes': [[x, z] for x, z in CAFES],
     # árboles en los jardines: x, z, alto (m) y cuál de los modelos (0 roble, 1 carpe, 2 acacia); el piso es el césped
     'arboles': ARBOLES, 'cesped': PISO + 0.35,

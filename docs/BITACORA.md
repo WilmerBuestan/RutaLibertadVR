@@ -767,3 +767,18 @@ Pedido de Wilmer. Cambios:
 - Se quitó el mostrador con la laptop (quedó en `recursos-fuente/retirados/`). En su lugar hay un mayordomo
   (`Mayordomo.jsx`, `scripts/mayordomo.py`) que mira a quien entra y hace una reverencia. Todavía no habla.
 - [ ] Mariana: gesto de saludo propio (reverencia o saludo suave de Mixamo, *Without Skin*).
+
+## 2026-12-18 · Aguadores, ovejas, bandera y montañas
+- **Aguadores** en las dos pilas, según la foto antigua y la lámina que pasó Wilmer (`Aguadores.jsx`, posiciones en
+  `AGUADORES` de `src/plaza.js`): tres sacan agua y llenan su barril, tres esperan y dos caminan por la plaza con el
+  barril o el pondo a la espalda. `scripts/aguadores.py` parte del hombre de `man_rigged.glb`: le pone esqueleto, la
+  ropa (poncho y rebozo con la simulación de tela de Blender) y las animaciones. Un solo modelo de 1,3 MB; los colores
+  de los ponchos se cambian en `TELAS`.
+- **Animales sueltos**: siete ovejas que pastan y caminan, y cuatro gallinas más (`Animales.jsx`).
+- **Bandera del Ecuador** con escudo, flameando en Carondelet (`Bandera.jsx`, `scripts/bandera.mjs`). El asta pasó al
+  frente del palacio para que se vea desde la plaza.
+- **Montañas** nuevas (`Montanas.jsx`, `scripts/montanas.py`): relieve y grietas de la cumbre que pasó Wilmer (109 MB),
+  esculpidos en un anillo de 16 mil caras y 0,5 MB, con el Pichincha al oeste. La luz está pintada en la textura: si
+  cambia el sol de `ambiente.json`, hay que volver a correr el script.
+- Sin usar todavía: `ecuador_coat_of_arms.glb` (escudo de bronce) y `the_armoury.glb` (armería, 1 millón de caras).
+- [ ] Medir los cuadros por segundo en las gafas: los aguadores suman unas 90 mil caras.

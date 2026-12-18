@@ -19,6 +19,9 @@ import Paseantes from './Paseantes.jsx'
 import Monumento from './Monumento.jsx'
 import Mayordomo from './Mayordomo.jsx'
 import Fuentes from './Fuente.jsx'
+import Aguadores from './Aguadores.jsx'
+import Bandera from './Bandera.jsx'
+import Montanas from './Montanas.jsx'
 import MaquetaRotonda from './MaquetaRotonda.jsx'
 import Carretas from './Carretas.jsx'
 import Arboles from './Arboles.jsx'
@@ -591,6 +594,13 @@ export default function Museo() {
       <Mayordomo />
       <Suspense fallback={null}>
         <Fuentes />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Aguadores />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Bandera />
+        <Montanas />
       </Suspense>
       <Suspense fallback={null}>
         <Arboles />

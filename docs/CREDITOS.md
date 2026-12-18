@@ -24,6 +24,10 @@ Si la licencia es CC-BY, el crédito es obligatorio. Las fotos 360° propias tam
 | `public/texturas/museo/fachada-*.jpg` | Textura de sillares de piedra | Poly Haven | polyhaven.com/a/sandstone_blocks_08 | CC0 |
 | `public/modelos/monumento.glb` | Monumento a la Independencia (optimizado de 1,5 M a 90 mil caras) | Hecho por Wilmer con IA | — | Propio |
 | `public/modelos/fuente.glb` | Piedra de las fuentes de la plaza (bajada a 9 mil caras; el agua es propia) | UJJWAL CHAUHAN | sketchfab.com/3d-models/fountain-water-simulation-d6c0f03a8287427692078398cfda4ff1 | CC BY 4.0 |
+| `public/modelos/aguadores.glb` | Aguadores de las pilas (cuerpo de «Man Rigged»; esqueleto, ropa, barriles y pondos propios; animaciones de Mixamo) | Casco (Tangue) | sketchfab.com/3d-models/man-rigged-19b2316028234cb68c1f0bf7b956a35f | CC BY 4.0 |
+| `public/modelos/oveja.glb` | Oveja animada | blam (Blam577895) | sketchfab.com/3d-models/sheep-anim-dfdefe7cb9364b2aa2988321c79db1a9 | CC BY 4.0 |
+| `public/modelos/bandera.glb` | Bandera del Ecuador que flamea (solo la tela, con menos formas) | Javier Guijarro | sketchfab.com/3d-models/ecuador-anim-b2f19b3c03b14ab1b080964f85cf5931 | CC BY 4.0 |
+| `public/modelos/montanas.glb` | Cordillera (relieve y roca de «MoosStock Mountain Peak 3024 m», vuelta a esculpir y pintar) | Shahriar Shahrabi | sketchfab.com/3d-models/moosstock-mountain-peak-3024-m-34583d6700a4433e8c9089f200cdc532 | CC BY 4.0 |
 | `public/modelos/mayordomo.glb` | Mayordomo de la entrada (sin gafas, con guantes; animaciones de Mixamo) | Pixel_Monster | sketchfab.com/3d-models/indian-man-in-suit-985dd9756d89464b9380414b5b12d8aa | CC BY 4.0 |
 | `public/modelos/pistola.glb` | Pistola del guardia (optimizada de 250 mil a 7 mil caras) | Hecha por Wilmer con IA | — | Propio |
 | `public/modelos/arboles.glb` | Roble, carpe y acacia (juego de verano) de los jardines de la plaza | Autor del «Gravel Rally Tree Pack» (Sketchfab, por confirmar) | Sketchfab: «gravel rally tree pack 27 trees 3 seasons» | Por confirmar (Sketchfab) |
