@@ -22,6 +22,8 @@ import Fuentes from './Fuente.jsx'
 import Aguadores from './Aguadores.jsx'
 import Bandera from './Bandera.jsx'
 import Montanas from './Montanas.jsx'
+import Nubes from './Nubes.jsx'
+import { Afuera } from './Armeria.jsx'
 import MaquetaRotonda from './MaquetaRotonda.jsx'
 import Carretas from './Carretas.jsx'
 import Arboles from './Arboles.jsx'
@@ -583,31 +585,41 @@ export default function Museo() {
     <group>
       <Cielo />
       <Edificio />
-      <Calle />
-      <Decorado />
-      <Paseantes />
-      <Suspense fallback={null}>
-        <Monumento />
-        <MaquetaRotonda />
-        <Carretas />
-      </Suspense>
       <Mayordomo />
+      {/* dentro de la sala de armas no se ve la calle: no se dibuja */}
+      <Afuera>
+        <Suspense fallback={null}>
+          <Nubes />
+          <Montanas />
+        </Suspense>
+        <Calle />
+        <Decorado />
+        <Suspense fallback={null}>
+          <Paseantes />
+        </Suspense>
+        <Suspense fallback={null}>
+          <Monumento />
+          <Carretas />
+        </Suspense>
+        <Suspense fallback={null}>
+          <Fuentes />
+        </Suspense>
+        <Suspense fallback={null}>
+          <Aguadores />
+        </Suspense>
+        <Suspense fallback={null}>
+          <Bandera />
+        </Suspense>
+        <Suspense fallback={null}>
+          <Arboles />
+          <Pasto />
+        </Suspense>
+        <Suspense fallback={null}>
+          <Animales />
+        </Suspense>
+      </Afuera>
       <Suspense fallback={null}>
-        <Fuentes />
-      </Suspense>
-      <Suspense fallback={null}>
-        <Aguadores />
-      </Suspense>
-      <Suspense fallback={null}>
-        <Bandera />
-        <Montanas />
-      </Suspense>
-      <Suspense fallback={null}>
-        <Arboles />
-        <Pasto />
-      </Suspense>
-      <Suspense fallback={null}>
-        <Animales />
+        <MaquetaRotonda />
       </Suspense>
       <SalaMobiliario />
       {SITIOS.map((s, i) => (

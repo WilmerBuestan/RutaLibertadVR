@@ -780,5 +780,19 @@ Pedido de Wilmer. Cambios:
 - **Montañas** nuevas (`Montanas.jsx`, `scripts/montanas.py`): relieve y grietas de la cumbre que pasó Wilmer (109 MB),
   esculpidos en un anillo de 16 mil caras y 0,5 MB, con el Pichincha al oeste. La luz está pintada en la textura: si
   cambia el sol de `ambiente.json`, hay que volver a correr el script.
-- Sin usar todavía: `ecuador_coat_of_arms.glb` (escudo de bronce) y `the_armoury.glb` (armería, 1 millón de caras).
+- Sin usar todavía: `ecuador_coat_of_arms.glb` (escudo de bronce).
 - [ ] Medir los cuadros por segundo en las gafas: los aguadores suman unas 90 mil caras.
+
+## 2026-12-18 · Sala de armas, nubes con volumen y gente nueva
+- **Sala de armas** (`Armeria.jsx`, `scripts/sala-armas.py`): el escaneo del museo Hallwyl reemplaza el cañón, los
+  fusiles, los sables y los maniquíes de formas simples (guardados en `recursos-fuente/retirados/Armeria.jsx`). Se entra por el arco
+  de la rotonda; la puerta del fondo lleva a la espada de Bolívar (ahora en (19,3; 4,2)) y al cráneo de Sucre.
+  Un tabique tapa el revés del escaneo. Los muebles que no se atraviesan están en `src/data/armeria.json`.
+- Mientras el visitante está en la sala de armas no se dibuja la calle ni la plaza (`Afuera`), y la sala solo se dibuja
+  cuando se puede ver.
+- **Nubes** (`Nubes.jsx`, `scripts/nubes.py`): 56 cúmulos con luz del atardecer, en una sola llamada de dibujo. El modelo
+  original son 675 rodajas transparentes, demasiado para las gafas: se retrató en una lámina.
+- **Paseantes** (`Paseantes.jsx`, `scripts/paseantes.py`): los muñecos de bloques ahora son hombres con poncho y mujeres
+  con rebozo. Sin huesos: la animación va en una tabla que lee la tarjeta gráfica, en dos llamadas de dibujo. Si cambia
+  `aguadores.glb`, hay que volver a correr el script.
+- [ ] Medir los cuadros por segundo en las gafas, en la plaza y en la sala de armas.

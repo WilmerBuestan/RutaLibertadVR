@@ -2,7 +2,7 @@
 //
 //                       N: Puerta 3 (Templo de la Patria)
 //        NO: Puerta 2 (Casa de Sucre)        NE: Puerta 4 (Cima de la Libertad)
-//  O: Galerías de la Memoria    ROTONDA (pedestal con el mapa)    E: Armería (espada, uniformes, bóveda con el cráneo)
+//  O: Galerías de la Memoria    ROTONDA (pedestal con el mapa)    E: Armería (sala de armas; al fondo, espada y cráneo)
 //        SO: Puerta 1 (Museo de Cera)        SE: Puerta 5 (Rucu Pichincha)
 //                       S: Vestíbulo (bonus, tienda, baños, control) y el portón a la plaza
 //
@@ -126,6 +126,7 @@ export const BANCAS = [
   { position: [(GA.x0 + GA.x1) / 2 + 1.5, 0, 2.3 + DZ], rotation: [0, Math.PI / 2, 0] },
 ]
 
-// ---- Armería: la espada al centro mirando a la entrada; el cráneo en la bóveda ----
-export const LUGAR_ESPADA = { position: [(AR.x0 + AR.x1) / 2 - 1.5, 0, DZ], giro: -Math.PI / 2 }
+// ---- Armería: primero la sala de armas (Armeria.jsx) y, por su puerta del fondo, la espada de Bolívar mirando a
+// quien entra y el cráneo en la bóveda ----
+export const LUGAR_ESPADA = { position: [19.3, 0, 4.2 + DZ], giro: -Math.PI / 2 }
 export const VITRINA_CRANEO = { pared: 'armeriaEste', s: 0, dentro: 1.3 }

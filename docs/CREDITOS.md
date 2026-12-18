@@ -28,6 +28,9 @@ Si la licencia es CC-BY, el crédito es obligatorio. Las fotos 360° propias tam
 | `public/modelos/oveja.glb` | Oveja animada | blam (Blam577895) | sketchfab.com/3d-models/sheep-anim-dfdefe7cb9364b2aa2988321c79db1a9 | CC BY 4.0 |
 | `public/modelos/bandera.glb` | Bandera del Ecuador que flamea (solo la tela, con menos formas) | Javier Guijarro | sketchfab.com/3d-models/ecuador-anim-b2f19b3c03b14ab1b080964f85cf5931 | CC BY 4.0 |
 | `public/modelos/montanas.glb` | Cordillera (relieve y roca de «MoosStock Mountain Peak 3024 m», vuelta a esculpir y pintar) | Shahriar Shahrabi | sketchfab.com/3d-models/moosstock-mountain-peak-3024-m-34583d6700a4433e8c9089f200cdc532 | CC BY 4.0 |
+| `public/modelos/sala-armas.glb` | Sala de armas de la armería («The Armoury», bajada de 1 millón a 206 mil caras, con dos puertas abiertas) | The Hallwyl Museum (Hallwylska museet) | sketchfab.com/3d-models/the-armoury-adbe88dcf04d4a87a4c2f62ed6ca0880 | CC BY 4.0 |
+| `public/texturas/nubes.webp` | Nubes del cielo (retratos de «Fluffy Cloud», con la luz recalculada) | Loïc Norgeot | sketchfab.com/3d-models/fluffy-cloud-2c887a28840f47cfae6b5dee0d11b842 | CC BY 4.0 |
+| `public/modelos/paseantes.bin` | Gente de la plaza (versión liviana de los aguadores) | Casco (Tangue) | sketchfab.com/3d-models/man-rigged-19b2316028234cb68c1f0bf7b956a35f | CC BY 4.0 |
 | `public/modelos/mayordomo.glb` | Mayordomo de la entrada (sin gafas, con guantes; animaciones de Mixamo) | Pixel_Monster | sketchfab.com/3d-models/indian-man-in-suit-985dd9756d89464b9380414b5b12d8aa | CC BY 4.0 |
 | `public/modelos/pistola.glb` | Pistola del guardia (optimizada de 250 mil a 7 mil caras) | Hecha por Wilmer con IA | — | Propio |
 | `public/modelos/arboles.glb` | Roble, carpe y acacia (juego de verano) de los jardines de la plaza | Autor del «Gravel Rally Tree Pack» (Sketchfab, por confirmar) | Sketchfab: «gravel rally tree pack 27 trees 3 seasons» | Por confirmar (Sketchfab) |

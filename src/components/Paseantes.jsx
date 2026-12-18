@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useEffect, useMemo } from 'react'
+import { useFrame, useLoader } from '@react-three/fiber'
+import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { DZ } from '../edificio.js'
 import { PLAZA_DATOS, alturaPisoPlaza } from '../plaza.js'
 
 // Gente en la Plaza Grande: paseantes que caminan por los caminos de la plaza y grupos que conversan.
-// Son figuras simples hechas aquí (sin archivos), todas en 7 InstancedMesh: unas pocas llamadas de dibujo aunque sean
-// muchas personas, para que las gafas no se pongan lentas. Si se bajan modelos con animación de caminar, van en
-// public/modelos/decorado/lista.json (Decorado.jsx) y estas figuras pueden quedarse de relleno.
+// Son los mismos modelos de los aguadores en versión liviana (scripts/paseantes.py): hombres con poncho y sombrero, y mujeres
+// con rebozo y pollera. Todos los de un tipo se dibujan de una vez (InstancedMesh) y la tarjeta gráfica los mueve
+// leyendo las posiciones de una tabla, sin huesos: dos llamadas de dibujo para toda la gente.
+const RUTA = `${import.meta.env.BASE_URL}modelos/paseantes.bin`
+const ZANCADA = 1.538 // m que avanza un ciclo de la animación de caminar
 
 // Caminos en coordenadas de la planta (x, z), según el trazado de la plaza (src/data/plaza.json).
 // 'vuelta': recorrido cerrado; 'ida': va y vuelve por el mismo camino.
@@ -48,12 +50,13 @@ const GRUPOS = [
   [[5, 105.6], 2], // en la vereda del palacio
 ]
 
-const ROPA = ['#2e3a5a', '#6b2f2a', '#3d5a3a', '#7a6a4e', '#1f1f24', '#8a3a50', '#c9b48a', '#4a6a8a', '#5a3a6a', '#b85a2a']
-const PANTALON = ['#2a2a30', '#3a3020', '#4a4a52', '#22304a', '#5a4a38']
-const FALDA = ['#7a1f2a', '#1f3a6a', '#3a5a2a', '#6a4a1a', '#2a2a2a', '#8a5a7a']
-const PONCHO = ['#9a2a20', '#6a2a1a', '#7a5a2a', '#2a3a5a']
-const PIEL = ['#c99a74', '#a8794f', '#8a5e3c', '#d6ae8a', '#b88a62']
-const SOMBRERO = ['#1e1a16', '#3a2a1a', '#e8e0c8', '#5a4a3a']
+const CAMISA = ['#e4dccb', '#d8cdb8', '#cfc6b4', '#b9a88c']
+const PANTALON = ['#e2dac8', '#cdbfa4', '#5a4a38', '#3a3430', '#4a4a52']
+const FALDA = ['#6a1f2a', '#1f2f5a', '#2f4a2a', '#5a3a1a', '#26232a', '#6a3a5a']
+const PONCHO = ['#8a2a22', '#2b3a66', '#5a3420', '#6a5230', '#2a2a30', '#4a3a63', '#3a4a34', '#a08a68']
+const REBOZO = ['#a8566a', '#5a3350', '#2a2a36', '#8a3a30', '#3a4f7a', '#b89a70']
+const SOMBRERO = ['#d9c79a', '#c9b48a', '#3a2a1a', '#1e1a16', '#6a5238']
+const RAYA = ['#d8d0c4', '#8b7fa8', '#d9b46a', '#2a2233']
 
 // Un número al azar que siempre sale igual (la plaza se ve igual cada vez)
 function azar(semilla) {
@@ -80,20 +83,80 @@ function recorrido({ tipo, puntos }) {
   return { tramos, largo }
 }
 
-function geometrias() {
-  const caja = (x, y, z, py) => new THREE.BoxGeometry(x, y, z).translate(0, py, 0)
-  return {
-    pierna: caja(0.13, 0.8, 0.14, -0.4), // pivote en la cadera
-    torso: caja(0.38, 0.62, 0.22, 1.16),
-    brazo: caja(0.09, 0.58, 0.1, -0.29), // pivote en el hombro
-    cabeza: new THREE.SphereGeometry(0.11, 8, 6).translate(0, 1.59, 0),
-    sombrero: mergeGeometries([
-      new THREE.CylinderGeometry(0.18, 0.18, 0.03, 10).translate(0, 1.67, 0),
-      new THREE.CylinderGeometry(0.09, 0.1, 0.12, 10).translate(0, 1.74, 0),
-    ]),
-    falda: new THREE.CylinderGeometry(0.19, 0.34, 0.78, 10).translate(0, 0.56, 0),
-    poncho: new THREE.CylinderGeometry(0.16, 0.44, 0.55, 4).rotateY(Math.PI / 4).translate(0, 1.2, 0),
+// Lee paseantes.bin: por tipo, posiciones y normales de cada cuadro (en texturas), UV, parte de la ropa e índices
+function leer(buffer) {
+  const largo = new DataView(buffer).getUint32(0, true)
+  const { cuadros, tipos } = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, largo)))
+  const total = Object.values(cuadros).reduce((a, b) => a + b, 0)
+  let en = 4 + largo
+  const tomar = (Tipo, n) => {
+    const a = new Tipo(buffer.slice(en, en + n * Tipo.BYTES_PER_ELEMENT))
+    en += n * Tipo.BYTES_PER_ELEMENT
+    return a
   }
+  const r = { cuadros }
+  for (const [nombre, { vertices: V, indices }] of Object.entries(tipos)) {
+    const tabla = () => {
+      const t = new THREE.DataTexture(tomar(Uint16Array, V * total * 4), V, total, THREE.RGBAFormat, THREE.HalfFloatType)
+      t.needsUpdate = true
+      return t
+    }
+    const pos = tabla()
+    const nor = tabla()
+    const g = new THREE.BufferGeometry()
+    // la posición de verdad sale de la tabla: aquí solo va el número de vértice
+    const num = new Float32Array(V * 3)
+    for (let i = 0; i < V; i++) num[i * 3] = i
+    g.setAttribute('position', new THREE.BufferAttribute(num, 3))
+    g.setAttribute('uv', new THREE.BufferAttribute(tomar(Float32Array, V * 2), 2))
+    g.setAttribute('parte', new THREE.BufferAttribute(tomar(Float32Array, V), 1))
+    g.setIndex(new THREE.BufferAttribute(tomar(Uint32Array, indices), 1))
+    r[nombre] = { g, pos, nor }
+  }
+  return r
+}
+
+// Lambert (como el resto de la plaza) con los vértices de la tabla y la ropa teñida por persona
+function crearMaterial({ pos, nor }, map) {
+  const m = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide })
+  m.onBeforeCompile = (s) => {
+    s.uniforms.tPos = { value: pos }
+    s.uniforms.tNor = { value: nor }
+    s.vertexShader = s.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform highp sampler2D tPos, tNor;
+        attribute float parte;
+        attribute vec3 iAnim; // primer cuadro, cuántos, en cuál va (0 a 1)
+        attribute vec3 iTinte1, iTinte2, iTinte3, iTinte4, iRaya;
+        varying vec4 vTinte; varying vec3 vRaya; varying float vManto;
+        vec3 deTabla(sampler2D t) {
+          float f = iAnim.z * iAnim.y;
+          int a = int(floor(f)), n = int(iAnim.y), b0 = int(iAnim.x), v = int(position.x + 0.5);
+          return mix(texelFetch(t, ivec2(v, b0 + a % n), 0).xyz, texelFetch(t, ivec2(v, b0 + (a + 1) % n), 0).xyz, fract(f));
+        }`,
+      )
+      .replace(
+        '#include <beginnormal_vertex>',
+        `vec3 objectNormal = normalize(deTabla(tNor));
+        vTinte = parte < 0.5 ? vec4(0.0) : vec4(parte < 1.5 ? iTinte1 : parte < 2.5 ? iTinte2 : parte < 3.5 ? iTinte3 : iTinte4, 1.0);
+        vManto = step(3.5, parte); vRaya = iRaya;`,
+      )
+      .replace('#include <begin_vertex>', 'vec3 transformed = deTabla(tPos);')
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec4 vTinte; varying vec3 vRaya; varying float vManto;')
+      .replace(
+        '#include <map_fragment>',
+        `vec3 tela = vTinte.rgb;
+        float u = min(vMapUv.x, 1.0 - vMapUv.x); // franjas a los dos lados del poncho
+        float raya = step(0.14, u) * step(u, 0.165) + step(0.19, u) * step(u, 0.23) * 0.6;
+        tela = mix(tela, vRaya, raya * vManto);
+        diffuseColor.rgb = vTinte.a > 0.5 ? tela : texture2D(map, vMapUv).rgb;`,
+      )
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = diffuseColor.rgb * 0.45;')
+  }
+  return m
 }
 
 // Las personas: dónde están, cómo visten y cómo se mueven
@@ -102,17 +165,14 @@ function crearPersonas() {
   const gente = []
   const vestir = (p) => {
     p.mujer = r() < 0.45
-    p.poncho = !p.mujer && r() < 0.35
-    p.sombrero = r() < 0.7
-    p.escala = 0.92 + r() * 0.14
-    p.colores = {
-      torso: elegir(r, ROPA),
-      pierna: p.mujer ? elegir(r, PANTALON.slice(0, 2)) : elegir(r, PANTALON),
-      piel: elegir(r, PIEL),
-      sombrero: elegir(r, SOMBRERO),
-      falda: elegir(r, FALDA),
-      poncho: elegir(r, PONCHO),
-    }
+    p.escala = (p.mujer ? 0.9 : 0.96) + r() * 0.12
+    p.colores = [
+      elegir(r, SOMBRERO),
+      elegir(r, CAMISA),
+      elegir(r, p.mujer ? FALDA : PANTALON),
+      elegir(r, p.mujer ? REBOZO : PONCHO),
+      elegir(r, RAYA),
+    ]
     return p
   }
   for (const c of CAMINOS) {
@@ -140,108 +200,73 @@ function crearPersonas() {
   return gente
 }
 
-const COPIAS = { pierna: 2, torso: 1, brazo: 2, cabeza: 1, sombrero: 1, falda: 1, poncho: 1 }
 const base = new THREE.Matrix4()
-const parte = new THREE.Matrix4()
-const giro = new THREE.Matrix4()
 const pos = new THREE.Vector3()
 const q = new THREE.Quaternion()
 const eje = new THREE.Vector3(0, 1, 0)
 const esc = new THREE.Vector3()
-const nada = new THREE.Matrix4().makeScale(0, 0, 0)
 
 export default function Paseantes() {
-  const gente = useMemo(crearPersonas, [])
-  const geos = useMemo(geometrias, [])
-  const material = useMemo(() => new THREE.MeshLambertMaterial({ color: new THREE.Color(1.8, 1.8, 1.8) }), [])
-  const mallas = useRef({})
-
-  // colores por persona (no cambian)
-  useEffect(() => {
-    const c = new THREE.Color()
-    const m = mallas.current
-    gente.forEach((p, i) => {
-      const k = p.colores
-      for (const j of [0, 1]) {
-        m.pierna.setColorAt(i * 2 + j, c.set(k.pierna))
-        m.brazo.setColorAt(i * 2 + j, c.set(p.poncho ? k.poncho : k.torso))
-      }
-      m.torso.setColorAt(i, c.set(k.torso))
-      m.cabeza.setColorAt(i, c.set(k.piel))
-      m.sombrero.setColorAt(i, c.set(k.sombrero))
-      m.falda.setColorAt(i, c.set(k.falda))
-      m.poncho.setColorAt(i, c.set(k.poncho))
+  const buffer = useLoader(THREE.FileLoader, RUTA, (l) => l.setResponseType('arraybuffer'))
+  const { scene } = useGLTF(`${import.meta.env.BASE_URL}modelos/aguadores.glb`)
+  const grupos = useMemo(() => {
+    const map = scene.getObjectByName('hombre').material.map
+    const tabla = leer(buffer)
+    const gente = crearPersonas()
+    const { walk, idle } = tabla.cuadros
+    return ['hombre', 'mujer'].map((tipo) => {
+      const personas = gente.filter((p) => p.mujer === (tipo === 'mujer'))
+      const n = personas.length
+      const { g, pos, nor } = tabla[tipo]
+      const anim = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3)
+      anim.setUsage(THREE.DynamicDrawUsage)
+      g.setAttribute('iAnim', anim)
+      const c = new THREE.Color()
+      ;['iTinte1', 'iTinte2', 'iTinte3', 'iTinte4', 'iRaya'].forEach((nombre, k) => {
+        const a = new Float32Array(n * 3)
+        personas.forEach((p, i) => c.set(p.colores[k]).toArray(a, i * 3))
+        g.setAttribute(nombre, new THREE.InstancedBufferAttribute(a, 3))
+      })
+      personas.forEach((p, i) => anim.setXYZ(i, p.quieto ? walk : 0, p.quieto ? idle : walk, 0))
+      const material = crearMaterial({ pos, nor }, map)
+      const malla = new THREE.InstancedMesh(g, material, n)
+      malla.frustumCulled = false
+      malla.raycast = () => null
+      return { personas, anim, malla, soltar: () => [g, pos, nor, material, malla].forEach((x) => x.dispose()) }
     })
-    Object.values(m).forEach((malla) => (malla.instanceColor.needsUpdate = true))
-  }, [gente])
-
-  useEffect(
-    () => () => {
-      Object.values(geos).forEach((g) => g.dispose())
-      material.dispose()
-    },
-    [geos, material],
-  )
+  }, [buffer, scene])
+  useEffect(() => () => grupos.forEach((x) => x.soltar()), [grupos])
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
-    const m = mallas.current
-    if (!m.torso) return
-    gente.forEach((p, i) => {
-      let x, z, rumbo, paso
-      if (p.quieto) {
-        ;[x, z] = p.quieto
-        rumbo = p.mira + Math.sin(t * 0.3 + p.fase) * 0.25
-        paso = null
-      } else {
-        const { rec } = p
-        const d = (((p.inicio + p.sentido * p.velocidad * t) % rec.largo) + rec.largo) % rec.largo
-        const tr = rec.tramos.find((s) => d < s.desde + s.l) ?? rec.tramos[rec.tramos.length - 1]
-        const f = (d - tr.desde) / tr.l
-        const dx = ((tr.b[0] - tr.a[0]) / tr.l) * p.sentido
-        const dz = ((tr.b[1] - tr.a[1]) / tr.l) * p.sentido
-        x = tr.a[0] + (tr.b[0] - tr.a[0]) * f - dz * p.lado
-        z = tr.a[1] + (tr.b[1] - tr.a[1]) * f + dx * p.lado
-        rumbo = Math.atan2(dx, dz)
-        paso = p.velocidad * t * 4.2 + p.inicio
-      }
-      const balanceo = paso === null ? 0 : Math.sin(paso)
-      const salto = paso === null ? 0 : Math.abs(Math.cos(paso)) * 0.03
-      pos.set(x, alturaPisoPlaza(x, z) + salto, z) // en la plaza o en el atrio de la Catedral
-      q.setFromAxisAngle(eje, rumbo)
-      esc.setScalar(p.escala)
-      base.compose(pos, q, esc)
-
-      const poner = (malla, idx, px, py, angulo) => {
-        parte.makeTranslation(px, py, 0).multiply(giro.makeRotationX(angulo))
-        malla.setMatrixAt(idx, parte.premultiply(base))
-      }
-      for (const j of [0, 1]) {
-        const s = j ? 1 : -1
-        poner(m.pierna, i * 2 + j, s * 0.1, 0.86, balanceo * 0.45 * s)
-        const brazo = paso === null ? Math.sin(t * 1.5 + p.fase + j) * 0.08 : -balanceo * 0.4 * s
-        poner(m.brazo, i * 2 + j, s * 0.245, 1.44, brazo)
-      }
-      m.torso.setMatrixAt(i, base)
-      m.cabeza.setMatrixAt(i, base)
-      m.sombrero.setMatrixAt(i, p.sombrero ? base : nada)
-      m.falda.setMatrixAt(i, p.mujer ? base : nada)
-      m.poncho.setMatrixAt(i, p.poncho ? base : nada)
-    })
-    Object.values(m).forEach((malla) => (malla.instanceMatrix.needsUpdate = true))
+    for (const { personas, anim, malla } of grupos) {
+      personas.forEach((p, i) => {
+        let x, z, rumbo
+        if (p.quieto) {
+          ;[x, z] = p.quieto
+          rumbo = p.mira + Math.sin(t * 0.3 + p.fase) * 0.25
+          anim.setZ(i, (t / 6 + p.fase) % 1)
+        } else {
+          const { rec } = p
+          const d = (((p.inicio + p.sentido * p.velocidad * t) % rec.largo) + rec.largo) % rec.largo
+          const tr = rec.tramos.find((s) => d < s.desde + s.l) ?? rec.tramos[rec.tramos.length - 1]
+          const f = (d - tr.desde) / tr.l
+          const dx = ((tr.b[0] - tr.a[0]) / tr.l) * p.sentido
+          const dz = ((tr.b[1] - tr.a[1]) / tr.l) * p.sentido
+          x = tr.a[0] + (tr.b[0] - tr.a[0]) * f - dz * p.lado
+          z = tr.a[1] + (tr.b[1] - tr.a[1]) * f + dx * p.lado
+          rumbo = Math.atan2(dx, dz)
+          anim.setZ(i, ((p.velocidad * t) / (ZANCADA * p.escala) + p.inicio) % 1)
+        }
+        pos.set(x, alturaPisoPlaza(x, z), z) // en la plaza o en el atrio de la Catedral
+        q.setFromAxisAngle(eje, rumbo)
+        base.compose(pos, q, esc.setScalar(p.escala))
+        malla.setMatrixAt(i, base)
+      })
+      malla.instanceMatrix.needsUpdate = true
+      anim.needsUpdate = true
+    }
   })
 
-  return (
-    <group>
-      {Object.entries(COPIAS).map(([nombre, n]) => (
-        <instancedMesh
-          key={nombre}
-          ref={(o) => o && (mallas.current[nombre] = o)}
-          args={[geos[nombre], material, gente.length * n]}
-          frustumCulled={false}
-          raycast={() => null}
-        />
-      ))}
-    </group>
-  )
+  return grupos.map(({ malla }, i) => <primitive key={i} object={malla} />)
 }

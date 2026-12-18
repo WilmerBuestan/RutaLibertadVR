@@ -15,7 +15,7 @@ reparten los espacios. Las medidas se corrigieron para que cuadren con las área
 | Vestíbulo (sur) | 9,5 × 9,5 m | Portón de la calle. Calderón recibe. Guardia en el control de seguridad. Tienda, baños y control con la puerta cerrada. Puerta abierta al Salón de época. Maqueta de la Rotonda de Guayaquil |
 | Rotonda de los portales | octógono de 15 m, 186 m² | Cúpula colonial con linterna, 8 columnas. Portales 1 a 5 en las diagonales y al norte. Pedestal con el mapa, el pasaporte y la Zona de test; ahí se abre el bonus |
 | Galerías de la Memoria (oeste) | 12,5 × 12,5 m | Los cuadros. Nichos con Sucre, Bolívar, Mariana Carcelén y Manuela Sáenz. Con el estilo del Salón de época: paneles celestes con marcos dorados, piso de tablas, techo liso y dos arañas de cristal |
-| Armería (este) | 12,5 × 12,5 m | Espada de Bolívar. Bóveda con el cráneo de Sucre. Armas y uniformes de la época |
+| Armería (este) | 12,5 × 12,5 m | Sala de armas (escaneo del museo Hallwyl). Por su puerta del fondo, la espada de Bolívar y la bóveda con el cráneo de Sucre |
 | Salón de época (escena aparte) | 8,4 × 11 m | Escaneo 3D de un salón neoclásico (`Salon.jsx`), se entra desde el vestíbulo |
 
 Decisiones de Wilmer:
@@ -57,9 +57,8 @@ Decisiones de Wilmer:
    - **Galerías de la Memoria (oeste):** los cuadros y, en los nichos, Bolívar, Manuela Sáenz, Sucre y Mariana.
      Manuela habla con el texto del guion; su voz es de Piper (`es_AR-daniela-high`). Todavía no tiene modelo
      (`public/modelos/manuela.glb`): se dibuja con formas simples.
-   - **Armería (este):** la espada de Bolívar al centro, un cañón, dos armeros con fusiles, sables cruzados y tres
-     maniquíes con uniformes (patriota, Batallón Albión, realista). Son representaciones simples hechas por Claude
-     (`Armeria.jsx`), para cambiarlas por modelos. El cráneo de Sucre está en la bóveda.
+   - **Armería (este):** la sala de armas, un escaneo 3D con armaduras, fusiles, pistolas y espadas (`Armeria.jsx`,
+     `scripts/sala-armas.py`); por la puerta del fondo, la espada de Bolívar. El cráneo de Sucre está en la bóveda.
    - **Vestíbulo:** Calderón entra desde aquí. Están la puerta dorada del bonus, el retrato de Calderón y las
      puertas cerradas de la tienda, los baños y la sala de control. El portón está abierto y da a la plaza.
 4. **Exterior (hecha):** los muros de afuera son de piedra. Esto lo decide solo el script: toda cara que no da a una
