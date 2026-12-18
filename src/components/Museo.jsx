@@ -18,6 +18,8 @@ import Paseantes from './Paseantes.jsx'
 import Monumento from './Monumento.jsx'
 import Mostrador from './Mostrador.jsx'
 import Carretas from './Carretas.jsx'
+import Arboles from './Arboles.jsx'
+import Animales from './Animales.jsx'
 import ZonaTest, { AZ_ZONA, R_ZONA } from './ZonaTest.jsx'
 import { Panel } from './ui3d.jsx'
 import { DZ, planta } from '../edificio.js'
@@ -495,6 +497,12 @@ export default function Museo() {
         <Monumento />
         <Mostrador />
         <Carretas />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Arboles />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Animales />
       </Suspense>
       <SalaMobiliario />
       {SITIOS.map((s, i) => (

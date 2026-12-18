@@ -1,17 +1,23 @@
-import { useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { DZ } from '../edificio.js'
 import { PLAZA_DATOS } from '../plaza.js'
+import { useAnimado, modelo } from './Animado.js'
 
-// Carretas tiradas por caballos que dan la vuelta a la plaza por las calles (Venezuela, Espejo, García Moreno y
-// Chile), y una parada. El modelo es de relleno (scripts/carreta.py): si Wilmer pasa uno mejor, basta con que
-// tenga las mismas piezas ('rueda-izq', 'rueda-der', 'pata-1'..'pata-4') o, si no las tiene, se mueve entero.
-const RUTA = `${import.meta.env.BASE_URL}modelos/carreta.glb`
+// Carretas que dan la vuelta a la plaza por las calles (Venezuela, Espejo, García Moreno y Chile), una parada junto a
+// los portales y un jinete. La carreta es de relleno (scripts/carreta.py, piezas 'rueda-izq', 'rueda-der', 'caballo' y
+// 'pata-*'); el caballo, la yunta de bueyes y el jinete son modelos animados (docs/CREDITOS.md). Mientras cargan se ve
+// el caballo de relleno de la carreta.
+const RUTA = modelo('carreta')
 const RADIO_RUEDA = 0.65
 const VELOCIDAD = 1.5 // m/s, al paso
 const PISO = PLAZA_DATOS.piso
+// cuánto avanza cada animal en una vuelta de su animación de caminar (para que las patas no patinen)
+const PASO = { caballo: 1.7, bueyes: 1.3, jinete: 1.7 }
+// los modelos miran hacia +z como la carreta; si alguno viniera al revés, se gira aquí
+const GIRO = { caballo: 0, bueyes: 0, jinete: 0 }
 
 // La vuelta por el medio de las calles, con las esquinas redondeadas
 function vuelta() {
@@ -44,59 +50,102 @@ function vuelta() {
   })
   return { tramos, largo }
 }
+const VUELTA = vuelta()
+// con ?debug, window.__carretas guarda dónde va cada una (para mirarlas desde la consola o en las pruebas)
+const DEBUG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug')
+const anotar = (clave, g) => DEBUG && ((window.__carretas ??= {})[clave] = g)
 
-function Carreta({ rec, inicio, parada }) {
+// Pone el grupo en el punto `d` (metros) de la vuelta; `lado` lo corre a la izquierda (en la calle Chile, hacia la
+// vereda de los portales)
+function ubicar(g, d, lado = 0) {
+  const { tramos, largo } = VUELTA
+  d = ((d % largo) + largo) % largo
+  const tr = tramos.find((s) => d < s.desde + s.l) ?? tramos[tramos.length - 1]
+  const f = (d - tr.desde) / tr.l
+  const dx = (tr.b[0] - tr.a[0]) / tr.l
+  const dz = (tr.b[1] - tr.a[1]) / tr.l
+  g.position.set(tr.a[0] + dx * tr.l * f + dz * lado, PISO, tr.a[1] + dz * tr.l * f - dx * lado)
+  g.rotation.y = Math.atan2(dx, dz)
+}
+
+// Animal que tira o camina: la animación va al ritmo de la carreta; parado, come
+function Tiro({ nombre, z = 0, parado }) {
+  const { objeto, acciones } = useAnimado(nombre, parado ? '6 Eat' : 'Walk')
+  useEffect(() => {
+    const a = Object.values(acciones).find((x) => /walk/i.test(x.getClip().name))
+    if (a && !parado) a.timeScale = (VELOCIDAD * a.getClip().duration) / PASO[nombre]
+  }, [acciones, nombre, parado])
+  return <primitive object={objeto} position={[0, 0, z]} rotation={[0, GIRO[nombre], 0]} />
+}
+
+// Cuando el modelo animado ya cargó (sale del Suspense), esconde el caballo de relleno
+function AlCargar({ hacer, children }) {
+  useEffect(hacer, [hacer])
+  return children
+}
+
+function Carreta({ inicio, parada, lado = 0, tiro = 'caballo' }) {
   const { scene } = useGLTF(RUTA)
   const grupo = useRef()
   const piezas = useMemo(() => {
     const c = scene.clone(true)
-    const p = { c, ruedas: [], patas: [] }
+    const p = { c, ruedas: [], relleno: [] }
     c.traverse((o) => {
       if (o.isMesh) o.raycast = () => null
       if (o.name.startsWith('rueda')) p.ruedas.push(o)
-      if (o.name.startsWith('pata')) p.patas.push(o)
+      if (o.name.startsWith('pata') || o.name === 'caballo') p.relleno.push(o)
     })
+    p.esconder = () => p.relleno.forEach((o) => (o.visible = false))
     return p
   }, [scene])
 
   useFrame(({ clock }) => {
     const g = grupo.current
     if (!g) return
-    const t = clock.elapsedTime
-    let d
-    if (parada) d = inicio
-    else d = (inicio + VELOCIDAD * t) % rec.largo
-    const tr = rec.tramos.find((s) => d < s.desde + s.l) ?? rec.tramos[rec.tramos.length - 1]
-    const f = (d - tr.desde) / tr.l
-    g.position.set(tr.a[0] + (tr.b[0] - tr.a[0]) * f, PISO, tr.a[1] + (tr.b[1] - tr.a[1]) * f)
-    g.rotation.y = Math.atan2(tr.b[0] - tr.a[0], tr.b[1] - tr.a[1])
-    if (parada) {
-      // el caballo parado mueve apenas una pata
-      piezas.patas.forEach((p, i) => (p.rotation.x = i === 0 ? Math.max(0, Math.sin(t * 0.7)) * 0.25 : 0))
-      return
-    }
-    const recorrido = VELOCIDAD * t
+    const recorrido = parada ? 0 : VELOCIDAD * clock.elapsedTime
+    ubicar(g, inicio + recorrido, lado)
+    anotar(tiro + Math.round(inicio), g)
     piezas.ruedas.forEach((r) => (r.rotation.x = recorrido / RADIO_RUEDA))
-    const paso = recorrido * 2.2
-    piezas.patas.forEach((p, i) => (p.rotation.x = Math.sin(paso + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.35))
   })
 
   return (
     <group ref={grupo}>
       <primitive object={piezas.c} />
+      <Suspense fallback={null}>
+        <AlCargar hacer={piezas.esconder}>
+          <Tiro nombre={tiro} z={tiro === 'bueyes' ? 3.4 : 3.2} parado={parada} />
+        </AlCargar>
+      </Suspense>
+    </group>
+  )
+}
+
+function Jinete({ inicio }) {
+  const grupo = useRef()
+  useFrame(({ clock }) => {
+    if (!grupo.current) return
+    ubicar(grupo.current, inicio + VELOCIDAD * clock.elapsedTime)
+    anotar('jinete', grupo.current)
+  })
+  return (
+    <group ref={grupo}>
+      <Tiro nombre="jinete" />
     </group>
   )
 }
 
 export default function Carretas() {
-  const rec = useMemo(vuelta, [])
+  const L = VUELTA.largo
   return (
     <group>
-      {[0, 0.33, 0.66].map((f) => (
-        <Carreta key={f} rec={rec} inicio={rec.largo * f} />
-      ))}
-      {/* una parada en la calle Chile, frente a los portales */}
-      <Carreta rec={rec} inicio={rec.largo * 0.88} parada />
+      <Carreta inicio={0} />
+      <Carreta inicio={L * 0.33} tiro="bueyes" />
+      <Carreta inicio={L * 0.66} />
+      <Suspense fallback={null}>
+        <Jinete inicio={L * 0.5} />
+      </Suspense>
+      {/* una parada en la calle Chile, arrimada a la vereda de los portales, con el caballo comiendo */}
+      <Carreta inicio={L * 0.88} parada lado={1.9} />
     </group>
   )
 }

@@ -639,3 +639,23 @@ Pedido de Wilmer. Cambios:
 - Los paseantes recorren el paseo, el anillo, los caminos en cruz y en diagonal, la vereda del palacio y el atrio.
 - Muros invisibles de la plaza más gruesos: corriendo con pocos cuadros por segundo se atravesaba la portada.
 - Probado: corriendo con Shift se sube la escalinata de la Catedral hasta el atrio y la portada no se atraviesa.
+
+## 2026-12-17 · Árboles de verdad y animales en la Plaza Grande
+- Wilmer pasó modelos (árboles, caballos, bueyes, gallina, vaca, pájaros, búho, jinete). Revisados uno por uno:
+  - **Árboles:** del paquete de 27 árboles se sacaron el roble, el carpe y la acacia de verano
+    (`scripts/arboles-plaza.py` → `public/modelos/arboles.glb`, 2,3 MB). `Arboles.jsx` los pone donde antes iban
+    los árboles hechos a mano (sus puestos los escribe `calle-museo.py` en `plaza.json`), con InstancedMesh.
+    Su color viene de los vértices: sin luz propia (si no, se veían blancos).
+  - **Carretas:** el caballo animado (camina al ritmo de la carreta, la parada come) reemplaza al de relleno; una
+    carreta va con yunta de bueyes; un jinete da la vuelta por las calles. La carreta parada se arrimó a la vereda.
+  - **Animales** (`Animales.jsx`): gallinas que caminan y picotean junto a la carreta parada y frente a los cafés,
+    una vaca detrás de la carreta, cuatro petirrojos y un búho volando en círculos sobre la plaza.
+- `scripts/optimizar-animado.mjs` (gltf-transform, no Blender): deja las animaciones pedidas, baja triángulos sin
+  tocar el pelo ni las plumas, achica texturas, quita las animaciones sobrantes de verdad (el caballo pasó de 12 MB
+  a 1 MB) y escala con un nodo nuevo. Pasar por Blender torcía el esqueleto del caballo y del jinete.
+- `src/mate.js`: materiales mates (Lambert) para todos los modelos bajados; `Animado.js`: copia con esqueleto propio.
+- Con `?debug`, `window.__carretas` dice dónde va cada carreta.
+- Quedaron fuera: el ganso y la cabra (sacados de un juego), el caballo realista (licencia no comercial y ya hay
+  otro), el caballo akhal-teke (162 mil caras), el bosque de pinos (2,5 millones) y la ventana gótica (sin lugar).
+- Ojo con los cuadros por segundo en las gafas: la plaza suma unos 260 mil triángulos más (28 árboles, jinete 34
+  mil, bueyes 24 mil). Si baja, quitar árboles o el jinete primero.

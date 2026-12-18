@@ -132,6 +132,18 @@ blender -b --factory-startup -P scripts/optimizar-decorado.py -- entrada.glb pub
 Acepta `.glb`, `.fbx` y `.obj`. Los números son las caras, el tamaño de textura y la medida real (`ancho=` o `alto=`,
 en metros). Archivos de Cinema 4D (`.c4d`) no se pueden abrir: expórtalos antes como `.fbx` u `.obj`.
 
+## 4b. Modelos animados (animales, jinetes)
+
+Con esqueleto y animaciones no sirve Blender (al reexportar se torcían): se usa gltf-transform.
+
+```bash
+npm i --prefix ~/.cache/ruta-libertad-gltf @gltf-transform/cli@4      # una vez
+node scripts/optimizar-animado.mjs entrada.glb public/modelos/caballo.glb 9000 512 alto=2.0 Walk,"6 Eat" cuerpo
+```
+
+Después se usan con `useAnimado('caballo', 'Walk')` (`src/components/Animado.js`). Mirar en la app hacia dónde
+quedan mirando; en `Carretas.jsx` está `GIRO` por si alguno viene al revés.
+
 ## 5. Si prefieres no editar la lista
 
 Deja los archivos en `public/modelos/decorado/` y dime qué es cada uno: yo los acomodo, ajusto escalas y rutas y los

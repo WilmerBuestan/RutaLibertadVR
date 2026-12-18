@@ -1,6 +1,7 @@
 # Carreta de dos ruedas tirada por un caballo, con su carretero (de relleno hasta que Wilmer pase modelos).
 # Piezas con nombre para que la app las mueva (Carretas.jsx): 'rueda-izq' y 'rueda-der' giran en su eje;
-# 'pata-1'..'pata-4' se balancean desde la cadera; 'cuerpo' es todo lo demás. Mira hacia +z (adelante).
+# 'pata-1'..'pata-4' se balancean desde la cadera; 'caballo' es el resto del caballo de relleno (con
+# 'pata-*' se esconde si hay caballo animado); 'cuerpo' es la carreta y el carretero. Mira hacia +z (adelante).
 #
 #   blender -b --factory-startup -P scripts/carreta.py -- public/modelos/carreta.glb
 import bpy, bmesh, math, sys
@@ -101,8 +102,10 @@ cuerpo.bola((0, R + 1.68, 0.78), (0.11, 0.1, 0.11), 'sombrero')
 for sx in (-1, 1):
     cuerpo.caja((sx * 0.13, R + 0.55, 1.05), (0.13, 0.13, 0.5), 'pantalon')
     cuerpo.caja((sx * 0.13, R + 0.3, 1.3), (0.12, 0.5, 0.12), 'pantalon')
-# caballo: cuerpo, cuello, cabeza, crin y cola
+cuerpo.crear()
+# caballo de relleno (la app lo esconde cuando carga el caballo animado, public/modelos/caballo.glb)
 CZ = 3.2  # centro del caballo
+cuerpo = Pieza('caballo')
 cuerpo.bola((0, 1.35, CZ), (0.38, 0.42, 0.95), 'caballo')
 cuerpo.bola((0, 1.75, CZ + 0.95), (0.18, 0.42, 0.2), 'caballo')
 cuerpo.bola((0, 2.0, CZ + 1.3), (0.14, 0.16, 0.35), 'caballo')

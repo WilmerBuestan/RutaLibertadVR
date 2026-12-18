@@ -310,10 +310,11 @@ def carondelet():
 
 
 # ---- Jardines alrededor del monumento: cuatro parterres con setos, césped, árboles y palmeras ----
+ARBOLES = []  # los árboles de verdad van aparte (public/modelos/arboles.glb, Arboles.jsx): aquí solo se anota dónde
+
+
 def arbol(x, z, alto, copa):
-    cilindro(x, z, 0.18, 0.12, PISO, PISO + alto * 0.55, 'tronco', 6)
-    elipsoide(x, PISO + alto * 0.7, z, copa, copa * 0.8, copa, 'hoja')
-    elipsoide(x + copa * 0.4, PISO + alto * 0.82, z - copa * 0.3, copa * 0.6, copa * 0.5, copa * 0.6, 'hoja')
+    ARBOLES.append([round(x, 2), round(z, 2), round(alto, 2), len(ARBOLES) % 3])
 
 
 def palmera(x, z, alto):
@@ -327,7 +328,11 @@ def palmera(x, z, alto):
                     (x + dx * 2.2 + dz * 0.3, PISO + alto - 0.72, z + dz * 2.2 - dx * 0.3), (x, PISO + alto + 0.08, z)], 'hoja')
 
 
+FAROLES = []
+
+
 def farol(x, z):
+    FAROLES.append([round(x, 2), round(z, 2)])
     cilindro(x, z, 0.2, 0.16, PISO, PISO + 0.5, 'hierro', 8)
     cilindro(x, z, 0.07, 0.06, PISO + 0.5, PISO + 3.6, 'hierro', 6)
     for dx in (-0.45, 0.45):
@@ -802,6 +807,9 @@ datos = {
     'caminar': {'x0': X_OESTE + 0.4, 'x1': X_CATEDRAL - 0.4, 'z0': ZN + 1.8, 'z1': FRENTE_PALACIO - 0.4},
     'jardines': [[[r(x), r(z)] for x, z in poli] for poli in POLIS],
     'cafes': [[x, z] for x, z in CAFES],
+    # árboles en los jardines: x, z, alto (m) y cuál de los modelos (0 roble, 1 carpe, 2 acacia); el piso es el césped
+    'arboles': ARBOLES, 'cesped': PISO + 0.35,
+    'faroles': FAROLES, 'alto_farol': PISO + 3.6,
     'catedral': {'portada': r(tp), 'atrio': X_CATEDRAL - 6, 'muro': X_CATEDRAL, 'z0': CAT_Z[0], 'z1': CAT_Z[1], 'alto': 2.2,
                  'radio': 6.2, 'gradas': 8, 'paso': 0.42},
     # frentes que no se atraviesan: casas del este junto al museo, Palacio Arzobispal y casas del oeste

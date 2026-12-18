@@ -25,5 +25,13 @@ Si la licencia es CC-BY, el crédito es obligatorio. Las fotos 360° propias tam
 | `public/modelos/monumento.glb` | Monumento a la Independencia (optimizado de 1,5 M a 90 mil caras) | Hecho por Wilmer con IA | — | Propio |
 | `public/modelos/laptop.glb` | Laptop low-poly del mostrador | 3dHaupt (pasada por Wilmer) | 3dhaupt.com/3d-models-electronics-computer-hp-notebook-low-poly-download | Revisar licencia |
 | `public/modelos/pistola.glb` | Pistola del guardia (optimizada de 250 mil a 7 mil caras) | Hecha por Wilmer con IA | — | Propio |
+| `public/modelos/arboles.glb` | Roble, carpe y acacia (juego de verano) de los jardines de la plaza | Autor del «Gravel Rally Tree Pack» (Sketchfab, por confirmar) | Sketchfab: «gravel rally tree pack 27 trees 3 seasons» | Por confirmar (Sketchfab) |
+| `public/modelos/caballo.glb` | Caballo animado de las carretas (bajado a 9 mil caras) | henrysteve973 | sketchfab.com/3d-models/horse-a6f860e43e364619bccb174a1ac7d0c9 | CC BY 4.0 |
+| `public/modelos/bueyes.glb` | Yunta de bueyes caminando | honved444 | sketchfab.com/3d-models/double-ox-walk-5692c6029ceb48e692c009cc5401865e | CC BY 4.0 |
+| `public/modelos/gallina.glb` | Gallina que camina y picotea | AnimalMesh 3D | sketchfab.com/3d-models/chicken-stylized-3d-model-cf5bdf537e6a4f86af8261dae2605d2d | CC BY-NC 4.0 (uso no comercial) |
+| `public/modelos/pajaro.glb` | Petirrojo volando | Nestaeric | sketchfab.com/3d-models/eurasian-robin-free-download-1fe1c2ba2c854eaca7703cce3c296b57 | CC BY 4.0 |
+| `public/modelos/vaca.glb` | Vaca lechera | Por confirmar (Sketchfab, «milkcow») | Sketchfab | Por confirmar |
+| `public/modelos/buho.glb` | Búho volando | Por confirmar (Sketchfab, «owl») | Sketchfab | Por confirmar |
+| `public/modelos/jinete.glb` | Montañés del Cáucaso a caballo | Por confirmar (Sketchfab, «ancient caucasian highlander on a horse») | Sketchfab | Por confirmar |
 | | | | | |
 | `public/panoramas/*/*-completa.jpg` | Techo, cielo, piso y esquinas de las fotos 360° completados con IA (la foto real va encima) | Stable Diffusion 1.5 Inpainting, en este computador (`scripts/rellenar-360-ia.py`) | huggingface.co/stable-diffusion-v1-5/stable-diffusion-inpainting | CreativeML OpenRAIL-M |
