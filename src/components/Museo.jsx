@@ -17,6 +17,7 @@ import Decorado from './Decorado.jsx'
 import Paseantes from './Paseantes.jsx'
 import Monumento from './Monumento.jsx'
 import Mostrador from './Mostrador.jsx'
+import Carretas from './Carretas.jsx'
 import ZonaTest, { AZ_ZONA, R_ZONA } from './ZonaTest.jsx'
 import { Panel } from './ui3d.jsx'
 import { DZ, planta } from '../edificio.js'
@@ -493,6 +494,7 @@ export default function Museo() {
       <Suspense fallback={null}>
         <Monumento />
         <Mostrador />
+        <Carretas />
       </Suspense>
       <SalaMobiliario />
       {SITIOS.map((s, i) => (

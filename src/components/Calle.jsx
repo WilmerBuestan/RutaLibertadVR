@@ -47,6 +47,8 @@ const MATERIALES = {
   'cupula-verde': { tex: 'ajedrez', metros: 0.7 }, // azulejos verdes y amarillos de las cúpulas
   sombra: { color: '#6e675e' }, // adentro de los portales y la galería del Palacio Arzobispal
   lona: { color: '#2f6a4a' }, // sombrillas de los cafés
+  calzada: { tex: 'empedrado', metros: 1.8, color: '#8d8a86' }, // adoquín de andesita de las calles
+  losa: { tex: 'piedra', metros: 2.5, color: '#c4c0b8' }, // losas grises de la plaza
 }
 
 // Azulejo de las cúpulas: un tablero verde y amarillo de 2×2 píxeles, hecho aquí (sin archivo)

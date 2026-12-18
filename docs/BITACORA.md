@@ -620,3 +620,22 @@ Pedido de Wilmer. Cambios:
   - mientras explican se quedan quietos mirándote
   - cuando callan esperan de 9 a 14 s antes de dar unos pasos (antes eran 2,5 a 6 s, y caminaban aunque hablaran)
 - Créditos: el monumento y la pistola los hizo Wilmer con IA.
+
+## 2026-12-17 · La Plaza Grande con el trazado del satélite y carretas
+- Con la foto satelital de Wilmer, la plaza ahora es como la real:
+  - un cuadrado de 64 m con el monumento al centro (0, 65)
+  - calles de adoquín alrededor (Venezuela frente al museo, García Moreno frente al palacio, Chile frente al
+    Palacio Arzobispal y Espejo frente a la Catedral), con bordillo y bolardos negros
+  - ocho jardines en cuña entre caminos en cruz y en diagonal, con un anillo alrededor del monumento
+  - árboles de copa grande, palmeras, bancas en el anillo y en el paseo, faroles
+  - el Palacio de Carondelet se corrió al sur (terraza en z 106,5)
+  - la Catedral mide 74 m, con la portada y la escalinata hacia el palacio
+  - el Palacio Arzobispal ocupa todo el lado oeste, con cafés en sus portales
+- `scripts/calle-museo.py` escribe ahora también `src/data/plaza.json` (medidas, jardines, Catedral, cafés, calles).
+  `src/plaza.js` lo lee: el dibujo y lo que se camina ya no se pueden separar.
+- **Carretas:** `scripts/carreta.py` hace una de dos ruedas con caballo y carretero (`public/modelos/carreta.glb`).
+  `Carretas.jsx` pone tres dando la vuelta por las calles (giran las ruedas y el caballo mueve las patas) y una
+  parada en la calle Chile.
+- Los paseantes recorren el paseo, el anillo, los caminos en cruz y en diagonal, la vereda del palacio y el atrio.
+- Muros invisibles de la plaza más gruesos: corriendo con pocos cuadros por segundo se atravesaba la portada.
+- Probado: corriendo con Shift se sube la escalinata de la Catedral hasta el atrio y la portada no se atraviesa.

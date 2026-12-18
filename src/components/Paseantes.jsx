@@ -3,36 +3,49 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { DZ } from '../edificio.js'
-import { alturaPisoPlaza } from '../plaza.js'
+import { PLAZA_DATOS, alturaPisoPlaza } from '../plaza.js'
 
 // Gente en la Plaza Grande: paseantes que caminan por los caminos de la plaza y grupos que conversan.
 // Son figuras simples hechas aquí (sin archivos), todas en 7 InstancedMesh: unas pocas llamadas de dibujo aunque sean
 // muchas personas, para que las gafas no se pongan lentas. Si se bajan modelos con animación de caminar, van en
 // public/modelos/decorado/lista.json (Decorado.jsx) y estas figuras pueden quedarse de relleno.
 
-// Caminos en coordenadas de la planta (x, z). 'vuelta': recorrido cerrado; 'ida': va y vuelve por el mismo camino.
+// Caminos en coordenadas de la planta (x, z), según el trazado de la plaza (src/data/plaza.json).
+// 'vuelta': recorrido cerrado; 'ida': va y vuelve por el mismo camino.
+const { x: CX, z: CZ } = PLAZA_DATOS.monumento
+const Q = PLAZA_DATOS.paseo // mitad del paseo que rodea los jardines
+const RA = PLAZA_DATOS.anillo // camino en anillo alrededor del monumento
+const anillo = Array.from({ length: 16 }, (_, i) => [CX + Math.cos((i * Math.PI) / 8) * RA, CZ + Math.sin((i * Math.PI) / 8) * RA])
+const rayo = (grados, hasta) => {
+  const a = (grados * Math.PI) / 180
+  return [
+    [CX + Math.cos(a) * (RA + 0.5), CZ + Math.sin(a) * (RA + 0.5)],
+    [CX + Math.cos(a) * hasta, CZ + Math.sin(a) * hasta],
+  ]
+}
 const CAMINOS = [
-  // alrededor de los jardines: frente al museo, por el lado de la Catedral, frente al palacio y por el oeste
-  { tipo: 'vuelta', puntos: [[-30, 27], [26.6, 27], [26.6, 64], [-30, 64]], personas: 11 },
-  // alrededor del monumento
-  { tipo: 'vuelta', puntos: [[-9.2, 37.5], [9.2, 37.5], [9.2, 56.5], [-9.2, 56.5]], personas: 5 },
-  // frente al museo, de lado a lado
-  { tipo: 'ida', puntos: [[-28, 30.5], [22, 30.5]], personas: 3 },
-  // de las gradas del museo al monumento
-  { tipo: 'ida', puntos: [[-1.5, 24.5], [-1.5, 38]], personas: 2 },
-  // por los caminos en cruz entre los jardines
-  { tipo: 'ida', puntos: [[-26, 47], [-9.6, 47]], personas: 2 },
-  { tipo: 'ida', puntos: [[9.6, 47], [26, 47]], personas: 2 },
+  // el paseo que rodea los jardines
+  { tipo: 'vuelta', puntos: [[CX - Q, CZ - Q], [CX + Q, CZ - Q], [CX + Q, CZ + Q], [CX - Q, CZ + Q]], personas: 12 },
+  // el anillo alrededor del monumento
+  { tipo: 'vuelta', puntos: anillo, personas: 6 },
+  // caminos en cruz y en diagonal, del anillo al paseo
+  ...[0, 90, 180, 270].map((g) => ({ tipo: 'ida', puntos: rayo(g, Q), personas: 1 })),
+  ...[45, 135, 225, 315].map((g) => ({ tipo: 'ida', puntos: rayo(g, Q * Math.SQRT2), personas: 1 })),
+  // de las gradas del museo a la plaza, cruzando la calle
+  { tipo: 'ida', puntos: [[-1.5, 24.5], [-1.5, CZ - Q]], personas: 2 },
+  // la vereda del palacio y el atrio de la Catedral
+  { tipo: 'ida', puntos: [[-30, 105.8], [30, 105.8]], personas: 2 },
+  { tipo: 'ida', puntos: [[PLAZA_DATOS.catedral.atrio + 2.5, PLAZA_DATOS.catedral.z0 + 2], [PLAZA_DATOS.catedral.atrio + 2.5, PLAZA_DATOS.catedral.z1 - 4]], personas: 2 },
 ]
 // Grupos que conversan, quietos: centro (x, z) y cuántos
 const GRUPOS = [
-  [[-12, 33], 3],
-  [[14, 34], 2],
-  [[-20, 60], 3],
-  [[29, 45], 2],
-  [[37, 50], 3], // en el atrio de la Catedral
-  [[-32, 40], 2], // frente a los portales del Palacio Arzobispal
-  [[5, 62], 2],
+  [[CX - 12, CZ - 29], 3],
+  [[CX + 14, CZ - 28], 2],
+  [[CX - 20, CZ + 28], 3],
+  [[CX + 25, CZ], 2],
+  [[PLAZA_DATOS.catedral.atrio + 3, CZ + 23], 3], // en el atrio de la Catedral
+  [[-37, CZ - 5], 2], // en la calle Chile, frente a los portales del Palacio Arzobispal
+  [[5, 105.6], 2], // en la vereda del palacio
 ]
 
 const ROPA = ['#2e3a5a', '#6b2f2a', '#3d5a3a', '#7a6a4e', '#1f1f24', '#8a3a50', '#c9b48a', '#4a6a8a', '#5a3a6a', '#b85a2a']

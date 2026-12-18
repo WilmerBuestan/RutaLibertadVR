@@ -6,10 +6,15 @@
 #
 #   blender -b --factory-startup -P scripts/calle-museo.py -- src/data/planta.json public/modelos/calle.glb
 #
+# El trazado sigue la foto satelital de la Plaza Grande: una plaza cuadrada con calles alrededor (entre la plaza y
+# cada edificio), jardines en cuña entre caminos en cruz y en diagonal, y un anillo alrededor del monumento.
+# Además de calle.glb, escribe src/data/plaza.json con las medidas que usa la app (dónde se camina, obstáculos,
+# gradas de la Catedral, caminos de los paseantes y de las carretas). Ese archivo no se edita a mano.
+#
 # Sin luz horneada (sería mucha imagen): la app la ilumina con luces simples (Lambert, barato en las gafas).
 # Los colores de las casas son materiales con nombre (casa-blanca, casa-ocre...): la app les pone la textura de cal
 # teñida. UV en metros, como el edificio. Mismos ejes que la app: x al este, z al sur; en Blender y = -z.
-import bpy, bmesh, json, math, random, sys
+import bpy, bmesh, json, math, os, random, sys
 from mathutils import Vector
 
 args = sys.argv[sys.argv.index('--') + 1:]
@@ -27,7 +32,9 @@ MATERIALES = ['casa-blanca', 'casa-crema', 'casa-ocre', 'casa-azul', 'piedra', '
               # Catedral: teja gris, piedra andesita oscura y cúpulas de azulejo verde
               'tejas-gris', 'piedra-oscura', 'cupula-verde',
               # Palacio Arzobispal: la sombra de los portales; cafés: las sombrillas
-              'sombra', 'lona']
+              'sombra', 'lona',
+              # calles alrededor de la plaza (adoquín de andesita) y losas de la plaza
+              'calzada', 'losa']
 indice = {n: i for i, n in enumerate(MATERIALES)}
 bm = bmesh.new()
 techos = []  # (cara, alero) para la UV de las tejas
@@ -214,13 +221,24 @@ def elipsoide(x, h, z, rx, ry, rz, mat, sub=1):
         f.normal_update()
 
 
-# ---- Medidas de la plaza ----
-# El museo está al norte (su portón en z = 20); el palacio, al sur. Las casas quedan a los lados y al norte, y dejan
-# calles de 7 m en las esquinas.
-X, ZN, ZS = 40, -30, 72
+# ---- Medidas de la plaza (como en la foto satelital) ----
+# El museo está al norte (sus gradas llegan a z = 23,2). La plaza es un cuadrado de 64 m con el monumento al centro;
+# alrededor van las calles: Venezuela (frente al museo), García Moreno (frente al palacio), Chile (frente al
+# Palacio Arzobispal) y Espejo (frente a la Catedral).
+X, ZN = 40, -30  # el palacio va de x -33 a 33 (2X - 2 CALLE); las casas de atrás del museo, en z = -30
 CALLE = 7
-MZ = 47  # centro del monumento y de los jardines
-CAFES = [22, 26.5, 31, 54, 58.5, 63]  # mesas con sombrilla frente al Palacio Arzobispal (x = -34,6)
+PLAZA = dict(x0=-32.0, x1=32.0, z0=33.0, z1=97.0)
+CX, MZ = 0.0, 65.0  # centro de la plaza y del monumento
+FRENTE_PALACIO = 106.5  # borde de la terraza del Palacio de Carondelet
+ZS = FRENTE_PALACIO + 5  # fachada del palacio (la terraza sobresale 5 m)
+X_OESTE = -42.0  # portales del Palacio Arzobispal (calle Chile de x -38,5 a -32; vereda ancha con cafés)
+X_CATEDRAL = 46.0  # fachada de la Catedral; su atrio llega a x = 40 (calle Espejo de 32 a 40)
+CAT_Z = (30.0, 104.0)  # largo de la Catedral
+ARZ_Z = (33.0, 97.0)  # largo del Palacio Arzobispal
+CAFES = [(-40.2, z) for z in (38, 43, 48, 82, 87, 92)]  # mesas con sombrilla bajo el Palacio Arzobispal
+R_ANILLO = 13.5  # los jardines empiezan a este radio del monumento (dentro va el camino en anillo)
+Q_JARDIN = 27.5  # y terminan a esta distancia del centro (afuera va el paseo que rodea la plaza)
+MEDIO_CAMINO = 2.0  # mitad del ancho de los caminos en cruz y en diagonal
 
 # ---- Palacio de Carondelet (sur), mirando al museo ----
 def carondelet():
@@ -325,33 +343,138 @@ def banca(x, z, giro):
         m.caja(t - 0.04, t + 0.04, PISO, PISO + 0.95, -0.2, 0.25, 'hierro')
 
 
-def jardines(z):
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            x0, x1 = sorted((sx * 10.5, sx * 25))
-            z0, z1 = sorted((z + sz * 4.5, z + sz * 17))
-            caja(x0, x1, PISO, PISO + 0.12, z0, z1, 'cesped')
-            for a0, a1, b0, b1 in ((x0, x1, z0, z0 + 0.4), (x0, x1, z1 - 0.4, z1), (x0, x0 + 0.4, z0, z1), (x1 - 0.4, x1, z0, z1)):
-                caja(a0, a1, PISO, PISO + 0.5, b0, b1, 'seto')
-            cxp, czp = (x0 + x1) / 2, (z0 + z1) / 2
-            palmera(cxp, czp, 7.5 + azar.uniform(-1, 1))
-            for k in range(3):
-                arbol(azar.uniform(x0 + 2, x1 - 2), azar.uniform(z0 + 2, z1 - 2), azar.uniform(5, 7.5), azar.uniform(1.6, 2.3))
-            elipsoide(cxp + 3, PISO + 0.6, czp + 1.5, 0.9, 0.5, 0.9, 'seto')
-            elipsoide(cxp - 3, PISO + 0.6, czp - 1.5, 0.9, 0.5, 0.9, 'seto')
-            for k in range(4):  # flores
-                elipsoide(azar.uniform(x0 + 1, x1 - 1), PISO + 0.3, azar.uniform(z0 + 1, z1 - 1), 0.5, 0.2, 0.5, 'flor', 0)
-    for d in (-1, 1):  # bancas y faroles a lo largo de los caminos en cruz
-        for zz in (z - 13, z + 13):
-            banca(d * 9.0, zz, d * math.pi / 2)
-        for xx in (16, 21):
-            banca(d * xx, z - 3.4, 0)
-            banca(d * xx, z + 3.4, math.pi)
-        for zz in (z - 16, z - 8, z + 8, z + 16):
-            farol(d * 9.6, zz)
-        for xx in (13, 19, 25):
-            farol(d * xx, z - 3.9)
-            farol(d * xx, z + 3.9)
+def plano(x0, x1, z0, z1, h, mat):
+    f = cara([V(x0, h, z0), V(x0, h, z1), V(x1, h, z1), V(x1, h, z0)], mat)
+    if f.normal.z < 0:
+        f.normal_flip()
+
+
+def borde(p0, p1, h0, h1, ancho, mat):
+    """Muro bajo de p0 a p1 (x, z), de h0 a h1 de alto"""
+    dx, dz = p1[0] - p0[0], p1[1] - p0[1]
+    l = math.hypot(dx, dz)
+    nx, nz = -dz / l * ancho / 2, dx / l * ancho / 2
+    caja_mundo([(p0[0] - nx, h0, p0[1] - nz), (p1[0] - nx, h0, p1[1] - nz), (p1[0] + nx, h0, p1[1] + nz), (p0[0] + nx, h0, p0[1] + nz),
+                (p0[0] - nx, h1, p0[1] - nz), (p1[0] - nx, h1, p1[1] - nz), (p1[0] + nx, h1, p1[1] + nz), (p0[0] + nx, h1, p0[1] + nz)], mat)
+
+
+def cuna(k):
+    """Jardín k (0..7) entre dos caminos (uno en cruz y otro en diagonal), del anillo al paseo de afuera.
+    Devuelve el contorno (x, z) relativo al centro."""
+    a_lo, a_hi = math.radians(45 * k), math.radians(45 * (k + 1))
+
+    def borde_camino(a, signo):
+        u = (math.cos(a), math.sin(a))
+        n = (-math.sin(a) * signo, math.cos(a) * signo)
+        p = lambda s: (s * u[0] + MEDIO_CAMINO * n[0], s * u[1] + MEDIO_CAMINO * n[1])
+        s_in = math.sqrt(R_ANILLO ** 2 - MEDIO_CAMINO ** 2)
+        s_out = min((math.copysign(Q_JARDIN, u[i]) - MEDIO_CAMINO * n[i]) / u[i] for i in (0, 1) if abs(u[i]) > 1e-9)
+        return p(s_in), p(s_out)
+
+    lo_in, lo_out = borde_camino(a_lo, 1)
+    hi_in, hi_out = borde_camino(a_hi, -1)
+    b0, b1 = math.atan2(hi_in[1], hi_in[0]), math.atan2(lo_in[1], lo_in[0])
+    if b1 > b0:
+        b1 -= 2 * math.pi
+    arco = [(R_ANILLO * math.cos(b0 + (b1 - b0) * i / 6), R_ANILLO * math.sin(b0 + (b1 - b0) * i / 6)) for i in range(1, 6)]
+    return [lo_in, lo_out, hi_out, hi_in] + arco
+
+
+def dentro(pt, poli):
+    x, z = pt
+    sale = False
+    for i in range(len(poli)):
+        (x0, z0), (x1, z1) = poli[i], poli[(i + 1) % len(poli)]
+        if (z0 > z) != (z1 > z) and x < x0 + (z - z0) * (x1 - x0) / (z1 - z0):
+            sale = not sale
+    return sale
+
+
+def lejos_del_borde(pt, poli, d):
+    for i in range(len(poli)):
+        (x0, z0), (x1, z1) = poli[i], poli[(i + 1) % len(poli)]
+        vx, vz = x1 - x0, z1 - z0
+        f = max(0, min(1, ((pt[0] - x0) * vx + (pt[1] - z0) * vz) / (vx * vx + vz * vz)))
+        if math.hypot(pt[0] - x0 - f * vx, pt[1] - z0 - f * vz) < d:
+            return False
+    return True
+
+
+def jardines():
+    """Ocho jardines en cuña, con bordillo de piedra, césped, árboles grandes, palmeras, flores y bancas"""
+    polis = []
+    alto = 0.35
+    for k in range(8):
+        poli = [(CX + x, MZ + z) for x, z in cuna(k)]
+        polis.append(poli)
+        ab = [V(x, PISO, z) for x, z in poli]
+        ar = [V(x, PISO + alto, z) for x, z in poli]
+        cs = [cara(ab, 'piedra'), cara(ar, 'cesped')]
+        cs += [cara([ab[i], ab[(i + 1) % len(poli)], ar[(i + 1) % len(poli)], ar[i]], 'piedra') for i in range(len(poli))]
+        bmesh.ops.recalc_face_normals(bm, faces=cs)
+        # seto bajo por el lado de afuera
+        (x0, z0), (x1, z1) = poli[1], poli[2]
+        borde((x0 + (x1 - x0) * 0.03, z0 + (z1 - z0) * 0.03), (x0 + (x1 - x0) * 0.97, z0 + (z1 - z0) * 0.97), PISO + alto, PISO + alto + 0.55, 0.7, 'seto')
+        # árboles de copa grande y flores, adentro del jardín
+        puestos = []
+        intentos = 0
+        while len(puestos) < 4 and intentos < 400:
+            intentos += 1
+            pt = (azar.uniform(min(p[0] for p in poli), max(p[0] for p in poli)), azar.uniform(min(p[1] for p in poli), max(p[1] for p in poli)))
+            if dentro(pt, poli) and lejos_del_borde(pt, poli, 2.2) and all(math.hypot(pt[0] - q[0], pt[1] - q[1]) > 4.5 for q in puestos):
+                puestos.append(pt)
+        for i, (x, z) in enumerate(puestos):
+            if i == 0 and k % 2 == 0:
+                palmera(x, z, 8 + azar.uniform(-1, 1.5))
+            else:
+                arbol(x, z, azar.uniform(6, 9), azar.uniform(2.2, 3.2))
+        for i in range(6):
+            pt = (azar.uniform(min(p[0] for p in poli), max(p[0] for p in poli)), azar.uniform(min(p[1] for p in poli), max(p[1] for p in poli)))
+            if dentro(pt, poli) and lejos_del_borde(pt, poli, 0.8):
+                elipsoide(pt[0], PISO + alto + 0.2, pt[1], 0.6, 0.25, 0.6, 'flor' if i % 2 else 'seto', 0)
+        # banca de cara al paseo de afuera, en medio del lado de afuera del jardín
+        mx, mz = (x0 + x1) / 2, (z0 + z1) / 2
+        nx, nz = mx - CX, mz - MZ
+        nx, nz = (1.0 if abs(nx) > abs(nz) else 0.0) * math.copysign(1, nx), (1.0 if abs(nz) >= abs(nx) else 0.0) * math.copysign(1, nz)
+        banca(mx + nx * 1.0, mz + nz * 1.0, math.atan2(nz, nx) - math.pi / 2)
+    # bancas en el anillo, mirando al monumento, y faroles
+    for k in range(8):
+        a = math.radians(45 * k + 22.5)
+        banca(CX + math.cos(a) * (R_ANILLO - 0.9), MZ + math.sin(a) * (R_ANILLO - 0.9), a + math.pi / 2)
+        farol(CX + math.cos(a) * (R_ANILLO + 1.6), MZ + math.sin(a) * (R_ANILLO + 1.6))
+    # faroles en el paseo de afuera
+    q = Q_JARDIN + 4.0
+    for i in range(9):
+        t = -q + 2 * q * i / 8
+        if abs(t) < 3:
+            continue
+        for x, z in ((CX + t, MZ - q), (CX + t, MZ + q), (CX - q, MZ + t), (CX + q, MZ + t)):
+            farol(x, z)
+    return polis
+
+
+def calles():
+    """Calles de adoquín alrededor de la plaza, bordillo de la plaza, losas y bolardos negros"""
+    P_ = PLAZA
+    plano(P_['x0'] - 6.5, P_['x1'] + 8, P_['z0'] - 9, P_['z1'] + 9.5, PISO + 0.004, 'calzada')
+    plano(P_['x0'], P_['x1'], P_['z0'], P_['z1'], PISO + 0.008, 'losa')
+    esq = [(P_['x0'], P_['z0']), (P_['x1'], P_['z0']), (P_['x1'], P_['z1']), (P_['x0'], P_['z1'])]
+    for i in range(4):
+        borde(esq[i], esq[(i + 1) % 4], PISO, PISO + 0.15, 0.4, 'piedra')
+    # bolardos a lo largo del bordillo, menos en la boca de los caminos (mitad de cada lado y esquinas)
+    for i in range(4):
+        (x0, z0), (x1, z1) = esq[i], esq[(i + 1) % 4]
+        l = math.hypot(x1 - x0, z1 - z0)
+        for j in range(1, int(l / 2.6)):
+            f = j * 2.6 / l
+            if abs(f - 0.5) < 0.06 or f < 0.06 or f > 0.94:
+                continue
+            x, z = x0 + (x1 - x0) * f, z0 + (z1 - z0) * f
+            cilindro(x, z, 0.1, 0.08, PISO + 0.15, PISO + 0.95, 'hierro', 6)
+            elipsoide(x, PISO + 0.97, z, 0.09, 0.06, 0.09, 'hierro', 0)
+    # veredas de piedra frente al palacio y la vereda ancha de los portales del Palacio Arzobispal
+    caja(-X + CALLE, X - CALLE, PISO, PISO + 0.15, P_['z1'] + 8, FRENTE_PALACIO, 'piedra')
+    caja(X_OESTE, P_['x0'] - 6.5, PISO, PISO + 0.15, ARZ_Z[0] - 2, ARZ_Z[1] + 2, 'piedra')
 
 
 # ---- Catedral (este), mirando a la plaza: sobre un atrio de piedra, muro blanco con pilastras, techo de teja gris
@@ -386,7 +509,7 @@ def catedral(m, T0, T1):
     base = PISO + TA
     H = base + 10
     F = 20  # fondo del cuerpo
-    tp = T0 + 16  # portada
+    tp = T0 + 0.65 * (T1 - T0)  # portada (más cerca del palacio)
     tt0 = T1 - 7  # campanario
     # atrio con muro de piedra, baranda y la escalinata redonda frente a la portada
     m.caja(T0, T1, PISO, base, -6, F, 'piedra-oscura')
@@ -402,7 +525,7 @@ def catedral(m, T0, T1):
     # cuerpo blanco con zócalo oscuro, pilastras y ventanas altas
     m.caja(T0, tt0, base, H, 0, F, 'casa-blanca')
     m.caja(T0, tt0, base, base + 0.9, -0.08, 0.02, 'piedra-oscura')
-    pil = [T0 + 0.6] + [t for t in [T0 + 4.5 + 5.2 * i for i in range(12)] if t < tt0 - 1 and abs(t - tp) > 5.6] + [tt0 - 0.6]
+    pil = [T0 + 0.6] + [t for t in [T0 + 4.5 + 5.2 * i for i in range(int((T1 - T0) / 5.2) + 1)] if t < tt0 - 1 and abs(t - tp) > 5.6] + [tt0 - 0.6]
     for t in pil:
         m.caja(t - 0.5, t + 0.5, base, H, -0.4, 0, 'casa-blanca')
         m.caja(t - 0.55, t + 0.55, base, base + 1.6, -0.48, 0, 'piedra-oscura')
@@ -427,7 +550,7 @@ def catedral(m, T0, T1):
     m.faldon([(T0, H + 0.1, -0.3), (tt0, H + 0.1, -0.3), (tt0, cima, F / 2), (T0, cima, F / 2)], mat='tejas-gris')
     m.faldon([(tt0, H + 0.1, F + 0.3), (T0, H + 0.1, F + 0.3), (T0, cima, F / 2), (tt0, cima, F / 2)], mat='tejas-gris')
     cara([V(*m.p(T0, H, 0)), V(*m.p(T0, H, F)), V(*m.p(T0, cima, F / 2))], 'casa-blanca')
-    for t in [T0 + 6 + 7.5 * i for i in range(6)]:
+    for t in [T0 + 6 + 7.5 * i for i in range(int((T1 - T0) / 7.5))]:
         if t > tt0 - 3:
             break
         h0 = H + 0.4
@@ -604,29 +727,24 @@ def cafe(x, z):
 
 
 carondelet()
-jardines(MZ)
-# Casas: norte (detrás del museo), oeste (con la iglesia) y este
-hilera(Marco(-X + CALLE, ZN, 1, 0), 0, 2 * X - 2 * CALLE)  # norte, mira al sur
-# oeste, mira al este: el Palacio Arzobispal (z 65..17) y casas junto al museo
-OESTE = Marco(-X, ZS - CALLE, 0, -1)
-arzobispal(OESTE, 0, 48)
-hilera(OESTE, 48, ZS - ZN - 2 * CALLE)
-for z in CAFES:
-    cafe(-34.6, z)
-# este, mira al oeste: casas junto al museo y la Catedral (z 17..65)
-ESTE = Marco(X, ZN + CALLE, 0, 1)
-hilera(ESTE, 0, 40)
-catedral(ESTE, 40, ZS - ZN - 2 * CALLE)
+POLIS = jardines()
+calles()
+# Casas detrás del museo (norte)
+hilera(Marco(-X + CALLE, ZN, 1, 0), 0, 2 * X - 2 * CALLE)
+# Oeste, mira al este: el Palacio Arzobispal frente a la plaza y casas junto al museo
+OESTE = Marco(X_OESTE, ARZ_Z[1], 0, -1)  # t de sur a norte
+arzobispal(OESTE, 0, ARZ_Z[1] - ARZ_Z[0])
+hilera(OESTE, ARZ_Z[1] - ARZ_Z[0] + 7, ARZ_Z[1] - ZN - CALLE)
+for x, z in CAFES:
+    cafe(x, z)
+# Este, mira al oeste: casas junto al museo y la Catedral frente a la plaza
+hilera(Marco(-X_OESTE, ZN + CALLE, 0, 1), 0, CAT_Z[0] - 4 - ZN - CALLE)
+catedral(Marco(X_CATEDRAL, 0, 0, 1), *CAT_Z)
 
-# Suelo: la plaza y las calles empedradas, y campo más allá
-def plano(x0, x1, z0, z1, h, mat):
-    f = cara([V(x0, h, z0), V(x0, h, z1), V(x1, h, z1), V(x1, h, z0)], mat)
-    if f.normal.z < 0:
-        f.normal_flip()
-
+# Suelo: empedrado alrededor y campo más allá
 
 M = 25  # ancho del borde empedrado fuera de la plaza
-plano(-X - M, X + M, ZN - M, ZS + M, PISO, 'empedrado')
+plano(-X - 8 - M, X + 8 + M, ZN - M, ZS + 22 + M, PISO, 'empedrado')
 plano(-400, 400, -400, 400, PISO - 0.08, 'campo')
 
 # Montañas a lo lejos: un anillo con cumbres; el Pichincha, más alto, al oeste
@@ -667,3 +785,31 @@ bpy.context.scene.collection.objects.link(ob)
 ob.select_set(True)
 bpy.ops.export_scene.gltf(filepath=salida, export_format='GLB', use_selection=True, export_normals=True, export_texcoords=True)
 print('caras:', len(me.polygons), '→', salida)
+
+# ---- Medidas para la app (src/data/plaza.json) ----
+r = lambda v: round(v, 2)
+tp = CAT_Z[0] + 0.65 * (CAT_Z[1] - CAT_Z[0])
+q = Q_JARDIN + 2.2  # mitad del paseo de afuera
+calle_x = (PLAZA['x0'] - 3.4, PLAZA['x1'] + 4.0)
+calle_z = (PLAZA['z0'] - 4.5, PLAZA['z1'] + 4.5)
+datos = {
+    'nota': 'Lo escribe scripts/calle-museo.py (no editar a mano). Coordenadas de la planta: x al este, z al sur.',
+    'piso': PISO,
+    'plaza': PLAZA,
+    'monumento': {'x': CX, 'z': MZ, 'radio': 8.0},
+    'anillo': R_ANILLO - 2.0,
+    'paseo': q,
+    'caminar': {'x0': X_OESTE + 0.4, 'x1': X_CATEDRAL - 0.4, 'z0': ZN + 1.8, 'z1': FRENTE_PALACIO - 0.4},
+    'jardines': [[[r(x), r(z)] for x, z in poli] for poli in POLIS],
+    'cafes': [[x, z] for x, z in CAFES],
+    'catedral': {'portada': r(tp), 'atrio': X_CATEDRAL - 6, 'muro': X_CATEDRAL, 'z0': CAT_Z[0], 'z1': CAT_Z[1], 'alto': 2.2,
+                 'radio': 6.2, 'gradas': 8, 'paso': 0.42},
+    # frentes que no se atraviesan: casas del este junto al museo, Palacio Arzobispal y casas del oeste
+    'frentes': [[-X_OESTE, ZN + CALLE, -X_OESTE, CAT_Z[0] - 4], [X_OESTE, ZN + CALLE, X_OESTE, ARZ_Z[1]]],
+    'calles': [[calle_x[0], calle_z[0]], [calle_x[1], calle_z[0]], [calle_x[1], calle_z[1]], [calle_x[0], calle_z[1]]],
+}
+ruta = os.path.join(os.path.dirname(os.path.abspath(entrada)), 'plaza.json')
+with open(ruta, 'w', encoding='utf-8') as f:
+    json.dump(datos, f, ensure_ascii=False, indent=1)
+    f.write('\n')
+print('medidas →', ruta)
